@@ -1,0 +1,15 @@
+silent timeout=30ms SO_RCVTIMEO          p50=  47.3 p95=  59.5 max= 105.0 (overshoot p50 = +15.3 ms after ~2 ms spawn)
+silent timeout=30ms poll                 p50=  50.7 p95=  57.3 max=  62.0 (overshoot p50 = +18.7 ms after ~2 ms spawn)
+silent timeout=50ms SO_RCVTIMEO          p50=  72.0 p95=  81.2 max=  87.7 (overshoot p50 = +20.0 ms after ~2 ms spawn)
+silent timeout=50ms poll                 p50=  62.9 p95=  77.4 max=  82.3 (overshoot p50 = +10.9 ms after ~2 ms spawn)
+silent timeout=150ms SO_RCVTIMEO         p50= 162.9 p95= 172.0 max= 177.5 (overshoot p50 = +10.9 ms after ~2 ms spawn)
+silent timeout=150ms poll                p50= 161.4 p95= 169.5 max= 171.9 (overshoot p50 = +9.4 ms after ~2 ms spawn)
+noaccept per-run ms (in order): 156 159 158 165 167 168 159 157 162 169 163 163 157 163 162 171 167 168 157 158 163 170 167 167 157 158 163 178 166 163 157 159 172 179 165 168 157 166 171 171
+fresh copy 0: 1st=72.0 ms 2nd=13.6 ms 3rd=9.8 ms
+fresh copy 1: 1st=50.1 ms 2nd=27.0 ms 3rd=7.9 ms
+fresh copy 2: 1st=81.8 ms 2nd=6.6 ms 3rd=7.3 ms
+fresh copy 3: 1st=25.9 ms 2nd=4.7 ms 3rd=4.8 ms
+fresh copy 4: 1st=39.4 ms 2nd=4.6 ms 3rd=6.1 ms
+fresh copy 5: 1st=27.5 ms 2nd=4.7 ms 3rd=6.3 ms
+fresh copy 6: 1st=27.0 ms 2nd=4.6 ms 3rd=4.7 ms
+fresh copy 7: 1st=29.2 ms 2nd=4.5 ms 3rd=4.5 ms

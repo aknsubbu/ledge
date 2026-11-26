@@ -1,0 +1,319 @@
+{
+ "mode": "consume-wrap",
+ "hold_max_ms": 6000,
+ "kill9": [
+  {
+   "handler_started": true,
+   "server_died": false,
+   "latency_ms": 2.7798328083008528,
+   "cancelled": 1,
+   "completed_uncancelled": 0,
+   "handler_invoked": 1
+  },
+  {
+   "handler_started": true,
+   "server_died": false,
+   "latency_ms": 3.7896251305937767,
+   "cancelled": 1,
+   "completed_uncancelled": 0,
+   "handler_invoked": 1
+  },
+  {
+   "handler_started": true,
+   "server_died": false,
+   "latency_ms": 2.5052500423043966,
+   "cancelled": 1,
+   "completed_uncancelled": 0,
+   "handler_invoked": 1
+  },
+  {
+   "handler_started": true,
+   "server_died": false,
+   "latency_ms": 1.9162918906658888,
+   "cancelled": 1,
+   "completed_uncancelled": 0,
+   "handler_invoked": 1
+  },
+  {
+   "handler_started": true,
+   "server_died": false,
+   "latency_ms": 2.9582499992102385,
+   "cancelled": 1,
+   "completed_uncancelled": 0,
+   "handler_invoked": 1
+  },
+  {
+   "handler_started": true,
+   "server_died": false,
+   "latency_ms": 2.5867498479783535,
+   "cancelled": 1,
+   "completed_uncancelled": 0,
+   "handler_invoked": 1
+  },
+  {
+   "handler_started": true,
+   "server_died": false,
+   "latency_ms": 1.6827078070491552,
+   "cancelled": 1,
+   "completed_uncancelled": 0,
+   "handler_invoked": 1
+  },
+  {
+   "handler_started": true,
+   "server_died": false,
+   "latency_ms": 3.314750036224723,
+   "cancelled": 1,
+   "completed_uncancelled": 0,
+   "handler_invoked": 1
+  },
+  {
+   "handler_started": true,
+   "server_died": false,
+   "latency_ms": 1.4763339422643185,
+   "cancelled": 1,
+   "completed_uncancelled": 0,
+   "handler_invoked": 1
+  },
+  {
+   "handler_started": true,
+   "server_died": false,
+   "latency_ms": 3.4801659639924765,
+   "cancelled": 1,
+   "completed_uncancelled": 0,
+   "handler_invoked": 1
+  },
+  {
+   "handler_started": true,
+   "server_died": false,
+   "latency_ms": 7.279499899595976,
+   "cancelled": 1,
+   "completed_uncancelled": 0,
+   "handler_invoked": 1
+  },
+  {
+   "handler_started": true,
+   "server_died": false,
+   "latency_ms": 1.5150830149650574,
+   "cancelled": 1,
+   "completed_uncancelled": 0,
+   "handler_invoked": 1
+  },
+  {
+   "handler_started": true,
+   "server_died": false,
+   "latency_ms": 3.092832863330841,
+   "cancelled": 1,
+   "completed_uncancelled": 0,
+   "handler_invoked": 1
+  },
+  {
+   "handler_started": true,
+   "server_died": false,
+   "latency_ms": 1.8516669515520334,
+   "cancelled": 1,
+   "completed_uncancelled": 0,
+   "handler_invoked": 1
+  },
+  {
+   "handler_started": true,
+   "server_died": false,
+   "latency_ms": 5.066040903329849,
+   "cancelled": 1,
+   "completed_uncancelled": 0,
+   "handler_invoked": 1
+  },
+  {
+   "handler_started": true,
+   "server_died": false,
+   "latency_ms": 3.423666814342141,
+   "cancelled": 1,
+   "completed_uncancelled": 0,
+   "handler_invoked": 1
+  },
+  {
+   "handler_started": true,
+   "server_died": false,
+   "latency_ms": 2.451166044920683,
+   "cancelled": 1,
+   "completed_uncancelled": 0,
+   "handler_invoked": 1
+  },
+  {
+   "handler_started": true,
+   "server_died": false,
+   "latency_ms": 1.8446671310812235,
+   "cancelled": 1,
+   "completed_uncancelled": 0,
+   "handler_invoked": 1
+  },
+  {
+   "handler_started": true,
+   "server_died": false,
+   "latency_ms": 2.4190829135477543,
+   "cancelled": 1,
+   "completed_uncancelled": 0,
+   "handler_invoked": 1
+  },
+  {
+   "handler_started": true,
+   "server_died": false,
+   "latency_ms": 1.7280420288443565,
+   "cancelled": 1,
+   "completed_uncancelled": 0,
+   "handler_invoked": 1
+  }
+ ],
+ "shim_timeout": [
+  {
+   "handler_started": true,
+   "server_died": false,
+   "latency_ms": 1.8077909480780363,
+   "cancelled": 1,
+   "completed_uncancelled": 0,
+   "handler_invoked": 1
+  },
+  {
+   "handler_started": true,
+   "server_died": false,
+   "latency_ms": 3.7272500339895487,
+   "cancelled": 1,
+   "completed_uncancelled": 0,
+   "handler_invoked": 1
+  },
+  {
+   "handler_started": true,
+   "server_died": false,
+   "latency_ms": 2.7872079517692327,
+   "cancelled": 1,
+   "completed_uncancelled": 0,
+   "handler_invoked": 1
+  },
+  {
+   "handler_started": true,
+   "server_died": false,
+   "latency_ms": 2.6014160830527544,
+   "cancelled": 1,
+   "completed_uncancelled": 0,
+   "handler_invoked": 1
+  },
+  {
+   "handler_started": true,
+   "server_died": false,
+   "latency_ms": 1.8370409961789846,
+   "cancelled": 1,
+   "completed_uncancelled": 0,
+   "handler_invoked": 1
+  },
+  {
+   "handler_started": true,
+   "server_died": false,
+   "latency_ms": 1.4336248859763145,
+   "cancelled": 1,
+   "completed_uncancelled": 0,
+   "handler_invoked": 1
+  },
+  {
+   "handler_started": true,
+   "server_died": false,
+   "latency_ms": 2.0254170522093773,
+   "cancelled": 1,
+   "completed_uncancelled": 0,
+   "handler_invoked": 1
+  },
+  {
+   "handler_started": true,
+   "server_died": false,
+   "latency_ms": 3.5417908802628517,
+   "cancelled": 1,
+   "completed_uncancelled": 0,
+   "handler_invoked": 1
+  },
+  {
+   "handler_started": true,
+   "server_died": false,
+   "latency_ms": 1.4267500955611467,
+   "cancelled": 1,
+   "completed_uncancelled": 0,
+   "handler_invoked": 1
+  },
+  {
+   "handler_started": true,
+   "server_died": false,
+   "latency_ms": 2.502333140000701,
+   "cancelled": 1,
+   "completed_uncancelled": 0,
+   "handler_invoked": 1
+  }
+ ],
+ "half_close": [
+  {
+   "handler_started": false,
+   "server_died": false,
+   "latency_ms": null,
+   "cancelled": 1,
+   "completed_uncancelled": 0,
+   "handler_invoked": 1
+  },
+  {
+   "handler_started": false,
+   "server_died": false,
+   "latency_ms": null,
+   "cancelled": 1,
+   "completed_uncancelled": 0,
+   "handler_invoked": 1
+  },
+  {
+   "handler_started": false,
+   "server_died": false,
+   "latency_ms": null,
+   "cancelled": 1,
+   "completed_uncancelled": 0,
+   "handler_invoked": 1
+  },
+  {
+   "handler_started": false,
+   "server_died": false,
+   "latency_ms": null,
+   "cancelled": 1,
+   "completed_uncancelled": 0,
+   "handler_invoked": 1
+  },
+  {
+   "handler_started": false,
+   "server_died": false,
+   "latency_ms": null,
+   "cancelled": 1,
+   "completed_uncancelled": 0,
+   "handler_invoked": 1
+  }
+ ],
+ "events": [],
+ "kill9_summary": {
+  "trials": 20,
+  "cancelled": 20,
+  "never_detected": 0,
+  "latency_ms": {
+   "n": 20,
+   "min": 1.4763339422643185,
+   "p50": 2.545999945141375,
+   "p95": 5.176713853143157,
+   "p99": 6.858942690305409,
+   "max": 7.279499899595976,
+   "mean": 2.8580853017047048
+  }
+ },
+ "shim_timeout_summary": {
+  "trials": 10,
+  "cancelled": 10,
+  "never_detected": 0,
+  "latency_ms": {
+   "n": 10,
+   "min": 1.4267500955611467,
+   "p50": 2.263875096105039,
+   "p95": 3.643793414812535,
+   "p99": 3.710558710154146,
+   "max": 3.7272500339895487,
+   "mean": 2.369062206707895
+  }
+ }
+}

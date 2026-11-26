@@ -1,0 +1,6 @@
+(earlier 100-run pass; the 200-run rerun for 15/20/150 ms is out/timeout2_run.log)
+silent listener, shim reply timeout  10 ms: wall p50= 21.8 p95= 27.3 p99= 31.2 max= 34.7
+silent listener, shim reply timeout  15 ms: wall p50= 29.4 p95= 37.6 p99= 38.8 max= 40.7
+silent listener, shim reply timeout  20 ms: wall p50= 36.0 p95= 43.4 p99= 46.1 max= 48.6
+silent listener, shim reply timeout  25 ms: wall p50= 42.6 p95= 52.0 p99= 55.5 max= 60.1
+silent listener, shim reply timeout  30 ms: wall p50= 48.3 p95= 57.3 p99= 60.4 max= 63.1

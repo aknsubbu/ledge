@@ -1,0 +1,22 @@
+plain kill9 0 {"handler_started": true, "server_died": false, "latency_ms": 2365.8814169466496, "cancelled": 0, "completed_uncancelled": 1, "handler_invoked": 1}
+plain kill9 1 {"handler_started": true, "server_died": false, "latency_ms": 2350.896749878302, "cancelled": 0, "completed_uncancelled": 1, "handler_invoked": 1}
+plain kill9 2 {"handler_started": true, "server_died": false, "latency_ms": 2347.120250109583, "cancelled": 0, "completed_uncancelled": 1, "handler_invoked": 1}
+plain kill9 3 {"handler_started": true, "server_died": false, "latency_ms": 2354.2726249434054, "cancelled": 0, "completed_uncancelled": 1, "handler_invoked": 1}
+plain kill9 4 {"handler_started": true, "server_died": false, "latency_ms": 2351.417375029996, "cancelled": 0, "completed_uncancelled": 1, "handler_invoked": 1}
+plain kill9 5 {"handler_started": true, "server_died": false, "latency_ms": 2359.8674160894006, "cancelled": 0, "completed_uncancelled": 1, "handler_invoked": 1}
+plain kill9 6 {"handler_started": true, "server_died": false, "latency_ms": 2352.7661671396345, "cancelled": 0, "completed_uncancelled": 1, "handler_invoked": 1}
+plain kill9 7 {"handler_started": true, "server_died": false, "latency_ms": 2370.5204578582197, "cancelled": 0, "completed_uncancelled": 1, "handler_invoked": 1}
+plain kill9 8 {"handler_started": true, "server_died": false, "latency_ms": 2354.556541889906, "cancelled": 0, "completed_uncancelled": 1, "handler_invoked": 1}
+plain kill9 9 {"handler_started": true, "server_died": false, "latency_ms": 2366.0888329613954, "cancelled": 0, "completed_uncancelled": 1, "handler_invoked": 1}
+plain shim_timeout 0 {"handler_started": true, "server_died": false, "latency_ms": 2108.240667032078, "cancelled": 0, "completed_uncancelled": 1, "handler_invoked": 1}
+plain shim_timeout 1 {"handler_started": true, "server_died": false, "latency_ms": 2114.258957793936, "cancelled": 0, "completed_uncancelled": 1, "handler_invoked": 1}
+plain shim_timeout 2 {"handler_started": true, "server_died": false, "latency_ms": 2106.833375059068, "cancelled": 0, "completed_uncancelled": 1, "handler_invoked": 1}
+plain shim_timeout 3 {"handler_started": true, "server_died": false, "latency_ms": 2120.272000087425, "cancelled": 0, "completed_uncancelled": 1, "handler_invoked": 1}
+plain shim_timeout 4 {"handler_started": true, "server_died": false, "latency_ms": 2109.742833999917, "cancelled": 0, "completed_uncancelled": 1, "handler_invoked": 1}
+plain half_close 0 {"handler_started": true, "server_died": false, "latency_ms": 2111.3682501018047, "cancelled": 0, "completed_uncancelled": 1, "handler_invoked": 1}
+plain half_close 1 {"handler_started": true, "server_died": false, "latency_ms": 2118.214000016451, "cancelled": 0, "completed_uncancelled": 1, "handler_invoked": 1}
+plain half_close 2 {"handler_started": true, "server_died": false, "latency_ms": 2114.883250091225, "cancelled": 0, "completed_uncancelled": 1, "handler_invoked": 1}
+plain half_close 3 {"handler_started": true, "server_died": false, "latency_ms": 2114.199958043173, "cancelled": 0, "completed_uncancelled": 1, "handler_invoked": 1}
+plain half_close 4 {"handler_started": true, "server_died": false, "latency_ms": 2110.596999991685, "cancelled": 0, "completed_uncancelled": 1, "handler_invoked": 1}
+plain kill9 SUMMARY {"trials": 10, "cancelled": 0, "never_detected": 10, "latency_ms": {"n": 10, "min": 2347.120250109583, "p50": 2354.4145834166557, "p95": 2368.526226654649, "p99": 2370.1216116175056, "max": 2370.5204578582197, "mean": 2357.3387832846493}}
+plain shim_timeout SUMMARY {"trials": 5, "cancelled": 0, "never_detected": 5, "latency_ms": {"n": 5, "min": 2106.833375059068, "p50": 2109.742833999917, "p95": 2119.0693916287273, "p99": 2120.0314783956856, "max": 2120.272000087425, "mean": 2111.869566794485}}

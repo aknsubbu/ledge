@@ -1,0 +1,45 @@
+{
+ "uds_ingest_204": "204",
+ "tcp_ping": "pong-tcp",
+ "tcp_does_not_serve_ingest": "404",
+ "uds_does_not_serve_ping": "404",
+ "socket_mode_as_created (umask 022)": "srwxr-xr-x anandkumarnuranisubramanian",
+ "tcp_bind": "127.0.0.1:47899",
+ "sigterm_with_held_request[consume-wrap]": {
+  "result": "HUNG (killed after 25 s)",
+  "seconds": 25.01,
+  "shim_exit": 0,
+  "shim_stdout": "",
+  "sock_file_left": false
+ },
+ "sigterm_with_held_request[plain]": {
+  "result": "exited",
+  "seconds": 20.03,
+  "shim_exit": 0,
+  "shim_stdout": "{\"hookSpecificOutput\":{\"hookEventName\":\"PermissionRequest\",\"decision\":{\"behavior\":\"allow\"}}}\n",
+  "sock_file_left": false
+ },
+ "after_kill9_server_sock_file_exists": true,
+ "shim_vs_stale_file_after_server_kill9": {
+  "exit": 0,
+  "stdout": "",
+  "stderr": "inner_us=31 status=-1 err=econnrefused variant=posix"
+ },
+ "shim_after_restart_over_stale_file": {
+  "exit": 0,
+  "stderr": "inner_us=730 status=204 err=- variant=posix"
+ },
+ "second_instance_same_path": {
+  "A_handled": 0,
+  "B_handled": 1,
+  "note": "B started without error and now receives the shim's request; A is still running but orphaned"
+ },
+ "long_path_bind": {
+  "path_len": 131,
+  "server_alive_after_1.5s": false,
+  "returncode": 0,
+  "stderr_tail": "2026-11-26T15:47:39-0500 error s5: [HummingbirdCore] Waiting on child channel: CancellationError()\n"
+ },
+ "real_ingest_path_len": 84,
+ "sun_path_max_bytes": 104
+}

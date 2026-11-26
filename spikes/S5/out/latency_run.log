@@ -1,0 +1,20 @@
+baseline /usr/bin/true                         p50=  2.09 p95=  2.56 p99=  4.52 max=   5.55 first=   3.67 nz=0 out=0
+startup s5-trivial (no Foundation)             p50=  4.35 p95=  8.65 p99= 13.21 max=  80.66 first=  99.92 nz=0 out=0
+startup s5-trivial-foundation (+JSONSerialization) p50=  4.22 p95=  5.56 p99=  9.81 max=  13.44 first=  64.53 nz=0 out=0
+UP posix shim                                  p50=  5.26 p95= 10.44 p99= 14.49 max=  14.87 first=  67.53 nz=0 out=0
+UP posix shim +ancestry                        p50=  5.32 p95= 10.50 p99= 16.02 max=  31.36 first=   4.96 nz=0 out=0
+UP posix shim +ps-tty                          p50=  7.39 p95= 13.67 p99= 16.50 max=  23.61 first=   7.27 nz=0 out=0
+UP posix shim +ancestry+ps-tty                 p50=  6.75 p95= 13.18 p99= 20.75 max=  28.05 first=   7.40 nz=0 out=0
+UP foundation shim (JSONSerialization)         p50=  4.89 p95=  9.72 p99= 13.57 max=  27.73 first=  62.93 nz=0 out=0
+UP foundation shim +ancestry+ps-tty            p50=  6.64 p95= 13.24 p99= 19.36 max=  49.43 first=   7.14 nz=0 out=0
+DOWN socket file missing (150ms to)            p50=  4.57 p95=  8.47 p99= 11.08 max=  12.53 first=   8.66 nz=0 out=0
+DOWN socket file missing +ancestry+ps-tty      p50=  6.10 p95= 10.60 p99= 14.15 max=  16.32 first=   9.82 nz=0 out=0
+stale socket file present: True
+DOWN stale socket file (no listener)           p50=  4.64 p95=  9.68 p99= 12.52 max=  14.10 first=   5.41 nz=0 out=0
+DOWN silent listener, shim timeout 30ms        p50= 46.05 p95= 53.46 p99= 54.26 max=  54.28 first=  35.75 nz=0 out=0
+DOWN silent listener, shim timeout 150ms       p50=161.85 p95=177.80 p99=191.60 max= 205.78 first= 166.08 nz=0 out=0
+DOWN silent listener, PermissionRequest, to 150ms p50=168.26 p95=182.70 p99=185.92 max= 186.83 first= 167.05 nz=0 out=0
+DOWN noaccept listener, shim timeout 30ms      p50= 48.68 p95= 55.56 p99= 63.01 max=  69.48 first=  42.62 nz=0 out=0
+DOWN noaccept listener, shim timeout 150ms     p50=157.35 p95=174.47 p99=193.57 max= 210.21 first= 166.12 nz=0 out=0
+DOWN noaccept listener, PermissionRequest, to 150ms p50=  5.02 p95=  9.38 p99= 10.83 max=  11.35 first=   4.65 nz=0 out=0
+wrote latency_summary.txt

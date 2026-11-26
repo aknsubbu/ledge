@@ -1,0 +1,2 @@
+mode=plain: sent 100 fire-and-forget events, handler invoked 1 times
+mode=consume-wrap: sent 100 fire-and-forget events, handler invoked 0 times

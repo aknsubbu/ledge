@@ -1,0 +1,2 @@
+     0.799 server-start mode=consume-wrap uds=/Users/anandkumarnuranisubramanian/Dev/ledge/spikes/S5/out/s.sock pathlen=65 tcp=47899 pid=74437
+    58.515 hold-start id=1 event=PermissionRequest mode=consume-wrap

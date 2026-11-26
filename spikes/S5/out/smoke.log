@@ -1,0 +1,5 @@
+     3.741 server-start mode=consume-wrap uds=/Users/anandkumarnuranisubramanian/Dev/ledge/spikes/S5/out/s.sock pathlen=65 tcp=47899 pid=57077
+   789.079 fast id=1 event=Stop
+   820.052 fast id=2 event=Stop
+   881.489 hold-start id=3 event=PermissionRequest mode=consume-wrap
+  1442.604 hold-end id=3 result=released (task was NOT cancelled)

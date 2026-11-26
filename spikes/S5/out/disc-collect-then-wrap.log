@@ -1,0 +1,32 @@
+     0.766 server-start mode=collect-then-wrap uds=/Users/anandkumarnuranisubramanian/Dev/ledge/spikes/S5/out/s.sock pathlen=65 tcp=47899 pid=72300
+    66.300 hold-start id=1 event=PermissionRequest mode=collect-then-wrap
+   225.442 hold-CANCELLED id=1
+   306.485 hold-start id=2 event=PermissionRequest mode=collect-then-wrap
+   467.118 hold-CANCELLED id=2
+   546.457 hold-start id=3 event=PermissionRequest mode=collect-then-wrap
+   707.316 hold-CANCELLED id=3
+   783.663 hold-start id=4 event=PermissionRequest mode=collect-then-wrap
+   938.288 hold-CANCELLED id=4
+  1022.105 hold-start id=5 event=PermissionRequest mode=collect-then-wrap
+  1181.145 hold-CANCELLED id=5
+  1259.134 hold-start id=6 event=PermissionRequest mode=collect-then-wrap
+  1660.220 hold-CANCELLED id=6
+  1751.396 hold-start id=7 event=PermissionRequest mode=collect-then-wrap
+  2152.863 hold-CANCELLED id=7
+  2232.891 hold-start id=8 event=PermissionRequest mode=collect-then-wrap
+  2634.107 hold-CANCELLED id=8
+  2721.151 hold-start id=9 event=PermissionRequest mode=collect-then-wrap
+  3122.316 hold-CANCELLED id=9
+  3200.437 hold-start id=10 event=PermissionRequest mode=collect-then-wrap
+  3600.563 hold-CANCELLED id=10
+  3687.124 hold-start id=11 event=PermissionRequest mode=collect-then-wrap
+  3688.199 hold-CANCELLED id=11
+ 14645.268 hold-start id=12 event=PermissionRequest mode=collect-then-wrap
+ 14645.501 hold-CANCELLED id=12
+ 25608.879 hold-start id=13 event=PermissionRequest mode=collect-then-wrap
+ 25609.096 hold-CANCELLED id=13
+ 36574.837 hold-start id=14 event=PermissionRequest mode=collect-then-wrap
+ 36575.094 hold-CANCELLED id=14
+ 47539.155 hold-start id=15 event=PermissionRequest mode=collect-then-wrap
+ 47539.341 hold-CANCELLED id=15
+ 58498.951 server-exit

@@ -1,0 +1,72 @@
+     0.934 server-start mode=consume-wrap uds=/Users/anandkumarnuranisubramanian/Dev/ledge/spikes/S5/out/s.sock pathlen=65 tcp=47899 pid=70604
+    22.495 hold-start id=1 event=PermissionRequest mode=consume-wrap
+   180.334 hold-CANCELLED id=1
+   251.411 hold-start id=2 event=PermissionRequest mode=consume-wrap
+   411.190 hold-CANCELLED id=2
+   483.140 hold-start id=3 event=PermissionRequest mode=consume-wrap
+   643.129 hold-CANCELLED id=3
+   708.739 hold-start id=4 event=PermissionRequest mode=consume-wrap
+   865.352 hold-CANCELLED id=4
+   932.069 hold-start id=5 event=PermissionRequest mode=consume-wrap
+  1092.533 hold-CANCELLED id=5
+  1158.585 hold-start id=6 event=PermissionRequest mode=consume-wrap
+  1315.043 hold-CANCELLED id=6
+  1387.229 hold-start id=7 event=PermissionRequest mode=consume-wrap
+  1545.563 hold-CANCELLED id=7
+  1612.192 hold-start id=8 event=PermissionRequest mode=consume-wrap
+  1772.834 hold-CANCELLED id=8
+  1839.652 hold-start id=9 event=PermissionRequest mode=consume-wrap
+  1996.405 hold-CANCELLED id=9
+  2059.731 hold-start id=10 event=PermissionRequest mode=consume-wrap
+  2217.757 hold-CANCELLED id=10
+  2293.257 hold-start id=11 event=PermissionRequest mode=consume-wrap
+  2453.299 hold-CANCELLED id=11
+  2522.073 hold-start id=12 event=PermissionRequest mode=consume-wrap
+  2678.260 hold-CANCELLED id=12
+  2742.575 hold-start id=13 event=PermissionRequest mode=consume-wrap
+  2899.597 hold-CANCELLED id=13
+  2968.766 hold-start id=14 event=PermissionRequest mode=consume-wrap
+  3125.617 hold-CANCELLED id=14
+  3198.242 hold-start id=15 event=PermissionRequest mode=consume-wrap
+  3350.556 hold-CANCELLED id=15
+  3428.886 hold-start id=16 event=PermissionRequest mode=consume-wrap
+  3588.512 hold-CANCELLED id=16
+  3660.332 hold-start id=17 event=PermissionRequest mode=consume-wrap
+  3818.544 hold-CANCELLED id=17
+  3878.677 hold-start id=18 event=PermissionRequest mode=consume-wrap
+  4035.799 hold-CANCELLED id=18
+  4101.938 hold-start id=19 event=PermissionRequest mode=consume-wrap
+  4254.898 hold-CANCELLED id=19
+  4331.613 hold-start id=20 event=PermissionRequest mode=consume-wrap
+  4485.897 hold-CANCELLED id=20
+  4552.767 hold-start id=21 event=PermissionRequest mode=consume-wrap
+  4953.761 hold-CANCELLED id=21
+  5018.074 hold-start id=22 event=PermissionRequest mode=consume-wrap
+  5419.124 hold-CANCELLED id=22
+  5499.898 hold-start id=23 event=PermissionRequest mode=consume-wrap
+  5900.696 hold-CANCELLED id=23
+  5985.852 hold-start id=24 event=PermissionRequest mode=consume-wrap
+  6386.605 hold-CANCELLED id=24
+  6460.894 hold-start id=25 event=PermissionRequest mode=consume-wrap
+  6861.753 hold-CANCELLED id=25
+  6946.403 hold-start id=26 event=PermissionRequest mode=consume-wrap
+  7347.255 hold-CANCELLED id=26
+  7428.064 hold-start id=27 event=PermissionRequest mode=consume-wrap
+  7829.043 hold-CANCELLED id=27
+  7913.370 hold-start id=28 event=PermissionRequest mode=consume-wrap
+  8313.998 hold-CANCELLED id=28
+  8384.664 hold-start id=29 event=PermissionRequest mode=consume-wrap
+  8785.639 hold-CANCELLED id=29
+  8867.287 hold-start id=30 event=PermissionRequest mode=consume-wrap
+  9267.280 hold-CANCELLED id=30
+  9351.165 hold-start id=31 event=PermissionRequest mode=consume-wrap
+  9351.466 hold-CANCELLED id=31
+ 20310.628 hold-start id=32 event=PermissionRequest mode=consume-wrap
+ 20310.918 hold-CANCELLED id=32
+ 31271.439 hold-start id=33 event=PermissionRequest mode=consume-wrap
+ 31272.328 hold-CANCELLED id=33
+ 42247.729 hold-start id=34 event=PermissionRequest mode=consume-wrap
+ 42247.943 hold-CANCELLED id=34
+ 53216.073 hold-start id=35 event=PermissionRequest mode=consume-wrap
+ 53216.889 hold-CANCELLED id=35
+ 64174.362 server-exit

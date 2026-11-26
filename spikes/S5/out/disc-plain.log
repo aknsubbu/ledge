@@ -1,0 +1,42 @@
+     0.883 server-start mode=plain uds=/Users/anandkumarnuranisubramanian/Dev/ledge/spikes/S5/out/s.sock pathlen=65 tcp=47899 pid=73645
+    21.399 hold-start id=1 event=PermissionRequest mode=plain
+  2538.562 hold-end id=1 result=timeout (task was NOT cancelled)
+  2620.625 hold-start id=2 event=PermissionRequest mode=plain
+  5122.731 hold-end id=2 result=timeout (task was NOT cancelled)
+  5201.511 hold-start id=3 event=PermissionRequest mode=plain
+  7704.961 hold-end id=3 result=timeout (task was NOT cancelled)
+  7773.837 hold-start id=4 event=PermissionRequest mode=plain
+ 10281.631 hold-end id=4 result=timeout (task was NOT cancelled)
+ 10350.001 hold-start id=5 event=PermissionRequest mode=plain
+ 12856.147 hold-end id=5 result=timeout (task was NOT cancelled)
+ 12928.990 hold-start id=6 event=PermissionRequest mode=plain
+ 15447.004 hold-end id=6 result=timeout (task was NOT cancelled)
+ 15509.841 hold-start id=7 event=PermissionRequest mode=plain
+ 18017.134 hold-end id=7 result=timeout (task was NOT cancelled)
+ 18094.203 hold-start id=8 event=PermissionRequest mode=plain
+ 20612.873 hold-end id=8 result=timeout (task was NOT cancelled)
+ 20686.040 hold-start id=9 event=PermissionRequest mode=plain
+ 23197.934 hold-end id=9 result=timeout (task was NOT cancelled)
+ 23260.939 hold-start id=10 event=PermissionRequest mode=plain
+ 25781.856 hold-end id=10 result=timeout (task was NOT cancelled)
+ 25847.332 hold-start id=11 event=PermissionRequest mode=plain
+ 28352.749 hold-end id=11 result=timeout (task was NOT cancelled)
+ 28427.259 hold-start id=12 event=PermissionRequest mode=plain
+ 30941.848 hold-end id=12 result=timeout (task was NOT cancelled)
+ 31013.789 hold-start id=13 event=PermissionRequest mode=plain
+ 33520.242 hold-end id=13 result=timeout (task was NOT cancelled)
+ 33584.940 hold-start id=14 event=PermissionRequest mode=plain
+ 36106.221 hold-end id=14 result=timeout (task was NOT cancelled)
+ 36177.691 hold-start id=15 event=PermissionRequest mode=plain
+ 38685.165 hold-end id=15 result=timeout (task was NOT cancelled)
+ 38760.116 hold-start id=16 event=PermissionRequest mode=plain
+ 41272.836 hold-end id=16 result=timeout (task was NOT cancelled)
+ 41339.929 hold-start id=17 event=PermissionRequest mode=plain
+ 43861.350 hold-end id=17 result=timeout (task was NOT cancelled)
+ 43947.205 hold-start id=18 event=PermissionRequest mode=plain
+ 46468.200 hold-end id=18 result=timeout (task was NOT cancelled)
+ 46542.594 hold-start id=19 event=PermissionRequest mode=plain
+ 49061.416 hold-end id=19 result=timeout (task was NOT cancelled)
+ 49127.993 hold-start id=20 event=PermissionRequest mode=plain
+ 51640.609 hold-end id=20 result=timeout (task was NOT cancelled)
+ 51701.970 server-exit

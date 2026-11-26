@@ -1,0 +1,4 @@
+UP no-wait posix shim                      p50=  4.33 p95=  8.14 p99= 12.00 max= 12.76
+events sent=210 handled by server=1
+UP wait-for-204 posix shim (reference)     p50=  4.46 p95=  8.90 p99= 12.44 max= 13.98
+SILENT listener no-wait                    p50=  4.23 p95=  6.49 p99= 10.36 max= 12.87

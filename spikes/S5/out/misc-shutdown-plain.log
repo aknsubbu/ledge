@@ -1,0 +1,4 @@
+     2.132 server-start mode=plain uds=/Users/anandkumarnuranisubramanian/Dev/ledge/spikes/S5/out/s.sock pathlen=65 tcp=47899 pid=74736
+    56.529 hold-start id=1 event=PermissionRequest mode=plain
+ 20076.127 hold-end id=1 result=timeout (task was NOT cancelled)
+ 20079.192 server-exit
