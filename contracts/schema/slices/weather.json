@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ledge.dev/contract/slices/weather.json",
+  "title": "WeatherSliceEnvelope",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "rev",
+    "status",
+    "updatedAt"
+  ],
+  "properties": {
+    "rev": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "status": {
+      "$ref": "../slice.json#/$defs/SliceStatus"
+    },
+    "message": {
+      "type": "string"
+    },
+    "updatedAt": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "unix seconds"
+    },
+    "data": {
+      "$ref": "#/$defs/data"
+    }
+  },
+  "$defs": {
+    "data": {
+      "title": "WeatherSlice",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "tempC",
+        "tempF",
+        "condition",
+        "code",
+        "city",
+        "fetchedAt"
+      ],
+      "properties": {
+        "tempC": {
+          "type": "number"
+        },
+        "tempF": {
+          "type": "number"
+        },
+        "condition": {
+          "type": "string"
+        },
+        "code": {
+          "type": "integer"
+        },
+        "city": {
+          "type": "string"
+        },
+        "fetchedAt": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "unix seconds"
+        }
+      }
+    }
+  }
+}

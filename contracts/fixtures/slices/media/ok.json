@@ -1,0 +1,17 @@
+{
+  "rev": 17,
+  "status": "ok",
+  "updatedAt": 1795694400,
+  "data": {
+    "state": "playing",
+    "app": "com.spotify.client",
+    "title": "Weightless",
+    "artist": "Marconi Union",
+    "album": "Weightless",
+    "elapsed": 84.2,
+    "duration": 480,
+    "shuffle": false,
+    "repeat": "off",
+    "artworkRev": "a1b2c3d4"
+  }
+}

@@ -1,0 +1,112 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ledge.dev/contract/slice.json",
+  "title": "SliceBase",
+  "description": "Shared slice definitions (index 3.1). Per-slice envelopes live in slices/<name>.json.",
+  "$defs": {
+    "SliceStatus": {
+      "title": "SliceStatus",
+      "enum": [
+        "ok",
+        "loading",
+        "denied",
+        "unavailable",
+        "error"
+      ]
+    },
+    "SliceName": {
+      "title": "SliceName",
+      "enum": [
+        "system",
+        "procs",
+        "servers",
+        "repos",
+        "claude",
+        "usage",
+        "calendar",
+        "reminders",
+        "weather",
+        "power",
+        "media",
+        "audio",
+        "display",
+        "focus",
+        "windows",
+        "clipboard",
+        "camera",
+        "permissions",
+        "layout",
+        "settings",
+        "modes",
+        "note",
+        "timer",
+        "lan",
+        "appinfo"
+      ]
+    },
+    "SliceEnvelope": {
+      "title": "SliceEnvelope",
+      "description": "Generic envelope; data is untyped here, typed in slices/<name>.json.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "rev",
+        "status",
+        "updatedAt"
+      ],
+      "properties": {
+        "rev": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "status": {
+          "$ref": "#/$defs/SliceStatus"
+        },
+        "message": {
+          "type": "string"
+        },
+        "updatedAt": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "unix seconds"
+        },
+        "data": {}
+      }
+    },
+    "Snapshot": {
+      "title": "Snapshot",
+      "description": "GET /api/snapshot",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "slices"
+      ],
+      "properties": {
+        "slices": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/SliceEnvelope"
+          }
+        }
+      }
+    },
+    "SliceEvent": {
+      "title": "SliceEvent",
+      "description": "SSE event \"slice\" data (GET /api/events)",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "slice"
+      ],
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/SliceName"
+        },
+        "slice": {
+          "$ref": "#/$defs/SliceEnvelope"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "rev": 17,
+  "status": "ok",
+  "updatedAt": 1795694400,
+  "data": {
+    "items": [
+      {
+        "id": "clip-18",
+        "preview": "swift test --filter LedgeProtoTests",
+        "at": 1795694360
+      },
+      {
+        "id": "clip-17",
+        "preview": "https://meet.google.com/abc-defg-hij",
+        "at": 1795693500
+      },
+      {
+        "id": "clip-16",
+        "preview": "a1b2c3d4",
+        "at": 1795690400
+      }
+    ]
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "rev": 17,
+  "status": "ok",
+  "updatedAt": 1795694400,
+  "data": {
+    "openCount": 4,
+    "today": [
+      {
+        "id": "x-apple-reminder://7C1D",
+        "title": "Send invoice",
+        "done": false,
+        "due": 1795701600
+      },
+      {
+        "id": "x-apple-reminder://2B9E",
+        "title": "Renew domain",
+        "done": true,
+        "due": 1795690800
+      },
+      {
+        "id": "x-apple-reminder://5F40",
+        "title": "Water plants",
+        "done": false
+      }
+    ]
+  }
+}

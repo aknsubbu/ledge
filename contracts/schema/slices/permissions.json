@@ -1,0 +1,85 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ledge.dev/contract/slices/permissions.json",
+  "title": "PermissionsSliceEnvelope",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "rev",
+    "status",
+    "updatedAt"
+  ],
+  "properties": {
+    "rev": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "status": {
+      "$ref": "../slice.json#/$defs/SliceStatus"
+    },
+    "message": {
+      "type": "string"
+    },
+    "updatedAt": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "unix seconds"
+    },
+    "data": {
+      "$ref": "#/$defs/data"
+    }
+  },
+  "$defs": {
+    "data": {
+      "title": "PermissionsSlice",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "items"
+      ],
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "title": "PermissionItem",
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "state"
+            ],
+            "properties": {
+              "kind": {
+                "$ref": "#/$defs/PermissionKind"
+              },
+              "state": {
+                "type": "string",
+                "enum": [
+                  "granted",
+                  "denied",
+                  "notDetermined",
+                  "unknown"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "PermissionKind": {
+      "type": "string",
+      "enum": [
+        "calendars",
+        "reminders",
+        "accessibility",
+        "screenRecording",
+        "automationTerminal",
+        "microphone",
+        "speech",
+        "location",
+        "notifications"
+      ],
+      "title": "PermissionKind"
+    }
+  }
+}

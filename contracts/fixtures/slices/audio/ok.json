@@ -1,0 +1,22 @@
+{
+  "rev": 17,
+  "status": "ok",
+  "updatedAt": 1795694400,
+  "data": {
+    "outputVolume": 0.45,
+    "outputMuted": false,
+    "inputMuted": false,
+    "outputs": [
+      {
+        "id": "BuiltInSpeakerDevice",
+        "name": "MacBook Pro Speakers",
+        "active": true
+      },
+      {
+        "id": "AppleUSBAudioEngine:Apple Inc.:Studio Display:4D5E6F:1",
+        "name": "Studio Display Speakers",
+        "active": false
+      }
+    ]
+  }
+}

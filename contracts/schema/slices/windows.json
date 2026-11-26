@@ -1,0 +1,110 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ledge.dev/contract/slices/windows.json",
+  "title": "WindowsSliceEnvelope",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "rev",
+    "status",
+    "updatedAt"
+  ],
+  "properties": {
+    "rev": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "status": {
+      "$ref": "../slice.json#/$defs/SliceStatus"
+    },
+    "message": {
+      "type": "string"
+    },
+    "updatedAt": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "unix seconds"
+    },
+    "data": {
+      "$ref": "#/$defs/data"
+    }
+  },
+  "$defs": {
+    "data": {
+      "title": "WindowsSlice",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "screen",
+        "windows"
+      ],
+      "properties": {
+        "screen": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "w",
+            "h"
+          ],
+          "properties": {
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            }
+          }
+        },
+        "windows": {
+          "type": "array",
+          "items": {
+            "title": "WindowInfo",
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "app",
+              "title",
+              "x",
+              "y",
+              "w",
+              "h",
+              "frontmost"
+            ],
+            "properties": {
+              "id": {
+                "type": "integer",
+                "description": "CGWindowID"
+              },
+              "app": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              },
+              "x": {
+                "type": "number"
+              },
+              "y": {
+                "type": "number"
+              },
+              "w": {
+                "type": "number",
+                "minimum": 0
+              },
+              "h": {
+                "type": "number",
+                "minimum": 0
+              },
+              "frontmost": {
+                "type": "boolean"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

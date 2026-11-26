@@ -1,0 +1,88 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ledge.dev/contract/slices/appinfo.json",
+  "title": "AppInfoSliceEnvelope",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "rev",
+    "status",
+    "updatedAt"
+  ],
+  "properties": {
+    "rev": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "status": {
+      "$ref": "../slice.json#/$defs/SliceStatus"
+    },
+    "message": {
+      "type": "string"
+    },
+    "updatedAt": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "unix seconds"
+    },
+    "data": {
+      "$ref": "#/$defs/data"
+    }
+  },
+  "$defs": {
+    "data": {
+      "title": "AppInfoSlice",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "port",
+        "displayName",
+        "connectedClients",
+        "client"
+      ],
+      "properties": {
+        "version": {
+          "type": "string"
+        },
+        "port": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535
+        },
+        "displayName": {
+          "type": "string"
+        },
+        "connectedClients": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "client": {
+          "title": "AppClient",
+          "description": "Injected per listener by AuthPolicy.filter (Swift: optional, the producer omits it).",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind"
+          ],
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": [
+                "window",
+                "lan"
+              ]
+            },
+            "scope": {
+              "type": "string",
+              "enum": [
+                "control",
+                "view"
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}

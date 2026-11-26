@@ -1,0 +1,31 @@
+{
+  "ok": true,
+  "data": {
+    "settingsPath": "/Users/me/.claude/settings.json",
+    "alreadyInstalled": false,
+    "diff": "--- settings.json\n+++ settings.json\n@@ -1,3 +1,12 @@\n {\n+  \"hooks\": {\n+    \"PermissionRequest\": [{ \"hooks\": [{ \"type\": \"command\", \"command\": \"~/.ledge/bin/ledge-hook PermissionRequest\", \"timeout\": 70 }] }]\n+  },\n   \"statusLine\": { \"type\": \"command\", \"command\": \"~/.ledge/bin/ledge-statusline\" }\n }\n",
+    "changes": [
+      {
+        "kind": "addHook",
+        "event": "PermissionRequest",
+        "detail": "ledge-hook PermissionRequest (timeout 70 s)"
+      },
+      {
+        "kind": "addHook",
+        "event": "Stop",
+        "detail": "ledge-hook Stop (async)"
+      },
+      {
+        "kind": "replaceStatusLine",
+        "detail": "Wrap existing statusLine; original saved to ~/.ledge/original-statusline.json"
+      },
+      {
+        "kind": "keep",
+        "detail": "Existing permissions and model settings are untouched"
+      }
+    ],
+    "warnings": [
+      "Existing statusLine command will run through the Ledge wrapper"
+    ]
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "ok": true,
+  "data": {
+    "lines": [
+      "  VITE v8.4.0  ready in 312 ms",
+      "  Local:   http://localhost:5173/",
+      "[vite] hmr update /src/App.tsx"
+    ]
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "rev": 17,
+  "status": "ok",
+  "updatedAt": 1795694400,
+  "data": {
+    "enabled": true,
+    "port": 47822,
+    "urls": [
+      "http://ledge-mac.local:47822",
+      "http://192.168.1.23:47822"
+    ],
+    "tls": false,
+    "pairing": {
+      "code": "482913",
+      "expiresAt": 1795694640,
+      "scope": "control",
+      "url": "http://192.168.1.23:47822/pair?c=482913",
+      "qrAssetId": "pair-482913"
+    },
+    "devices": [
+      {
+        "id": "dev-3f9a2c",
+        "name": "iPad Pro",
+        "scope": "control",
+        "pairedAt": 1795262400,
+        "lastSeenAt": 1795694370,
+        "lastIp": "192.168.1.40"
+      },
+      {
+        "id": "dev-77c2e1",
+        "name": "Kitchen iPad",
+        "scope": "view",
+        "pairedAt": 1795608000
+      }
+    ]
+  }
+}

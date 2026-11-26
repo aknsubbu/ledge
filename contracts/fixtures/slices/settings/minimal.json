@@ -1,0 +1,35 @@
+{
+  "rev": 18,
+  "status": "ok",
+  "updatedAt": 1795694400,
+  "data": {
+    "version": 1,
+    "approvalTimeoutSec": 50,
+    "onApprovalTimeout": "fallthrough",
+    "units": "F",
+    "scanRoots": [
+      "~/Dev"
+    ],
+    "repoOpener": [
+      "code",
+      "{path}"
+    ],
+    "pinnedServers": [],
+    "focus": {},
+    "dock": [],
+    "display": {},
+    "hotkey": "alt+space",
+    "promptTemplates": [],
+    "hideDockIcon": false,
+    "launchAtLogin": false,
+    "notifications": false,
+    "ui": {
+      "mode": "window"
+    },
+    "lan": {
+      "port": 47822,
+      "hostnames": [],
+      "blockedActions": []
+    }
+  }
+}

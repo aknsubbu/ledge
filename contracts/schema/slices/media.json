@@ -1,0 +1,115 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ledge.dev/contract/slices/media.json",
+  "title": "MediaSliceEnvelope",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "rev",
+    "status",
+    "updatedAt"
+  ],
+  "properties": {
+    "rev": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "status": {
+      "$ref": "../slice.json#/$defs/SliceStatus"
+    },
+    "message": {
+      "type": "string"
+    },
+    "updatedAt": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "unix seconds"
+    },
+    "data": {
+      "$ref": "#/$defs/data"
+    }
+  },
+  "$defs": {
+    "data": {
+      "title": "MediaSlice",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "state"
+      ],
+      "properties": {
+        "state": {
+          "type": "string",
+          "enum": [
+            "playing",
+            "paused",
+            "stopped"
+          ]
+        },
+        "app": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "artist": {
+          "type": "string"
+        },
+        "album": {
+          "type": "string"
+        },
+        "elapsed": {
+          "type": "number",
+          "minimum": 0,
+          "description": "seconds; position at updatedAt, the UI interpolates while playing"
+        },
+        "duration": {
+          "type": "number",
+          "minimum": 0
+        },
+        "shuffle": {
+          "type": "boolean"
+        },
+        "repeat": {
+          "type": "string",
+          "enum": [
+            "off",
+            "all",
+            "one"
+          ]
+        },
+        "artworkRev": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9._-]+$",
+          "description": "GET /api/assets/artwork/<artworkRev>"
+        },
+        "can": {
+          "title": "MediaCan",
+          "description": "CHANGE-P2. Absent = unknown, show all buttons.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "next",
+            "prev",
+            "shuffle",
+            "repeat"
+          ],
+          "properties": {
+            "next": {
+              "type": "boolean"
+            },
+            "prev": {
+              "type": "boolean"
+            },
+            "shuffle": {
+              "type": "boolean"
+            },
+            "repeat": {
+              "type": "boolean"
+            }
+          }
+        }
+      }
+    }
+  }
+}

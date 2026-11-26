@@ -1,0 +1,18 @@
+{
+  "rev": 18,
+  "status": "ok",
+  "updatedAt": 1795694400,
+  "data": {
+    "state": "playing",
+    "app": "com.brave.Browser",
+    "title": "Netflix",
+    "elapsed": 2269.8,
+    "duration": 3250.7,
+    "can": {
+      "next": false,
+      "prev": false,
+      "shuffle": false,
+      "repeat": false
+    }
+  }
+}

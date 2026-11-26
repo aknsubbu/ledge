@@ -1,0 +1,39 @@
+{
+  "rev": 17,
+  "status": "ok",
+  "updatedAt": 1795694400,
+  "data": {
+    "next": {
+      "id": "EK:6A1B2C3D-4E5F-4A6B-8C7D-9E0F1A2B3C4D",
+      "title": "Design review",
+      "start": 1795695900,
+      "end": 1795698600,
+      "allDay": false,
+      "joinUrl": "https://meet.google.com/abc-defg-hij"
+    },
+    "today": [
+      {
+        "id": "EK:0F1E2D3C-4B5A-4978-8695-A4B3C2D1E0F9",
+        "title": "Standup",
+        "start": 1795687200,
+        "end": 1795688100,
+        "allDay": false
+      },
+      {
+        "id": "EK:6A1B2C3D-4E5F-4A6B-8C7D-9E0F1A2B3C4D",
+        "title": "Design review",
+        "start": 1795695900,
+        "end": 1795698600,
+        "allDay": false,
+        "joinUrl": "https://meet.google.com/abc-defg-hij"
+      },
+      {
+        "id": "EK:11223344-5566-4778-8899-AABBCCDDEEFF",
+        "title": "Focus day",
+        "start": 1795651200,
+        "end": 1795737600,
+        "allDay": true
+      }
+    ]
+  }
+}

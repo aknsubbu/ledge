@@ -1,0 +1,83 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ledge.dev/contract/slices/usage.json",
+  "title": "UsageSliceEnvelope",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "rev",
+    "status",
+    "updatedAt"
+  ],
+  "properties": {
+    "rev": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "status": {
+      "$ref": "../slice.json#/$defs/SliceStatus"
+    },
+    "message": {
+      "type": "string"
+    },
+    "updatedAt": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "unix seconds"
+    },
+    "data": {
+      "$ref": "#/$defs/data"
+    }
+  },
+  "$defs": {
+    "data": {
+      "title": "UsageSlice",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source"
+      ],
+      "properties": {
+        "fiveHour": {
+          "$ref": "#/$defs/UsageWindow"
+        },
+        "sevenDay": {
+          "$ref": "#/$defs/UsageWindow"
+        },
+        "asOf": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "unix seconds"
+        },
+        "source": {
+          "type": "string",
+          "enum": [
+            "statusline",
+            "none"
+          ]
+        }
+      }
+    },
+    "UsageWindow": {
+      "title": "UsageWindow",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "usedPct",
+        "resetsAt"
+      ],
+      "properties": {
+        "usedPct": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "resetsAt": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "unix seconds"
+        }
+      }
+    }
+  }
+}

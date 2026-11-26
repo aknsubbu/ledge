@@ -1,0 +1,12 @@
+{
+  "rev": 18,
+  "status": "ok",
+  "updatedAt": 1795694400,
+  "data": {
+    "enabled": false,
+    "port": 47822,
+    "urls": [],
+    "tls": false,
+    "devices": []
+  }
+}

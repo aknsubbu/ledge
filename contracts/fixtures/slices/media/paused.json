@@ -1,0 +1,23 @@
+{
+  "rev": 18,
+  "status": "ok",
+  "updatedAt": 1795694400,
+  "data": {
+    "state": "paused",
+    "app": "com.apple.Music",
+    "title": "Open Eye Signal",
+    "artist": "Jon Hopkins",
+    "album": "Immunity",
+    "elapsed": 210.5,
+    "duration": 462.3,
+    "shuffle": true,
+    "repeat": "all",
+    "artworkRev": "e5f6a7b8",
+    "can": {
+      "next": true,
+      "prev": true,
+      "shuffle": true,
+      "repeat": true
+    }
+  }
+}

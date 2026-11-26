@@ -1,0 +1,19 @@
+{
+  "rev": 18,
+  "status": "ok",
+  "updatedAt": 1795694400,
+  "data": {
+    "outputs": [
+      {
+        "id": "AppleGFXHDAudioEngine:0:1",
+        "name": "DELL U2723QE",
+        "active": true
+      },
+      {
+        "id": "BuiltInSpeakerDevice",
+        "name": "MacBook Pro Speakers",
+        "active": false
+      }
+    ]
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "rev": 17,
+  "status": "ok",
+  "updatedAt": 1795694400,
+  "data": {
+    "screen": {
+      "w": 1512,
+      "h": 982
+    },
+    "windows": [
+      {
+        "id": 4217,
+        "app": "Terminal",
+        "title": "claude — ledge",
+        "x": 0,
+        "y": 38,
+        "w": 756,
+        "h": 944,
+        "frontmost": true
+      },
+      {
+        "id": 4102,
+        "app": "Brave Browser",
+        "title": "Netflix",
+        "x": 756,
+        "y": 38,
+        "w": 756,
+        "h": 944,
+        "frontmost": false
+      },
+      {
+        "id": 3988,
+        "app": "Xcode",
+        "title": "Ledge.xcodeproj",
+        "x": 120,
+        "y": 90,
+        "w": 1100,
+        "h": 780,
+        "frontmost": false
+      }
+    ]
+  }
+}

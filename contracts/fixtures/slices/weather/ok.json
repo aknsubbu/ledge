@@ -1,0 +1,13 @@
+{
+  "rev": 17,
+  "status": "ok",
+  "updatedAt": 1795694400,
+  "data": {
+    "tempC": 14.5,
+    "tempF": 58.1,
+    "condition": "Partly cloudy",
+    "code": 2,
+    "city": "Amsterdam",
+    "fetchedAt": 1795694100
+  }
+}

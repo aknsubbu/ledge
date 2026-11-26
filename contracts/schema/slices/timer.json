@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ledge.dev/contract/slices/timer.json",
+  "title": "TimerSliceEnvelope",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "rev",
+    "status",
+    "updatedAt"
+  ],
+  "properties": {
+    "rev": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "status": {
+      "$ref": "../slice.json#/$defs/SliceStatus"
+    },
+    "message": {
+      "type": "string"
+    },
+    "updatedAt": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "unix seconds"
+    },
+    "data": {
+      "$ref": "#/$defs/data"
+    }
+  },
+  "$defs": {
+    "data": {
+      "title": "TimerSlice",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "durationSec",
+        "state"
+      ],
+      "properties": {
+        "durationSec": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "idle",
+            "running",
+            "paused",
+            "done"
+          ]
+        },
+        "endsAt": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "unix seconds"
+        },
+        "pausedRemainingSec": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    }
+  }
+}

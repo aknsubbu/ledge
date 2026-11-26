@@ -1,0 +1,17 @@
+{
+  "rev": 18,
+  "status": "ok",
+  "updatedAt": 1795694400,
+  "data": {
+    "fiveHour": {
+      "usedPct": 81.5,
+      "resetsAt": 1795693800
+    },
+    "sevenDay": {
+      "usedPct": 40.25,
+      "resetsAt": 1795867200
+    },
+    "asOf": 1795690400,
+    "source": "statusline"
+  }
+}

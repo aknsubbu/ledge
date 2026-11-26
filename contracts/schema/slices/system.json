@@ -1,0 +1,139 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ledge.dev/contract/slices/system.json",
+  "title": "SystemSliceEnvelope",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "rev",
+    "status",
+    "updatedAt"
+  ],
+  "properties": {
+    "rev": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "status": {
+      "$ref": "../slice.json#/$defs/SliceStatus"
+    },
+    "message": {
+      "type": "string"
+    },
+    "updatedAt": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "unix seconds"
+    },
+    "data": {
+      "$ref": "#/$defs/data"
+    }
+  },
+  "$defs": {
+    "data": {
+      "title": "SystemSlice",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "cpu",
+        "mem",
+        "disk",
+        "net",
+        "cores"
+      ],
+      "properties": {
+        "cpu": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "pct",
+            "perCore"
+          ],
+          "properties": {
+            "pct": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100
+            },
+            "perCore": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
+              }
+            }
+          }
+        },
+        "mem": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "usedBytes",
+            "totalBytes",
+            "pressure"
+          ],
+          "properties": {
+            "usedBytes": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "totalBytes": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "pressure": {
+              "type": "string",
+              "enum": [
+                "normal",
+                "warn",
+                "critical"
+              ]
+            }
+          }
+        },
+        "disk": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "freeBytes",
+            "totalBytes"
+          ],
+          "properties": {
+            "freeBytes": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "\"important usage\" capacity: includes purgeable space, so >= df free"
+            },
+            "totalBytes": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "net": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "downBps",
+            "upBps"
+          ],
+          "properties": {
+            "downBps": {
+              "type": "number",
+              "minimum": 0
+            },
+            "upBps": {
+              "type": "number",
+              "minimum": 0
+            }
+          }
+        },
+        "cores": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,117 @@
+{
+  "rev": 17,
+  "status": "ok",
+  "updatedAt": 1795694400,
+  "data": {
+    "sessions": [
+      {
+        "cwd": "/Users/me/Dev/ledge",
+        "project": "ledge",
+        "id": "8f3c2a1e-5b7d-4c90-a1e2-3d4f5a6b7c8d",
+        "pid": 48213,
+        "tty": "ttys003",
+        "terminal": "terminalApp",
+        "canInject": false,
+        "branch": "main",
+        "startedAt": 1795690800,
+        "lastEventAt": 1795694392,
+        "status": "needsYou",
+        "activity": "Bash: git push origin main",
+        "contextPct": 42.5,
+        "tokensIn": 85000,
+        "tokensOut": 12000,
+        "costUsd": 1.23,
+        "linesAdded": 156,
+        "linesRemoved": 23,
+        "model": "Opus 4.7",
+        "permissionMode": "default"
+      },
+      {
+        "cwd": "/Users/me/Dev/dotfiles",
+        "project": "dotfiles",
+        "id": "b2e41d70-91af-4f3b-8a55-0c6d1e7f2a90",
+        "pid": 50102,
+        "tty": "ttys005",
+        "terminal": "iterm",
+        "canInject": false,
+        "branch": "main",
+        "startedAt": 1795692600,
+        "lastEventAt": 1795694397,
+        "status": "working",
+        "activity": "Edit: zshrc",
+        "contextPct": 18,
+        "tokensIn": 31000,
+        "tokensOut": 4200,
+        "costUsd": 0.31,
+        "linesAdded": 12,
+        "linesRemoved": 4,
+        "model": "Sonnet 5.5",
+        "permissionMode": "acceptEdits"
+      },
+      {
+        "cwd": "/Users/me/Dev/scratch",
+        "project": "scratch",
+        "id": "c7a09b33-2d5e-4e18-b6f1-9a8d3c4e5f60",
+        "pid": 49555,
+        "tty": "ttys004",
+        "terminal": "terminalApp",
+        "canInject": true,
+        "startedAt": 1795687200,
+        "lastEventAt": 1795693800,
+        "status": "done",
+        "activity": "Added a unit test for the parser and it passes.",
+        "contextPct": 61.2,
+        "costUsd": 2.4,
+        "model": "Opus 4.7"
+      },
+      {
+        "cwd": "/Users/me/Dev/ledge",
+        "project": "ledge",
+        "id": "d1f6e5a2-7c3b-4a90-8e12-5b4c6d7e8f01",
+        "terminal": "unknown",
+        "canInject": true,
+        "managed": true,
+        "startedAt": 1795694100,
+        "lastEventAt": 1795694100,
+        "status": "idle",
+        "activity": ""
+      },
+      {
+        "cwd": "/Users/me/Dev/ledge",
+        "project": "ledge",
+        "id": "e9b8a7c6-5d4e-4f3a-9b2c-1d0e9f8a7b60",
+        "pid": 52200,
+        "terminal": "vscode",
+        "canInject": false,
+        "startedAt": 1795693500,
+        "lastEventAt": 1795694355,
+        "status": "working",
+        "activity": "Read: Package.swift",
+        "model": "Sonnet 5.5"
+      }
+    ],
+    "approvals": [
+      {
+        "id": "appr-7d1c4e",
+        "sessionId": "8f3c2a1e-5b7d-4c90-a1e2-3d4f5a6b7c8d",
+        "tool": "Bash",
+        "summary": "Run: git push origin main",
+        "detail": "git push origin main",
+        "cwd": "/Users/me/Dev/ledge",
+        "createdAt": 1795694388,
+        "deadlineAt": 1795694438,
+        "state": "pending"
+      },
+      {
+        "id": "appr-3b9f20",
+        "sessionId": "b2e41d70-91af-4f3b-8a55-0c6d1e7f2a90",
+        "tool": "Edit",
+        "summary": "Edit ~/.zshrc",
+        "cwd": "/Users/me/Dev/dotfiles",
+        "createdAt": 1795694340,
+        "deadlineAt": 1795694390,
+        "state": "allowed"
+      }
+    ]
+  }
+}

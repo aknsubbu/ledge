@@ -1,0 +1,39 @@
+{
+  "rev": 17,
+  "status": "ok",
+  "updatedAt": 1795694400,
+  "data": {
+    "scannedAt": 1795694280,
+    "rows": [
+      {
+        "path": "/Users/me/Dev/ledge",
+        "name": "ledge",
+        "branch": "main",
+        "uncommitted": 6,
+        "ahead": 2,
+        "behind": 0,
+        "hasUpstream": true,
+        "atRisk": true
+      },
+      {
+        "path": "/Users/me/Dev/scratch",
+        "name": "scratch",
+        "uncommitted": 1,
+        "ahead": 0,
+        "behind": 0,
+        "hasUpstream": false,
+        "atRisk": true
+      },
+      {
+        "path": "/Users/me/Dev/dotfiles",
+        "name": "dotfiles",
+        "branch": "main",
+        "uncommitted": 0,
+        "ahead": 0,
+        "behind": 3,
+        "hasUpstream": true,
+        "atRisk": false
+      }
+    ]
+  }
+}

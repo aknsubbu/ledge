@@ -4,7 +4,8 @@
   "description": "Root scripts only; the web UI lives in ui/",
   "scripts": {
     "test": "npm --prefix ui test",
-    "contract:check": "echo 'contract:check: placeholder until T0.2' && exit 0",
+    "contract:check": "node scripts/contract-check.mjs",
+    "contract:types": "node scripts/contract-check.mjs --generate",
     "dev:mock": "echo 'dev:mock: placeholder until T0.4' && exit 0"
   }
 }

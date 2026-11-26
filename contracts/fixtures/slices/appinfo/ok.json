@@ -1,0 +1,14 @@
+{
+  "rev": 17,
+  "status": "ok",
+  "updatedAt": 1795694400,
+  "data": {
+    "version": "0.1.0",
+    "port": 47821,
+    "displayName": "Ledge",
+    "connectedClients": 2,
+    "client": {
+      "kind": "window"
+    }
+  }
+}

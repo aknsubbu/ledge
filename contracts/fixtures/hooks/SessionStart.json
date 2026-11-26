@@ -1,0 +1,18 @@
+{
+  "v": 1,
+  "event": "SessionStart",
+  "payload": {
+    "session_id": "8f3c2a1e-5b7d-4c90-a1e2-3d4f5a6b7c8d",
+    "transcript_path": "/Users/me/.claude/projects/-Users-me-Dev-ledge/8f3c2a1e-5b7d-4c90-a1e2-3d4f5a6b7c8d.jsonl",
+    "cwd": "/Users/me/Dev/ledge",
+    "permission_mode": "default",
+    "hook_event_name": "SessionStart",
+    "source": "startup",
+    "model": "claude-opus-4-7"
+  },
+  "claudePid": 48213,
+  "tty": "ttys003",
+  "termProgram": "Apple_Terminal",
+  "tmux": false,
+  "ts": 1795694400000000000
+}

@@ -1,0 +1,14 @@
+{
+  "rev": 18,
+  "status": "ok",
+  "updatedAt": 1795694400,
+  "data": {
+    "presets": [
+      {
+        "id": "focus",
+        "name": "Deep focus",
+        "actions": []
+      }
+    ]
+  }
+}

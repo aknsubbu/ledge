@@ -1,0 +1,23 @@
+{
+  "ok": true,
+  "data": {
+    "results": [
+      {
+        "action": "focus.set",
+        "ok": true
+      },
+      {
+        "action": "audio.setVolume",
+        "ok": true
+      },
+      {
+        "action": "power.keepAwake",
+        "ok": false,
+        "error": {
+          "code": "unavailable",
+          "message": "IOKit assertion failed"
+        }
+      }
+    ]
+  }
+}

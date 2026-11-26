@@ -1,0 +1,10 @@
+{
+  "rev": 17,
+  "status": "ok",
+  "updatedAt": 1795694400,
+  "data": {
+    "brightness": 0.7,
+    "builtIn": true,
+    "keepAwake": false
+  }
+}

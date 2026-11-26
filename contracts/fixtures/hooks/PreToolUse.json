@@ -1,0 +1,22 @@
+{
+  "v": 1,
+  "event": "PreToolUse",
+  "payload": {
+    "session_id": "8f3c2a1e-5b7d-4c90-a1e2-3d4f5a6b7c8d",
+    "transcript_path": "/Users/me/.claude/projects/-Users-me-Dev-ledge/8f3c2a1e-5b7d-4c90-a1e2-3d4f5a6b7c8d.jsonl",
+    "cwd": "/Users/me/Dev/ledge",
+    "permission_mode": "default",
+    "hook_event_name": "PreToolUse",
+    "tool_name": "Bash",
+    "tool_input": {
+      "command": "swift test --filter LedgeProtoTests",
+      "description": "Run contract tests"
+    },
+    "tool_use_id": "toolu_01ABCdefGHIjklMNOpqrSTUv"
+  },
+  "claudePid": 48213,
+  "tty": "ttys003",
+  "termProgram": "Apple_Terminal",
+  "tmux": false,
+  "ts": 1795694405000000000
+}

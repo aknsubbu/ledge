@@ -1,0 +1,97 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ledge.dev/contract/slices/repos.json",
+  "title": "ReposSliceEnvelope",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "rev",
+    "status",
+    "updatedAt"
+  ],
+  "properties": {
+    "rev": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "status": {
+      "$ref": "../slice.json#/$defs/SliceStatus"
+    },
+    "message": {
+      "type": "string"
+    },
+    "updatedAt": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "unix seconds"
+    },
+    "data": {
+      "$ref": "#/$defs/data"
+    }
+  },
+  "$defs": {
+    "data": {
+      "title": "ReposSlice",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "scannedAt",
+        "rows"
+      ],
+      "properties": {
+        "scannedAt": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "unix seconds"
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "title": "RepoRow",
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "path",
+              "name",
+              "uncommitted",
+              "ahead",
+              "behind",
+              "hasUpstream",
+              "atRisk"
+            ],
+            "properties": {
+              "path": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "branch": {
+                "type": "string"
+              },
+              "uncommitted": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "ahead": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "behind": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "hasUpstream": {
+                "type": "boolean"
+              },
+              "atRisk": {
+                "type": "boolean"
+              }
+            }
+          },
+          "description": "sorted atRisk first"
+        }
+      }
+    }
+  }
+}

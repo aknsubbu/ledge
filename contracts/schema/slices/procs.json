@@ -1,0 +1,88 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ledge.dev/contract/slices/procs.json",
+  "title": "ProcsSliceEnvelope",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "rev",
+    "status",
+    "updatedAt"
+  ],
+  "properties": {
+    "rev": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "status": {
+      "$ref": "../slice.json#/$defs/SliceStatus"
+    },
+    "message": {
+      "type": "string"
+    },
+    "updatedAt": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "unix seconds"
+    },
+    "data": {
+      "$ref": "#/$defs/data"
+    }
+  },
+  "$defs": {
+    "data": {
+      "title": "ProcsSlice",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "rows"
+      ],
+      "properties": {
+        "rows": {
+          "type": "array",
+          "items": {
+            "title": "ProcRow",
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "pid",
+              "startedAt",
+              "name",
+              "group",
+              "cpuPct",
+              "rssBytes",
+              "killable"
+            ],
+            "properties": {
+              "pid": {
+                "type": "integer"
+              },
+              "startedAt": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "unix seconds"
+              },
+              "name": {
+                "type": "string"
+              },
+              "group": {
+                "type": "string"
+              },
+              "cpuPct": {
+                "type": "number",
+                "minimum": 0
+              },
+              "rssBytes": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "killable": {
+                "type": "boolean"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

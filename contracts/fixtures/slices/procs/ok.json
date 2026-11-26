@@ -1,0 +1,81 @@
+{
+  "rev": 17,
+  "status": "ok",
+  "updatedAt": 1795694400,
+  "data": {
+    "rows": [
+      {
+        "pid": 412,
+        "startedAt": 1795435200,
+        "name": "WindowServer",
+        "group": "System",
+        "cpuPct": 14.2,
+        "rssBytes": 412000000,
+        "killable": false
+      },
+      {
+        "pid": 48213,
+        "startedAt": 1795690800,
+        "name": "claude",
+        "group": "Claude",
+        "cpuPct": 11.8,
+        "rssBytes": 540000000,
+        "killable": true
+      },
+      {
+        "pid": 51877,
+        "startedAt": 1795689000,
+        "name": "node",
+        "group": "Dev",
+        "cpuPct": 9.3,
+        "rssBytes": 380000000,
+        "killable": true
+      },
+      {
+        "pid": 900,
+        "startedAt": 1795608000,
+        "name": "Brave Browser Helper (Renderer)",
+        "group": "Browser",
+        "cpuPct": 7.5,
+        "rssBytes": 910000000,
+        "killable": true
+      },
+      {
+        "pid": 2231,
+        "startedAt": 1795694100,
+        "name": "swift-build",
+        "group": "Dev",
+        "cpuPct": 6.1,
+        "rssBytes": 720000000,
+        "killable": true
+      },
+      {
+        "pid": 701,
+        "startedAt": 1795521600,
+        "name": "Slack",
+        "group": "Apps",
+        "cpuPct": 3.4,
+        "rssBytes": 650000000,
+        "killable": true
+      },
+      {
+        "pid": 588,
+        "startedAt": 1795435200,
+        "name": "mds_stores",
+        "group": "System",
+        "cpuPct": 2.2,
+        "rssBytes": 210000000,
+        "killable": false
+      },
+      {
+        "pid": 77412,
+        "startedAt": 1795694280,
+        "name": "Ledge",
+        "group": "Apps",
+        "cpuPct": 1.1,
+        "rssBytes": 180000000,
+        "killable": false
+      }
+    ]
+  }
+}

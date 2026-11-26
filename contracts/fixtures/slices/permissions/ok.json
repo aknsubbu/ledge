@@ -1,0 +1,45 @@
+{
+  "rev": 17,
+  "status": "ok",
+  "updatedAt": 1795694400,
+  "data": {
+    "items": [
+      {
+        "kind": "calendars",
+        "state": "granted"
+      },
+      {
+        "kind": "reminders",
+        "state": "granted"
+      },
+      {
+        "kind": "accessibility",
+        "state": "denied"
+      },
+      {
+        "kind": "screenRecording",
+        "state": "notDetermined"
+      },
+      {
+        "kind": "automationTerminal",
+        "state": "granted"
+      },
+      {
+        "kind": "microphone",
+        "state": "notDetermined"
+      },
+      {
+        "kind": "speech",
+        "state": "notDetermined"
+      },
+      {
+        "kind": "location",
+        "state": "unknown"
+      },
+      {
+        "kind": "notifications",
+        "state": "granted"
+      }
+    ]
+  }
+}

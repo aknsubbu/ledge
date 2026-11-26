@@ -1,0 +1,34 @@
+{
+  "v": 1,
+  "event": "PermissionRequest",
+  "payload": {
+    "session_id": "8f3c2a1e-5b7d-4c90-a1e2-3d4f5a6b7c8d",
+    "transcript_path": "/Users/me/.claude/projects/-Users-me-Dev-ledge/8f3c2a1e-5b7d-4c90-a1e2-3d4f5a6b7c8d.jsonl",
+    "cwd": "/Users/me/Dev/ledge",
+    "permission_mode": "default",
+    "hook_event_name": "PermissionRequest",
+    "tool_name": "Bash",
+    "tool_input": {
+      "command": "git push origin main",
+      "description": "Push main"
+    },
+    "permission_suggestions": [
+      {
+        "type": "addRules",
+        "rules": [
+          {
+            "toolName": "Bash",
+            "ruleContent": "git push:*"
+          }
+        ],
+        "behavior": "allow",
+        "destination": "localSettings"
+      }
+    ]
+  },
+  "claudePid": 48213,
+  "tty": "ttys003",
+  "termProgram": "Apple_Terminal",
+  "tmux": false,
+  "ts": 1795694406000000000
+}

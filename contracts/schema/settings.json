@@ -1,0 +1,290 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ledge.dev/contract/settings.json",
+  "title": "SettingsSlice",
+  "description": "Index 3.7 settings keys (version 1). Also the on-disk settings file shape.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "approvalTimeoutSec",
+    "onApprovalTimeout",
+    "units",
+    "pinnedServers",
+    "focus",
+    "dock",
+    "display",
+    "hotkey",
+    "promptTemplates",
+    "hideDockIcon",
+    "launchAtLogin",
+    "notifications",
+    "ui"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "approvalTimeoutSec": {
+      "type": "integer",
+      "minimum": 10,
+      "maximum": 120,
+      "default": 50
+    },
+    "onApprovalTimeout": {
+      "type": "string",
+      "enum": [
+        "fallthrough",
+        "deny"
+      ]
+    },
+    "units": {
+      "type": "string",
+      "enum": [
+        "F",
+        "C"
+      ]
+    },
+    "city": {
+      "title": "SettingsCity",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "label",
+        "lat",
+        "lon"
+      ],
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "lat": {
+          "type": "number",
+          "minimum": -90,
+          "maximum": 90
+        },
+        "lon": {
+          "type": "number",
+          "minimum": -180,
+          "maximum": 180
+        }
+      }
+    },
+    "scanRoots": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": [
+        "~/Dev"
+      ],
+      "description": "Hidden from LAN clients (redaction), hence optional."
+    },
+    "repoOpener": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": [
+        "code",
+        "{path}"
+      ],
+      "description": "Hidden from LAN clients, hence optional."
+    },
+    "pinnedServers": {
+      "type": "array",
+      "items": {
+        "title": "PinnedServer",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "key",
+          "label",
+          "port"
+        ],
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "port": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 65535
+          },
+          "cwd": {
+            "type": "string"
+          },
+          "startCommand": {
+            "type": "string"
+          },
+          "logPath": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "focus": {
+      "title": "SettingsFocus",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "onShortcut": {
+          "type": "string"
+        },
+        "offShortcut": {
+          "type": "string"
+        }
+      }
+    },
+    "dock": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 8,
+      "description": "bundle ids"
+    },
+    "display": {
+      "title": "SettingsDisplay",
+      "description": "display names",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "target": {
+          "type": "string"
+        },
+        "windowsTarget": {
+          "type": "string"
+        }
+      }
+    },
+    "hotkey": {
+      "type": "string",
+      "default": "alt+space"
+    },
+    "promptTemplates": {
+      "type": "array",
+      "items": {
+        "title": "PromptTemplate",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "label",
+          "text"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string",
+            "pattern": "^[^\\r\\n]*$",
+            "description": "single line"
+          }
+        }
+      }
+    },
+    "countdown": {
+      "title": "SettingsCountdown",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "label",
+        "date"
+      ],
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "date": {
+          "type": "string",
+          "format": "date"
+        }
+      }
+    },
+    "hideDockIcon": {
+      "type": "boolean"
+    },
+    "launchAtLogin": {
+      "type": "boolean"
+    },
+    "notifications": {
+      "type": "boolean"
+    },
+    "ui": {
+      "title": "SettingsUI",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mode"
+      ],
+      "properties": {
+        "mode": {
+          "type": "string",
+          "enum": [
+            "window",
+            "network",
+            "both"
+          ]
+        }
+      }
+    },
+    "lan": {
+      "title": "SettingsLan",
+      "description": "Hidden from LAN clients, hence optional.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "port",
+        "hostnames",
+        "blockedActions"
+      ],
+      "properties": {
+        "port": {
+          "type": "integer",
+          "minimum": 1024,
+          "maximum": 65535,
+          "default": 47822
+        },
+        "hostnames": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "tls": {
+          "title": "LanTLS",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "certPath",
+            "keyPath"
+          ],
+          "properties": {
+            "certPath": {
+              "type": "string"
+            },
+            "keyPath": {
+              "type": "string"
+            }
+          }
+        },
+        "blockedActions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "description": "actions a paired control device may NOT call; editable on the Mac only"
+        }
+      }
+    }
+  }
+}

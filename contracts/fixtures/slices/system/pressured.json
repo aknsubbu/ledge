@@ -1,0 +1,36 @@
+{
+  "rev": 18,
+  "status": "ok",
+  "updatedAt": 1795694400,
+  "data": {
+    "cpu": {
+      "pct": 91.7,
+      "perCore": [
+        99.1,
+        97.4,
+        95,
+        92.2,
+        90.3,
+        88.8,
+        87.5,
+        85.9,
+        80.1,
+        70.4
+      ]
+    },
+    "mem": {
+      "usedBytes": 37580963840,
+      "totalBytes": 38654705664,
+      "pressure": "critical"
+    },
+    "disk": {
+      "freeBytes": 8000000000,
+      "totalBytes": 994662584320
+    },
+    "net": {
+      "downBps": 0,
+      "upBps": 0
+    },
+    "cores": 10
+  }
+}

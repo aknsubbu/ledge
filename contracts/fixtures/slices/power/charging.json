@@ -1,0 +1,11 @@
+{
+  "rev": 18,
+  "status": "ok",
+  "updatedAt": 1795694400,
+  "data": {
+    "percent": 64,
+    "source": "ac",
+    "charging": true,
+    "minutesRemaining": 55
+  }
+}

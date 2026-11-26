@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ledge.dev/contract/slices/reminders.json",
+  "title": "RemindersSliceEnvelope",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "rev",
+    "status",
+    "updatedAt"
+  ],
+  "properties": {
+    "rev": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "status": {
+      "$ref": "../slice.json#/$defs/SliceStatus"
+    },
+    "message": {
+      "type": "string"
+    },
+    "updatedAt": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "unix seconds"
+    },
+    "data": {
+      "$ref": "#/$defs/data"
+    }
+  },
+  "$defs": {
+    "data": {
+      "title": "RemindersSlice",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "openCount",
+        "today"
+      ],
+      "properties": {
+        "openCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "today": {
+          "type": "array",
+          "items": {
+            "title": "ReminderItem",
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "title",
+              "done"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              },
+              "done": {
+                "type": "boolean"
+              },
+              "due": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "unix seconds"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

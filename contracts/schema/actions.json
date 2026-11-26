@@ -1,0 +1,1582 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ledge.dev/contract/actions.json",
+  "title": "ActionCatalog",
+  "description": "POST /api/actions/<name>: request = JSON body, response = wire response (index 3.3). Failures are ActionFailure.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "claude.decide": {
+      "type": "object",
+      "required": [
+        "request",
+        "response"
+      ],
+      "properties": {
+        "request": {
+          "title": "ClaudeDecideParams",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "approvalId",
+            "decision"
+          ],
+          "properties": {
+            "approvalId": {
+              "type": "string"
+            },
+            "decision": {
+              "type": "string",
+              "enum": [
+                "allow",
+                "deny"
+              ]
+            }
+          }
+        },
+        "response": {
+          "$ref": "#/$defs/OkResponse"
+        }
+      }
+    },
+    "claude.inject": {
+      "type": "object",
+      "required": [
+        "request",
+        "response"
+      ],
+      "properties": {
+        "request": {
+          "title": "ClaudeInjectParams",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "sessionId",
+            "text"
+          ],
+          "properties": {
+            "sessionId": {
+              "type": "string"
+            },
+            "text": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000,
+              "pattern": "^[^\\r\\n]*$",
+              "description": "single line"
+            },
+            "force": {
+              "type": "boolean"
+            }
+          }
+        },
+        "response": {
+          "title": "ClaudeInjectResponse",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "ok"
+          ],
+          "properties": {
+            "ok": {
+              "const": true
+            },
+            "data": {
+              "$ref": "#/$defs/ClaudeInjectResult"
+            }
+          }
+        }
+      }
+    },
+    "claude.injectImage": {
+      "type": "object",
+      "required": [
+        "request",
+        "response"
+      ],
+      "properties": {
+        "request": {
+          "title": "ClaudeInjectImageParams",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "sessionId",
+            "path"
+          ],
+          "properties": {
+            "sessionId": {
+              "type": "string"
+            },
+            "path": {
+              "type": "string",
+              "description": "must be under Paths.captures or Paths.canvas"
+            },
+            "caption": {
+              "type": "string"
+            },
+            "force": {
+              "type": "boolean"
+            }
+          }
+        },
+        "response": {
+          "title": "ClaudeInjectImageResponse",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "ok"
+          ],
+          "properties": {
+            "ok": {
+              "const": true
+            },
+            "data": {
+              "$ref": "#/$defs/ClaudeInjectResult"
+            }
+          }
+        }
+      }
+    },
+    "claude.interrupt": {
+      "type": "object",
+      "required": [
+        "request",
+        "response"
+      ],
+      "properties": {
+        "request": {
+          "$ref": "#/$defs/SessionIdParams"
+        },
+        "response": {
+          "$ref": "#/$defs/OkResponse"
+        }
+      }
+    },
+    "claude.focusTerminal": {
+      "type": "object",
+      "required": [
+        "request",
+        "response"
+      ],
+      "properties": {
+        "request": {
+          "$ref": "#/$defs/SessionIdParams"
+        },
+        "response": {
+          "$ref": "#/$defs/OkResponse"
+        }
+      }
+    },
+    "claude.newSession": {
+      "type": "object",
+      "required": [
+        "request",
+        "response"
+      ],
+      "properties": {
+        "request": {
+          "title": "ClaudeNewSessionParams",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "dir",
+            "managed"
+          ],
+          "properties": {
+            "dir": {
+              "type": "string"
+            },
+            "managed": {
+              "type": "boolean"
+            },
+            "prompt": {
+              "type": "string"
+            }
+          }
+        },
+        "response": {
+          "title": "ClaudeNewSessionResponse",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "ok"
+          ],
+          "properties": {
+            "ok": {
+              "const": true
+            },
+            "data": {
+              "title": "ClaudeNewSessionResult",
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "sessionId": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "claude.install.preview": {
+      "type": "object",
+      "required": [
+        "request",
+        "response"
+      ],
+      "properties": {
+        "request": {
+          "$ref": "#/$defs/EmptyParams"
+        },
+        "response": {
+          "title": "ClaudeInstallPreviewResponse",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "ok"
+          ],
+          "properties": {
+            "ok": {
+              "const": true
+            },
+            "data": {
+              "$ref": "installplan.json"
+            }
+          }
+        }
+      }
+    },
+    "claude.install.apply": {
+      "type": "object",
+      "required": [
+        "request",
+        "response"
+      ],
+      "properties": {
+        "request": {
+          "$ref": "#/$defs/EmptyParams"
+        },
+        "response": {
+          "title": "ClaudeInstallApplyResponse",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "ok"
+          ],
+          "properties": {
+            "ok": {
+              "const": true
+            },
+            "data": {
+              "title": "ClaudeInstallApplyResult",
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "backupPath"
+              ],
+              "properties": {
+                "backupPath": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "claude.install.uninstall": {
+      "type": "object",
+      "required": [
+        "request",
+        "response"
+      ],
+      "properties": {
+        "request": {
+          "$ref": "#/$defs/EmptyParams"
+        },
+        "response": {
+          "$ref": "#/$defs/OkResponse"
+        }
+      }
+    },
+    "proc.terminate": {
+      "type": "object",
+      "required": [
+        "request",
+        "response"
+      ],
+      "properties": {
+        "request": {
+          "title": "ProcTerminateParams",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "pid",
+            "startedAt",
+            "force"
+          ],
+          "properties": {
+            "pid": {
+              "type": "integer"
+            },
+            "startedAt": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "force": {
+              "type": "boolean"
+            }
+          }
+        },
+        "response": {
+          "$ref": "#/$defs/OkResponse"
+        }
+      }
+    },
+    "server.open": {
+      "type": "object",
+      "required": [
+        "request",
+        "response"
+      ],
+      "properties": {
+        "request": {
+          "$ref": "#/$defs/ServerKeyParams"
+        },
+        "response": {
+          "$ref": "#/$defs/OkResponse"
+        }
+      }
+    },
+    "server.stop": {
+      "type": "object",
+      "required": [
+        "request",
+        "response"
+      ],
+      "properties": {
+        "request": {
+          "$ref": "#/$defs/ServerKeyParams"
+        },
+        "response": {
+          "$ref": "#/$defs/OkResponse"
+        }
+      }
+    },
+    "server.restart": {
+      "type": "object",
+      "required": [
+        "request",
+        "response"
+      ],
+      "properties": {
+        "request": {
+          "$ref": "#/$defs/ServerKeyParams"
+        },
+        "response": {
+          "$ref": "#/$defs/OkResponse"
+        }
+      }
+    },
+    "server.logs": {
+      "type": "object",
+      "required": [
+        "request",
+        "response"
+      ],
+      "properties": {
+        "request": {
+          "$ref": "#/$defs/ServerKeyParams"
+        },
+        "response": {
+          "title": "ServerLogsResponse",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "ok"
+          ],
+          "properties": {
+            "ok": {
+              "const": true
+            },
+            "data": {
+              "title": "ServerLogsResult",
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "lines"
+              ],
+              "properties": {
+                "lines": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "repo.open": {
+      "type": "object",
+      "required": [
+        "request",
+        "response"
+      ],
+      "properties": {
+        "request": {
+          "$ref": "#/$defs/RepoPathParams"
+        },
+        "response": {
+          "$ref": "#/$defs/OkResponse"
+        }
+      }
+    },
+    "repo.push": {
+      "type": "object",
+      "required": [
+        "request",
+        "response"
+      ],
+      "properties": {
+        "request": {
+          "$ref": "#/$defs/RepoPathParams"
+        },
+        "response": {
+          "title": "RepoPushResponse",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "ok"
+          ],
+          "properties": {
+            "ok": {
+              "const": true
+            },
+            "data": {
+              "title": "RepoPushResult",
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "output"
+              ],
+              "properties": {
+                "output": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "calendar.join": {
+      "type": "object",
+      "required": [
+        "request",
+        "response"
+      ],
+      "properties": {
+        "request": {
+          "title": "CalendarJoinParams",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "eventId"
+          ],
+          "properties": {
+            "eventId": {
+              "type": "string"
+            }
+          }
+        },
+        "response": {
+          "$ref": "#/$defs/OkResponse"
+        }
+      }
+    },
+    "reminders.toggle": {
+      "type": "object",
+      "required": [
+        "request",
+        "response"
+      ],
+      "properties": {
+        "request": {
+          "title": "RemindersToggleParams",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id",
+            "done"
+          ],
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "done": {
+              "type": "boolean"
+            }
+          }
+        },
+        "response": {
+          "$ref": "#/$defs/OkResponse"
+        }
+      }
+    },
+    "media.command": {
+      "type": "object",
+      "required": [
+        "request",
+        "response"
+      ],
+      "properties": {
+        "request": {
+          "title": "MediaCommandParams",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "cmd"
+          ],
+          "properties": {
+            "cmd": {
+              "type": "string",
+              "enum": [
+                "toggle",
+                "next",
+                "prev",
+                "shuffle",
+                "repeat"
+              ]
+            }
+          }
+        },
+        "response": {
+          "$ref": "#/$defs/OkResponse"
+        }
+      }
+    },
+    "audio.setVolume": {
+      "type": "object",
+      "required": [
+        "request",
+        "response"
+      ],
+      "properties": {
+        "request": {
+          "title": "AudioSetVolumeParams",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "value"
+          ],
+          "properties": {
+            "value": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            }
+          }
+        },
+        "response": {
+          "$ref": "#/$defs/OkResponse"
+        }
+      }
+    },
+    "audio.setMuted": {
+      "type": "object",
+      "required": [
+        "request",
+        "response"
+      ],
+      "properties": {
+        "request": {
+          "title": "AudioSetMutedParams",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "muted"
+          ],
+          "properties": {
+            "muted": {
+              "type": "boolean"
+            }
+          }
+        },
+        "response": {
+          "$ref": "#/$defs/OkResponse"
+        }
+      }
+    },
+    "audio.setInputMuted": {
+      "type": "object",
+      "required": [
+        "request",
+        "response"
+      ],
+      "properties": {
+        "request": {
+          "title": "AudioSetInputMutedParams",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "muted"
+          ],
+          "properties": {
+            "muted": {
+              "type": "boolean"
+            }
+          }
+        },
+        "response": {
+          "$ref": "#/$defs/OkResponse"
+        }
+      }
+    },
+    "audio.setOutput": {
+      "type": "object",
+      "required": [
+        "request",
+        "response"
+      ],
+      "properties": {
+        "request": {
+          "title": "AudioSetOutputParams",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id"
+          ],
+          "properties": {
+            "id": {
+              "type": "string"
+            }
+          }
+        },
+        "response": {
+          "$ref": "#/$defs/OkResponse"
+        }
+      }
+    },
+    "display.setBrightness": {
+      "type": "object",
+      "required": [
+        "request",
+        "response"
+      ],
+      "properties": {
+        "request": {
+          "title": "DisplaySetBrightnessParams",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "value"
+          ],
+          "properties": {
+            "value": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            }
+          }
+        },
+        "response": {
+          "$ref": "#/$defs/OkResponse"
+        }
+      }
+    },
+    "display.sleep": {
+      "type": "object",
+      "required": [
+        "request",
+        "response"
+      ],
+      "properties": {
+        "request": {
+          "$ref": "#/$defs/EmptyParams"
+        },
+        "response": {
+          "$ref": "#/$defs/OkResponse"
+        }
+      }
+    },
+    "power.keepAwake": {
+      "type": "object",
+      "required": [
+        "request",
+        "response"
+      ],
+      "properties": {
+        "request": {
+          "title": "PowerKeepAwakeParams",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "on"
+          ],
+          "properties": {
+            "on": {
+              "type": "boolean"
+            }
+          }
+        },
+        "response": {
+          "$ref": "#/$defs/OkResponse"
+        }
+      }
+    },
+    "power.lock": {
+      "type": "object",
+      "required": [
+        "request",
+        "response"
+      ],
+      "properties": {
+        "request": {
+          "$ref": "#/$defs/EmptyParams"
+        },
+        "response": {
+          "$ref": "#/$defs/OkResponse"
+        }
+      }
+    },
+    "power.sleep": {
+      "type": "object",
+      "required": [
+        "request",
+        "response"
+      ],
+      "properties": {
+        "request": {
+          "$ref": "#/$defs/EmptyParams"
+        },
+        "response": {
+          "$ref": "#/$defs/OkResponse"
+        }
+      }
+    },
+    "focus.set": {
+      "type": "object",
+      "required": [
+        "request",
+        "response"
+      ],
+      "properties": {
+        "request": {
+          "title": "FocusSetParams",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "on"
+          ],
+          "properties": {
+            "on": {
+              "type": "boolean"
+            }
+          }
+        },
+        "response": {
+          "$ref": "#/$defs/OkResponse"
+        }
+      }
+    },
+    "windows.snap": {
+      "type": "object",
+      "required": [
+        "request",
+        "response"
+      ],
+      "properties": {
+        "request": {
+          "title": "WindowsSnapParams",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id",
+            "rect"
+          ],
+          "properties": {
+            "id": {
+              "type": "integer"
+            },
+            "rect": {
+              "title": "SnapRect",
+              "description": "fractions of the target display",
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "x",
+                "y",
+                "w",
+                "h"
+              ],
+              "properties": {
+                "x": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "y": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "w": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "h": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                }
+              }
+            }
+          }
+        },
+        "response": {
+          "$ref": "#/$defs/OkResponse"
+        }
+      }
+    },
+    "app.launch": {
+      "type": "object",
+      "required": [
+        "request",
+        "response"
+      ],
+      "properties": {
+        "request": {
+          "title": "AppLaunchParams",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "bundleId"
+          ],
+          "properties": {
+            "bundleId": {
+              "type": "string"
+            }
+          }
+        },
+        "response": {
+          "$ref": "#/$defs/OkResponse"
+        }
+      }
+    },
+    "capture.screen": {
+      "type": "object",
+      "required": [
+        "request",
+        "response"
+      ],
+      "properties": {
+        "request": {
+          "$ref": "#/$defs/EmptyParams"
+        },
+        "response": {
+          "title": "CaptureScreenResponse",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "ok"
+          ],
+          "properties": {
+            "ok": {
+              "const": true
+            },
+            "data": {
+              "title": "CaptureScreenResult",
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "path",
+                "url"
+              ],
+              "properties": {
+                "path": {
+                  "type": "string"
+                },
+                "url": {
+                  "type": "string",
+                  "description": "/api/assets/capture/<name>"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "capture.ocr": {
+      "type": "object",
+      "required": [
+        "request",
+        "response"
+      ],
+      "properties": {
+        "request": {
+          "$ref": "#/$defs/EmptyParams"
+        },
+        "response": {
+          "title": "CaptureOcrResponse",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "ok"
+          ],
+          "properties": {
+            "ok": {
+              "const": true
+            },
+            "data": {
+              "title": "CaptureOcrResult",
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "text"
+              ],
+              "properties": {
+                "text": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "dictate.start": {
+      "type": "object",
+      "required": [
+        "request",
+        "response"
+      ],
+      "properties": {
+        "request": {
+          "$ref": "#/$defs/EmptyParams"
+        },
+        "response": {
+          "$ref": "#/$defs/OkResponse"
+        }
+      }
+    },
+    "dictate.stop": {
+      "type": "object",
+      "required": [
+        "request",
+        "response"
+      ],
+      "properties": {
+        "request": {
+          "$ref": "#/$defs/EmptyParams"
+        },
+        "response": {
+          "title": "DictateStopResponse",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "ok"
+          ],
+          "properties": {
+            "ok": {
+              "const": true
+            },
+            "data": {
+              "title": "DictateStopResult",
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "text"
+              ],
+              "properties": {
+                "text": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "note.set": {
+      "type": "object",
+      "required": [
+        "request",
+        "response"
+      ],
+      "properties": {
+        "request": {
+          "title": "NoteSetParams",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "text"
+          ],
+          "properties": {
+            "text": {
+              "type": "string"
+            }
+          }
+        },
+        "response": {
+          "$ref": "#/$defs/OkResponse"
+        }
+      }
+    },
+    "timer.start": {
+      "type": "object",
+      "required": [
+        "request",
+        "response"
+      ],
+      "properties": {
+        "request": {
+          "title": "TimerStartParams",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "durationSec": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        },
+        "response": {
+          "$ref": "#/$defs/OkResponse"
+        }
+      }
+    },
+    "timer.pause": {
+      "type": "object",
+      "required": [
+        "request",
+        "response"
+      ],
+      "properties": {
+        "request": {
+          "$ref": "#/$defs/EmptyParams"
+        },
+        "response": {
+          "$ref": "#/$defs/OkResponse"
+        }
+      }
+    },
+    "timer.reset": {
+      "type": "object",
+      "required": [
+        "request",
+        "response"
+      ],
+      "properties": {
+        "request": {
+          "$ref": "#/$defs/EmptyParams"
+        },
+        "response": {
+          "$ref": "#/$defs/OkResponse"
+        }
+      }
+    },
+    "lan.pairing.start": {
+      "type": "object",
+      "required": [
+        "request",
+        "response"
+      ],
+      "properties": {
+        "request": {
+          "title": "LanPairingStartParams",
+          "description": "loopback only",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "scope"
+          ],
+          "properties": {
+            "scope": {
+              "type": "string",
+              "enum": [
+                "control",
+                "view"
+              ]
+            }
+          }
+        },
+        "response": {
+          "title": "LanPairingStartResponse",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "ok"
+          ],
+          "properties": {
+            "ok": {
+              "const": true
+            },
+            "data": {
+              "title": "LanPairingStartResult",
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "code",
+                "url",
+                "expiresAt",
+                "qrAssetId"
+              ],
+              "properties": {
+                "code": {
+                  "type": "string",
+                  "pattern": "^[0-9]{6}$"
+                },
+                "url": {
+                  "type": "string"
+                },
+                "expiresAt": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "qrAssetId": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "lan.pairing.cancel": {
+      "type": "object",
+      "required": [
+        "request",
+        "response"
+      ],
+      "properties": {
+        "request": {
+          "$ref": "#/$defs/EmptyParams"
+        },
+        "response": {
+          "$ref": "#/$defs/OkResponse"
+        }
+      }
+    },
+    "lan.device.revoke": {
+      "type": "object",
+      "required": [
+        "request",
+        "response"
+      ],
+      "properties": {
+        "request": {
+          "title": "LanDeviceRevokeParams",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id"
+          ],
+          "properties": {
+            "id": {
+              "type": "string"
+            }
+          }
+        },
+        "response": {
+          "$ref": "#/$defs/OkResponse"
+        }
+      }
+    },
+    "lan.device.rename": {
+      "type": "object",
+      "required": [
+        "request",
+        "response"
+      ],
+      "properties": {
+        "request": {
+          "title": "LanDeviceRenameParams",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id",
+            "name"
+          ],
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            }
+          }
+        },
+        "response": {
+          "$ref": "#/$defs/OkResponse"
+        }
+      }
+    },
+    "clipboard.copy": {
+      "type": "object",
+      "required": [
+        "request",
+        "response"
+      ],
+      "properties": {
+        "request": {
+          "title": "ClipboardCopyParams",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id"
+          ],
+          "properties": {
+            "id": {
+              "type": "string"
+            }
+          }
+        },
+        "response": {
+          "$ref": "#/$defs/OkResponse"
+        }
+      }
+    },
+    "canvas.save": {
+      "type": "object",
+      "required": [
+        "request",
+        "response"
+      ],
+      "properties": {
+        "request": {
+          "title": "CanvasSaveParams",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "pngBase64"
+          ],
+          "properties": {
+            "pngBase64": {
+              "type": "string"
+            }
+          }
+        },
+        "response": {
+          "title": "CanvasSaveResponse",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "ok"
+          ],
+          "properties": {
+            "ok": {
+              "const": true
+            },
+            "data": {
+              "title": "CanvasSaveResult",
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "path"
+              ],
+              "properties": {
+                "path": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "mode.apply": {
+      "type": "object",
+      "required": [
+        "request",
+        "response"
+      ],
+      "properties": {
+        "request": {
+          "title": "ModeApplyParams",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id"
+          ],
+          "properties": {
+            "id": {
+              "type": "string"
+            }
+          }
+        },
+        "response": {
+          "title": "ModeApplyResponse",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "ok"
+          ],
+          "properties": {
+            "ok": {
+              "const": true
+            },
+            "data": {
+              "title": "ModeApplyResult",
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "results"
+              ],
+              "properties": {
+                "results": {
+                  "type": "array",
+                  "items": {
+                    "title": "ModeApplyItem",
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "action",
+                      "ok"
+                    ],
+                    "properties": {
+                      "action": {
+                        "type": "string"
+                      },
+                      "ok": {
+                        "type": "boolean"
+                      },
+                      "error": {
+                        "$ref": "#/$defs/ActionErrorBody"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "modes.setActive": {
+      "type": "object",
+      "required": [
+        "request",
+        "response"
+      ],
+      "properties": {
+        "request": {
+          "title": "ModesSetActiveParams",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "type": "string"
+            }
+          }
+        },
+        "response": {
+          "$ref": "#/$defs/OkResponse"
+        }
+      }
+    },
+    "layout.set": {
+      "type": "object",
+      "required": [
+        "request",
+        "response"
+      ],
+      "properties": {
+        "request": {
+          "$ref": "slices/layout.json#/$defs/data"
+        },
+        "response": {
+          "$ref": "#/$defs/OkResponse"
+        }
+      }
+    },
+    "settings.set": {
+      "type": "object",
+      "required": [
+        "request",
+        "response"
+      ],
+      "properties": {
+        "request": {
+          "$ref": "settings.json"
+        },
+        "response": {
+          "$ref": "#/$defs/OkResponse"
+        }
+      }
+    },
+    "permissions.request": {
+      "type": "object",
+      "required": [
+        "request",
+        "response"
+      ],
+      "properties": {
+        "request": {
+          "$ref": "#/$defs/PermissionsKindParams"
+        },
+        "response": {
+          "$ref": "#/$defs/OkResponse"
+        }
+      }
+    },
+    "permissions.openSettings": {
+      "type": "object",
+      "required": [
+        "request",
+        "response"
+      ],
+      "properties": {
+        "request": {
+          "$ref": "#/$defs/PermissionsKindParams"
+        },
+        "response": {
+          "$ref": "#/$defs/OkResponse"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "EmptyParams": {
+      "title": "EmptyParams",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {}
+    },
+    "SessionIdParams": {
+      "title": "SessionIdParams",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sessionId"
+      ],
+      "properties": {
+        "sessionId": {
+          "type": "string"
+        }
+      }
+    },
+    "ServerKeyParams": {
+      "title": "ServerKeyParams",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "key"
+      ],
+      "properties": {
+        "key": {
+          "type": "string"
+        }
+      }
+    },
+    "RepoPathParams": {
+      "title": "RepoPathParams",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path"
+      ],
+      "properties": {
+        "path": {
+          "type": "string"
+        }
+      }
+    },
+    "PermissionsKindParams": {
+      "title": "PermissionsKindParams",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind"
+      ],
+      "properties": {
+        "kind": {
+          "$ref": "slices/permissions.json#/$defs/PermissionKind"
+        }
+      }
+    },
+    "ActionErrorCode": {
+      "title": "ActionErrorCode",
+      "type": "string",
+      "enum": [
+        "notFound",
+        "invalidState",
+        "denied",
+        "unavailable",
+        "unsupported",
+        "badRequest",
+        "internal"
+      ]
+    },
+    "ActionErrorBody": {
+      "title": "ActionErrorBody",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "code",
+        "message"
+      ],
+      "properties": {
+        "code": {
+          "$ref": "#/$defs/ActionErrorCode"
+        },
+        "message": {
+          "type": "string"
+        }
+      }
+    },
+    "ActionFailure": {
+      "title": "ActionFailure",
+      "description": "Any failed action: {ok:false,error:{code,message}}",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ok",
+        "error"
+      ],
+      "properties": {
+        "ok": {
+          "const": false
+        },
+        "error": {
+          "$ref": "#/$defs/ActionErrorBody"
+        }
+      }
+    },
+    "OkResponse": {
+      "title": "OkResponse",
+      "description": "Success with no result: {ok:true}",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ok"
+      ],
+      "properties": {
+        "ok": {
+          "const": true
+        }
+      }
+    },
+    "ClaudeInjectResult": {
+      "title": "ClaudeInjectResult",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "via"
+      ],
+      "properties": {
+        "via": {
+          "type": "string",
+          "enum": [
+            "terminal",
+            "clipboard"
+          ]
+        }
+      }
+    }
+  }
+}

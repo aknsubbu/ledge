@@ -1,0 +1,218 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ledge.dev/contract/slices/claude.json",
+  "title": "ClaudeSliceEnvelope",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "rev",
+    "status",
+    "updatedAt"
+  ],
+  "properties": {
+    "rev": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "status": {
+      "$ref": "../slice.json#/$defs/SliceStatus"
+    },
+    "message": {
+      "type": "string"
+    },
+    "updatedAt": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "unix seconds"
+    },
+    "data": {
+      "$ref": "#/$defs/data"
+    }
+  },
+  "$defs": {
+    "data": {
+      "title": "ClaudeSlice",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sessions",
+        "approvals"
+      ],
+      "properties": {
+        "sessions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Session"
+          }
+        },
+        "approvals": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Approval"
+          }
+        }
+      }
+    },
+    "Session": {
+      "title": "Session",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "terminal",
+        "canInject",
+        "cwd",
+        "project",
+        "startedAt",
+        "lastEventAt",
+        "status",
+        "activity"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "pid": {
+          "type": "integer"
+        },
+        "tty": {
+          "type": "string"
+        },
+        "terminal": {
+          "type": "string",
+          "enum": [
+            "terminalApp",
+            "iterm",
+            "tmux",
+            "vscode",
+            "unknown"
+          ]
+        },
+        "canInject": {
+          "type": "boolean"
+        },
+        "cwd": {
+          "type": "string"
+        },
+        "project": {
+          "type": "string"
+        },
+        "branch": {
+          "type": "string"
+        },
+        "startedAt": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "unix seconds"
+        },
+        "lastEventAt": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "unix seconds"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "working",
+            "needsYou",
+            "done",
+            "idle"
+          ]
+        },
+        "activity": {
+          "type": "string"
+        },
+        "contextPct": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "tokensIn": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "tokensOut": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "costUsd": {
+          "type": "number",
+          "minimum": 0
+        },
+        "linesAdded": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "linesRemoved": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "model": {
+          "type": "string"
+        },
+        "permissionMode": {
+          "type": "string"
+        },
+        "managed": {
+          "type": "boolean"
+        }
+      }
+    },
+    "Approval": {
+      "title": "Approval",
+      "description": "Resolved items linger 5 s, then drop.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "sessionId",
+        "tool",
+        "summary",
+        "cwd",
+        "createdAt",
+        "deadlineAt",
+        "state"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "tool": {
+          "type": "string"
+        },
+        "summary": {
+          "type": "string"
+        },
+        "detail": {
+          "type": "string"
+        },
+        "cwd": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "unix seconds"
+        },
+        "deadlineAt": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "unix seconds"
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "pending",
+            "allowed",
+            "denied",
+            "expired",
+            "resolvedElsewhere"
+          ]
+        }
+      }
+    }
+  }
+}

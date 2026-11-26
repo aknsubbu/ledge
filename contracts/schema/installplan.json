@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ledge.dev/contract/installplan.json",
+  "title": "InstallPlan",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "settingsPath",
+    "alreadyInstalled",
+    "diff",
+    "changes",
+    "warnings"
+  ],
+  "properties": {
+    "settingsPath": {
+      "type": "string"
+    },
+    "alreadyInstalled": {
+      "type": "boolean"
+    },
+    "diff": {
+      "type": "string",
+      "description": "unified-diff text for display"
+    },
+    "changes": {
+      "type": "array",
+      "items": {
+        "title": "InstallChange",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "kind",
+          "detail"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "addHook",
+              "replaceStatusLine",
+              "keep"
+            ]
+          },
+          "event": {
+            "type": "string"
+          },
+          "detail": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}

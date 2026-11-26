@@ -1,0 +1,9 @@
+{
+  "ok": true,
+  "data": {
+    "code": "482913",
+    "url": "http://192.168.1.23:47822/pair?c=482913",
+    "expiresAt": 1795694700,
+    "qrAssetId": "pair-482913"
+  }
+}
