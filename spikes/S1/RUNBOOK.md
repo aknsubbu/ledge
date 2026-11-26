@@ -13,7 +13,7 @@ You need **two Terminal.app tabs**:
 
 ```bash
 cd /Users/anandkumarnuranisubramanian/Dev/ledge/spikes/S1
-rm -rf out && mkdir out && printf none > mode && rm -f /tmp/ledge-s1.txt
+./swap-settings.sh default && rm -rf out && mkdir out && printf none > mode && rm -f /tmp/ledge-s1.txt
 ```
 
 The one prompt you will paste into Claude every time (copy exactly):

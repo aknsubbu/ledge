@@ -79,6 +79,7 @@ on_sig() {
   K=$(now_ns)
   printf 'id=%s\nevent=%s\nmode=%s\nsignal=%s\nkilled_ns=%s\nstart_ns=%s\nelapsed_ms=%s\n' \
     "$ID" "$EVENT" "$MODE" "$sig" "$K" "$T0" "$(( (K - T0) / 1000000 ))" > "$OUT/$K-KILLED-$sig"
+  echo "ppid_at_end=$(ps -o ppid= -p $$ 2>/dev/null | tr -d ' ')" >> "$OUT/$K-KILLED-$sig"
   [ -n "$SLEEP_PID" ] && kill "$SLEEP_PID" 2>/dev/null
   exit 1
 }
@@ -91,6 +92,7 @@ finish() { # finish <exit_code> <what we emitted>
   E=$(now_ns)
   printf 'id=%s\nend_ns=%s\nelapsed_ms=%s\nexit_code=%s\nemitted=%s\n' \
     "$ID" "$E" "$(( (E - T0) / 1000000 ))" "$1" "$2" > "$OUT/$ID.end"
+  echo "ppid_at_end=$(ps -o ppid= -p $$ 2>/dev/null | tr -d ' ')" >> "$OUT/$ID.end"
   exit "$1"
 }
 

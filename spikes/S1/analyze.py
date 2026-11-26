@@ -127,6 +127,10 @@ def outcome(p, killmap, now):
                     text=f"KILLED-{k['sig']} after {k.get('elapsed_ms','?')} ms", file=k["file"])
     if p["end"]:
         e = p["end"]
+        if e.get("ppid_at_end") == "1" and p["meta"].get("probe_ppid") not in (None, "", "1"):
+            return dict(kind="ORPHANED", at=int(e.get("end_ns", 0)), elapsed_ms=int(e.get("elapsed_ms", 0)),
+                        text=f"ORPHANED (parent killed, probe survived; ran {e.get('elapsed_ms','?')} ms, ppid became 1)",
+                        file=p["id"] + ".end")
         return dict(kind="COMPLETED", at=int(e.get("end_ns", 0)), elapsed_ms=int(e.get("elapsed_ms", 0)),
                     text=f"completed after {e.get('elapsed_ms','?')} ms (exit {e.get('exit_code')}, emitted {e.get('emitted')})",
                     file=p["id"] + ".end")
@@ -235,6 +239,10 @@ def q_rows(wins, ev):
                 a = (f"AUTO: probe NOT killed; ran to completion after {o['elapsed_ms']} ms "
                      f"(you answered earlier than that; obs at {fmt_rel(c4['start'], ans[0]['ns']).strip()})")
                 auto["killed_on_answer"] = False
+            elif o["kind"] == "ORPHANED":
+                a = (f"AUTO: {o['text']}. Claude signalled only the intermediate shell; a Ledge shim would see this as "
+                     f"not-killed unless it polls getppid")
+                auto["killed_on_answer"] = "orphaned"
             elif o["kind"] == "VANISHED":
                 a = "AUTO: probe vanished with no marker: SIGKILL (not trappable) is the likely cause"
                 auto["killed_on_answer"] = True
@@ -334,6 +342,9 @@ def decision(auto):
         print("INCOMPLETE: need scenario C observation (dialog_during_hook)."); return
     if during and killed is True:
         print("Rule 1: dialog shows during hook AND hook killed on terminal answer -> keep long-poll design; `resolvedElsewhere` = connection closed.")
+    elif during and killed == "orphaned":
+        print("Rule 1 (CONDITIONAL): dialog shows during hook; the probe was ORPHANED (parent shell killed, probe not signalled). "
+              "Long-poll design holds only if the shim detects parent death (poll getppid()==1 or write failure) as resolvedElsewhere. Escalate to orchestrator.")
     elif during and killed is False:
         print("NO RULE MATCHES EXACTLY: dialog shows during hook but the hook is NOT killed when answered in the terminal. "
               "Long-poll still works for Ledge-side decisions, but `resolvedElsewhere` cannot be inferred from connection close "
@@ -458,9 +469,17 @@ def selftest():
     scenario("J", "sleep:20")
     event(tick(1), "PermissionRequest", {"tool_name": "Bash"}, mode="sleep:20", killed=10.0)
     obs("J", dialog_after_hook="yes", dialog_during_hook="no")
+    scenario("K", "sleep:20")
+    kn = tick(1)
+    event(kn, "PermissionRequest", {"tool_name": "Bash"}, mode="sleep:20", end_after=20.0)
+    with open(os.path.join(out, f"{kn}-PermissionRequest.end"), "a") as f: f.write("ppid_at_end=1\n")
+    with open(os.path.join(out, f"{kn}-PermissionRequest.meta.txt"), "a") as f: f.write("probe_ppid=90\n")
+    obs("K", answered="yes", dialog_during_hook="yes")
     print("selftest dataset in", out)
     rows, auto = report(out, fixtures=os.path.join(d, "fixtures"))
     assert auto.get("dialog_during") is True and auto.get("killed_on_answer") is True, auto
+    wk = [w for w in build_windows(*load(out)) if w["label"] == "K"][0]
+    assert wk["perm"][0]["outcome"]["kind"] == "ORPHANED", wk["perm"][0]["outcome"]
     fx = os.listdir(os.path.join(d, "fixtures"))
     assert "PermissionRequest.Bash.json" in fx and "Notification.permission_prompt.json" in fx, fx
     txt = open(os.path.join(d, "fixtures", "UserPromptSubmit.json")).read()
