@@ -1,0 +1,39 @@
+-- The OBJC compiler identification is AppleClang 21.0.0.21000401
+-- Detecting OBJC compiler ABI info
+-- Detecting OBJC compiler ABI info - done
+-- Check for working OBJC compiler: /usr/bin/clang - skipped
+-- Configuring done (1.5s)
+-- Generating done (0.0s)
+-- Build files have been written to: /Users/anandkumarnuranisubramanian/Dev/ledge/spikes/P2/vendor/mediaremote-adapter/build
+[  5%] Building OBJC object CMakeFiles/MediaRemoteAdapter.dir/src/adapter/env.m.o
+[ 10%] Building OBJC object CMakeFiles/MediaRemoteAdapter.dir/src/adapter/get.m.o
+[ 15%] Building OBJC object CMakeFiles/MediaRemoteAdapter.dir/src/adapter/globals.m.o
+[ 20%] Building OBJC object CMakeFiles/MediaRemoteAdapter.dir/src/adapter/keys.m.o
+[ 25%] Building OBJC object CMakeFiles/MediaRemoteAdapter.dir/src/adapter/now_playing.m.o
+[ 30%] Building OBJC object CMakeFiles/MediaRemoteAdapter.dir/src/adapter/repeat.m.o
+[ 35%] Building OBJC object CMakeFiles/MediaRemoteAdapter.dir/src/adapter/seek.m.o
+[ 40%] Building OBJC object CMakeFiles/MediaRemoteAdapter.dir/src/adapter/send.m.o
+[ 45%] Building OBJC object CMakeFiles/MediaRemoteAdapter.dir/src/adapter/shuffle.m.o
+[ 50%] Building OBJC object CMakeFiles/MediaRemoteAdapter.dir/src/adapter/speed.m.o
+[ 55%] Building OBJC object CMakeFiles/MediaRemoteAdapter.dir/src/adapter/stream.m.o
+[ 60%] Building OBJC object CMakeFiles/MediaRemoteAdapter.dir/src/adapter/commands.m.o
+[ 65%] Building OBJC object CMakeFiles/MediaRemoteAdapter.dir/src/adapter/test.m.o
+[ 70%] Building OBJC object CMakeFiles/MediaRemoteAdapter.dir/src/private/MediaRemote.m.o
+[ 75%] Building OBJC object CMakeFiles/MediaRemoteAdapter.dir/src/utility/Debounce.m.o
+[ 80%] Building OBJC object CMakeFiles/MediaRemoteAdapter.dir/src/utility/helpers.m.o
+[ 85%] Linking OBJC shared library MediaRemoteAdapter.framework/MediaRemoteAdapter
+Ad-hoc signing MediaRemoteAdapter.framework
+/Users/anandkumarnuranisubramanian/Dev/ledge/spikes/P2/vendor/mediaremote-adapter/build/MediaRemoteAdapter.framework: replacing existing signature
+[ 85%] Built target MediaRemoteAdapter
+[ 90%] Building OBJC object CMakeFiles/MediaRemoteAdapterTestClient.dir/src/test/main.m.o
+/Users/anandkumarnuranisubramanian/Dev/ledge/spikes/P2/vendor/mediaremote-adapter/src/test/main.m:31:26: warning: variable length array folded to constant array as an extension [-Wgnu-folding-constant]
+   31 |                 char buf[kInputBufferSize];
+      |                          ^~~~~~~~~~~~~~~~
+1 warning generated.
+/Users/anandkumarnuranisubramanian/Dev/ledge/spikes/P2/vendor/mediaremote-adapter/src/test/main.m:31:26: warning: variable length array folded to constant array as an extension [-Wgnu-folding-constant]
+   31 |                 char buf[kInputBufferSize];
+      |                          ^~~~~~~~~~~~~~~~
+1 warning generated.
+[ 95%] Building OBJC object CMakeFiles/MediaRemoteAdapterTestClient.dir/src/test/NowPlayingTest.m.o
+[100%] Linking OBJC executable MediaRemoteAdapterTestClient
+[100%] Built target MediaRemoteAdapterTestClient

@@ -1,0 +1,10 @@
+Spotify installed?
+ls: /Applications/Spotify.app: No such file or directory
+ls: /Users/anandkumarnuranisubramanian/Applications/Spotify.app: No such file or directory
+(mdfind done)
+Music running?
+no
+Music library tracks (files under Media.localized/Music):
+       1
+Chrome:
+ls: /Applications/Google Chrome.app: No such file or directory

@@ -1,0 +1,21 @@
+before:
+{"playbackRate":1,"album":"","elapsedTimeNow":2260.5100499992373,"elapsedTime":2258.8380000000002,"timestamp":"2026-11-26T20:34:48Z","supportedCommands":[{"id":0,"name":"Play","enabled":true},{"id":1,"name":"Pause","enabled":true},{"id":2,"name":"TogglePlayPause","enabled":true},{"id":3,"name":"Stop","enabled":true},{"id":24,"enabled":true,"options":{"kMRMediaRemoteCommandInfoCanBeControlledByScrubbingKey":false,"kMRMediaRemoteCommandInfoSupportsReferencePosition":false},"name":"SeekToPlaybackPosition"}],"bundleIdentifier":"com.brave.Browser","processIdentifier":59861,"title":"Netflix","duration":3250.708333,"artist":"","contentItemIdentifier":"5A3FC5B8-4A68-4B80-A7B2-E76B4BAEBBEA","playing":true}
+
+## send 1 (Pause)
+2026-11-26T20:34:59Z
+rc=0
+## get after pause
+{"playbackRate":0,"album":"","elapsedTimeNow":2269.798061,"elapsedTime":2269.798061,"timestamp":"2026-11-26T20:34:59Z","supportedCommands":[{"id":0,"name":"Play","enabled":true},{"id":1,"name":"Pause","enabled":true},{"id":2,"name":"TogglePlayPause","enabled":true},{"id":3,"name":"Stop","enabled":true},{"id":24,"enabled":true,"options":{"kMRMediaRemoteCommandInfoCanBeControlledByScrubbingKey":false,"kMRMediaRemoteCommandInfoSupportsReferencePosition":false},"name":"SeekToPlaybackPosition"}],"bundleIdentifier":"com.brave.Browser","processIdentifier":59861,"title":"Netflix","duration":3250.708333,"artist":"","contentItemIdentifier":"D7CB4B14-0064-4F10-9258-EEE73DEAEC39","playing":false}
+
+## send 0 (Play)
+2026-11-26T20:35:00Z
+rc=0
+## get after play
+{"playbackRate":1,"album":"","elapsedTimeNow":2270.9378489171904,"elapsedTime":2270.0166669999999,"timestamp":"2026-11-26T20:35:00Z","supportedCommands":[{"id":0,"name":"Play","enabled":true},{"id":1,"name":"Pause","enabled":true},{"id":2,"name":"TogglePlayPause","enabled":true},{"id":3,"name":"Stop","enabled":true},{"id":24,"enabled":true,"options":{"kMRMediaRemoteCommandInfoCanBeControlledByScrubbingKey":false,"kMRMediaRemoteCommandInfoSupportsReferencePosition":false},"name":"SeekToPlaybackPosition"}],"bundleIdentifier":"com.brave.Browser","processIdentifier":59861,"title":"Netflix","duration":3250.708333,"artist":"","contentItemIdentifier":"BA0E9EA4-29B7-4E4F-BC42-E46FF21CB41D","playing":true}
+
+## send 4 (Next) without --force
+The specified command is not supported by the current now playing application: 4
+rc=1
+## send 5 (Prev) without --force
+The specified command is not supported by the current now playing application: 5
+rc=1

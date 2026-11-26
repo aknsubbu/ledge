@@ -1,0 +1,47 @@
+{
+  "playbackRate" : 1,
+  "album" : "",
+  "elapsedTimeNow" : 2347.2125218714446,
+  "elapsedTime" : 2346.9564719999998,
+  "timestamp" : "2026-11-26T20:35:23Z",
+  "supportedCommands" : [
+    {
+      "id" : 0,
+      "name" : "Play",
+      "enabled" : true
+    },
+    {
+      "id" : 1,
+      "name" : "Pause",
+      "enabled" : true
+    },
+    {
+      "id" : 2,
+      "name" : "TogglePlayPause",
+      "enabled" : true
+    },
+    {
+      "id" : 3,
+      "name" : "Stop",
+      "enabled" : true
+    },
+    {
+      "id" : 24,
+      "enabled" : true,
+      "options" : {
+        "kMRMediaRemoteCommandInfoCanBeControlledByScrubbingKey" : false,
+        "kMRMediaRemoteCommandInfoSupportsReferencePosition" : false
+      },
+      "name" : "SeekToPlaybackPosition"
+    }
+  ],
+  "bundleIdentifier" : "com.brave.Browser",
+  "processIdentifier" : 59861,
+  "artworkData" : "<image\/jpeg 11413 bytes...>",
+  "title" : "Netflix",
+  "artworkMimeType" : "image\/jpeg",
+  "duration" : 3250.708333,
+  "artist" : "",
+  "contentItemIdentifier" : "171FFED9-DEC2-459A-840B-CCDE182E943B",
+  "playing" : true
+}
