@@ -1,0 +1,57 @@
+{
+  "statusLine": {
+    "type": "command",
+    "command": "/Users/anandkumarnuranisubramanian/Dev/ledge/spikes/S3/capture.sh",
+    "refreshInterval": 5
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/Users/anandkumarnuranisubramanian/Dev/ledge/spikes/S3/mark.sh",
+            "async": true,
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/Users/anandkumarnuranisubramanian/Dev/ledge/spikes/S3/mark.sh",
+            "async": true,
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/Users/anandkumarnuranisubramanian/Dev/ledge/spikes/S3/mark.sh",
+            "async": true,
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/Users/anandkumarnuranisubramanian/Dev/ledge/spikes/S3/mark.sh",
+            "async": true,
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

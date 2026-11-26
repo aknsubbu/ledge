@@ -1,0 +1,87 @@
+{
+  "permissions": {
+    "defaultMode": "default",
+    "ask": [
+      "Bash"
+    ]
+  },
+  "hooks": {
+    "PermissionRequest": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/Users/anandkumarnuranisubramanian/Dev/ledge/spikes/S1/probe.sh PermissionRequest",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/Users/anandkumarnuranisubramanian/Dev/ledge/spikes/S1/probe.sh SessionStart",
+            "async": true
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/Users/anandkumarnuranisubramanian/Dev/ledge/spikes/S1/probe.sh UserPromptSubmit",
+            "async": true
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/Users/anandkumarnuranisubramanian/Dev/ledge/spikes/S1/probe.sh PreToolUse",
+            "async": true
+          }
+        ]
+      }
+    ],
+    "Notification": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/Users/anandkumarnuranisubramanian/Dev/ledge/spikes/S1/probe.sh Notification",
+            "async": true
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/Users/anandkumarnuranisubramanian/Dev/ledge/spikes/S1/probe.sh Stop",
+            "async": true
+          }
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/Users/anandkumarnuranisubramanian/Dev/ledge/spikes/S1/probe.sh SessionEnd",
+            "async": true
+          }
+        ]
+      }
+    ]
+  }
+}
