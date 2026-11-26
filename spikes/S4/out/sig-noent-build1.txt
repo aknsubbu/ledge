@@ -1,0 +1,21 @@
+## app: /Users/anandkumarnuranisubramanian/Dev/ledge/spikes/S4/build/LedgeSpikeNoEnt.app
+Identifier=dev.ledge.spike-s4.noent
+CodeDirectory v=20500 size=505 flags=0x10000(runtime) hashes=9+3 location=embedded
+CandidateCDHash sha256=5d21d38e85c5c45dcbb0134b5752c78a7d1bafaa
+CandidateCDHashFull sha256=5d21d38e85c5c45dcbb0134b5752c78a7d1bafaabc9ce775153ae0169d78e201
+CDHash=5d21d38e85c5c45dcbb0134b5752c78a7d1bafaa
+Signature size=1653
+Authority=Ledge Dev Local
+Info.plist entries=16
+TeamIdentifier=not set
+## designated requirement
+designated => identifier "dev.ledge.spike-s4.noent" and certificate leaf = H"203c2e993fc45f9d6faf715e9133cfb64bb8cdbe"
+## entitlements
+## helper
+Identifier=dev.ledge.spike-s4.noent.probe-child
+CodeDirectory v=20500 size=325 flags=0x10000(runtime) hashes=4+2 location=embedded
+CandidateCDHash sha256=dd3b295570565d97ca84eaac2b146dd41c536d8f
+CandidateCDHashFull sha256=dd3b295570565d97ca84eaac2b146dd41c536d8ffd2d6de834ae1b943ea190a0
+CDHash=dd3b295570565d97ca84eaac2b146dd41c536d8f
+TeamIdentifier=not set
+designated => identifier "dev.ledge.spike-s4.noent.probe-child" and certificate leaf = H"203c2e993fc45f9d6faf715e9133cfb64bb8cdbe"

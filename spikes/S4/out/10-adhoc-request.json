@@ -1,0 +1,43 @@
+{
+  "buildTag" : "build-1",
+  "bundleID" : "dev.ledge.spike-s4.adhoc",
+  "finishedAt" : "2026-11-26T20:39:37Z",
+  "macOS" : "Version 27.0.1 (Build 26A434)",
+  "mode" : "request",
+  "pid" : 60695,
+  "requests" : {
+    "automationTerminal" : {
+      "elapsedMs" : 8574,
+      "result" : "ok windows=4"
+    },
+    "calendar" : {
+      "elapsedMs" : 2717,
+      "result" : "granted=true"
+    },
+    "microphone" : {
+      "elapsedMs" : 1268,
+      "result" : "granted=true"
+    },
+    "reminders" : {
+      "elapsedMs" : 2271,
+      "result" : "granted=true"
+    }
+  },
+  "startedAt" : "2026-11-26T20:39:23Z",
+  "statusAfter" : {
+    "accessibility" : "notTrusted",
+    "automationTerminal" : "granted",
+    "calendar" : "fullAccess",
+    "microphone" : "authorized",
+    "reminders" : "fullAccess",
+    "screenRecording" : "notGranted"
+  },
+  "statusBefore" : {
+    "accessibility" : "notTrusted",
+    "automationTerminal" : "notDetermined(wouldRequireConsent)",
+    "calendar" : "notDetermined",
+    "microphone" : "notDetermined",
+    "reminders" : "notDetermined",
+    "screenRecording" : "notGranted"
+  }
+}

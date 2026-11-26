@@ -1,0 +1,62 @@
+{
+  "buildTag" : "build-1",
+  "bundleID" : "dev.ledge.spike-s4",
+  "childSpawnedByApp" : {
+    "accessibility" : "notTrusted",
+    "automationTerminal" : "granted",
+    "calendar" : "fullAccess",
+    "microphone" : "authorized",
+    "pid" : 61662,
+    "ppid" : 61270,
+    "reminders" : "fullAccess",
+    "screenRecording" : "notGranted",
+    "who" : "probe-child"
+  },
+  "finishedAt" : "2026-11-26T20:39:44Z",
+  "macOS" : "Version 27.0.1 (Build 26A434)",
+  "mode" : "request",
+  "pid" : 61270,
+  "requests" : {
+    "accessibility" : {
+      "elapsedMs" : 0,
+      "result" : "promptCallReturned trusted=false (non-blocking; user must toggle in System Settings)"
+    },
+    "automationTerminal" : {
+      "elapsedMs" : 1697,
+      "result" : "ok windows=4"
+    },
+    "calendar" : {
+      "elapsedMs" : 1810,
+      "result" : "granted=true"
+    },
+    "microphone" : {
+      "elapsedMs" : 1756,
+      "result" : "granted=true"
+    },
+    "reminders" : {
+      "elapsedMs" : 1294,
+      "result" : "granted=true"
+    },
+    "screenRecording" : {
+      "elapsedMs" : 15,
+      "result" : "promptCallReturned granted=false (non-blocking; user must toggle in System Settings)"
+    }
+  },
+  "startedAt" : "2026-11-26T20:39:38Z",
+  "statusAfter" : {
+    "accessibility" : "notTrusted",
+    "automationTerminal" : "granted",
+    "calendar" : "fullAccess",
+    "microphone" : "authorized",
+    "reminders" : "fullAccess",
+    "screenRecording" : "notGranted"
+  },
+  "statusBefore" : {
+    "accessibility" : "notTrusted",
+    "automationTerminal" : "notDetermined(wouldRequireConsent)",
+    "calendar" : "notDetermined",
+    "microphone" : "notDetermined",
+    "reminders" : "notDetermined",
+    "screenRecording" : "notGranted"
+  }
+}

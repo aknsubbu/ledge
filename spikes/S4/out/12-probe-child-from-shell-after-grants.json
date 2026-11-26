@@ -1,0 +1,11 @@
+{
+  "accessibility" : "notTrusted",
+  "automationTerminal" : "granted",
+  "calendar" : "notDetermined",
+  "microphone" : "notDetermined",
+  "pid" : 66858,
+  "ppid" : 66857,
+  "reminders" : "notDetermined",
+  "screenRecording" : "granted",
+  "who" : "probe-child"
+}

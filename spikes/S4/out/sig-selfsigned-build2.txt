@@ -1,0 +1,31 @@
+## app: /Users/anandkumarnuranisubramanian/Dev/ledge/spikes/S4/build/LedgeSpike.app
+Identifier=dev.ledge.spike-s4
+CodeDirectory v=20500 size=627 flags=0x10000(runtime) hashes=9+7 location=embedded
+CandidateCDHash sha256=977c05d446a30e581aa101c1efb61b1eeceffb59
+CandidateCDHashFull sha256=977c05d446a30e581aa101c1efb61b1eeceffb59d043ae5203899b2bb1122786
+CDHash=977c05d446a30e581aa101c1efb61b1eeceffb59
+Signature size=1653
+Authority=Ledge Dev Local
+Info.plist entries=16
+TeamIdentifier=not set
+## designated requirement
+designated => identifier "dev.ledge.spike-s4" and certificate leaf = H"203c2e993fc45f9d6faf715e9133cfb64bb8cdbe"
+## entitlements
+[Dict]
+	[Key] com.apple.security.automation.apple-events
+	[Value]
+		[Bool] true
+	[Key] com.apple.security.device.audio-input
+	[Value]
+		[Bool] true
+	[Key] com.apple.security.personal-information.calendars
+	[Value]
+		[Bool] true
+## helper
+Identifier=dev.ledge.spike-s4.probe-child
+CodeDirectory v=20500 size=319 flags=0x10000(runtime) hashes=4+2 location=embedded
+CandidateCDHash sha256=ce783977ee40befc6e0ddc683e57d3a2eb19a081
+CandidateCDHashFull sha256=ce783977ee40befc6e0ddc683e57d3a2eb19a0812e08b16a30bb1a8d6e450d8b
+CDHash=ce783977ee40befc6e0ddc683e57d3a2eb19a081
+TeamIdentifier=not set
+designated => identifier "dev.ledge.spike-s4.probe-child" and certificate leaf = H"203c2e993fc45f9d6faf715e9133cfb64bb8cdbe"

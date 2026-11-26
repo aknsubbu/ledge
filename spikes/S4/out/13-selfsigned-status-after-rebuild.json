@@ -1,0 +1,36 @@
+{
+  "buildTag" : "build-2",
+  "bundleID" : "dev.ledge.spike-s4",
+  "childSpawnedByApp" : {
+    "accessibility" : "trusted",
+    "automationTerminal" : "granted",
+    "calendar" : "fullAccess",
+    "microphone" : "authorized",
+    "pid" : 67420,
+    "ppid" : 67416,
+    "reminders" : "fullAccess",
+    "screenRecording" : "notGranted",
+    "who" : "probe-child"
+  },
+  "finishedAt" : "2026-11-26T20:41:22Z",
+  "macOS" : "Version 27.0.1 (Build 26A434)",
+  "mode" : "status",
+  "pid" : 67416,
+  "startedAt" : "2026-11-26T20:41:22Z",
+  "statusAfter" : {
+    "accessibility" : "trusted",
+    "automationTerminal" : "granted",
+    "calendar" : "fullAccess",
+    "microphone" : "authorized",
+    "reminders" : "fullAccess",
+    "screenRecording" : "notGranted"
+  },
+  "statusBefore" : {
+    "accessibility" : "trusted",
+    "automationTerminal" : "granted",
+    "calendar" : "fullAccess",
+    "microphone" : "authorized",
+    "reminders" : "fullAccess",
+    "screenRecording" : "notGranted"
+  }
+}

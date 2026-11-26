@@ -1,0 +1,43 @@
+{
+  "buildTag" : "build-1",
+  "bundleID" : "dev.ledge.spike-s4.noent",
+  "finishedAt" : "2026-11-26T20:38:40Z",
+  "macOS" : "Version 27.0.1 (Build 26A434)",
+  "mode" : "request",
+  "pid" : 59279,
+  "requests" : {
+    "automationTerminal" : {
+      "elapsedMs" : 110,
+      "result" : "error: -1743 Not authorized to send Apple events to Terminal."
+    },
+    "calendar" : {
+      "elapsedMs" : 23,
+      "result" : "granted=false"
+    },
+    "microphone" : {
+      "elapsedMs" : 6,
+      "result" : "granted=false"
+    },
+    "reminders" : {
+      "elapsedMs" : 3279,
+      "result" : "granted=true"
+    }
+  },
+  "startedAt" : "2026-11-26T20:38:36Z",
+  "statusAfter" : {
+    "accessibility" : "notTrusted",
+    "automationTerminal" : "notDetermined(wouldRequireConsent)",
+    "calendar" : "notDetermined",
+    "microphone" : "denied",
+    "reminders" : "fullAccess",
+    "screenRecording" : "notGranted"
+  },
+  "statusBefore" : {
+    "accessibility" : "notTrusted",
+    "automationTerminal" : "notDetermined(wouldRequireConsent)",
+    "calendar" : "notDetermined",
+    "microphone" : "notDetermined",
+    "reminders" : "notDetermined",
+    "screenRecording" : "notGranted"
+  }
+}

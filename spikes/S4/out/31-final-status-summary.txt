@@ -1,0 +1,3 @@
+selfsigned {'accessibility': 'notTrusted', 'automationTerminal': 'notDetermined(wouldRequireConsent)', 'calendar': 'notDetermined', 'microphone': 'notDetermined', 'reminders': 'notDetermined', 'screenRecording': 'notGranted'}
+adhoc {'accessibility': 'notTrusted', 'automationTerminal': 'notDetermined(wouldRequireConsent)', 'calendar': 'notDetermined', 'microphone': 'notDetermined', 'reminders': 'notDetermined', 'screenRecording': 'notGranted'}
+noent {'accessibility': 'notTrusted', 'automationTerminal': 'notDetermined(wouldRequireConsent)', 'calendar': 'notDetermined', 'microphone': 'notDetermined', 'reminders': 'notDetermined', 'screenRecording': 'notGranted'}

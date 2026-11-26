@@ -1,0 +1,10 @@
+## app: /Users/anandkumarnuranisubramanian/Dev/ledge/spikes/S4/build/LedgeSpikeAdhoc.app
+Identifier=dev.ledge.spike-s4.adhoc
+CodeDirectory v=20500 size=633 flags=0x10002(adhoc,runtime) hashes=9+7 location=embedded
+CandidateCDHash sha256=d053e0ce05ac9b145b86ccb4a160edb413dc603a
+CandidateCDHashFull sha256=d053e0ce05ac9b145b86ccb4a160edb413dc603a407a76be18dc19bbb92e2405
+CDHash=d053e0ce05ac9b145b86ccb4a160edb413dc603a
+Signature=adhoc
+Info.plist entries=16
+TeamIdentifier=not set
+## designated requirement
