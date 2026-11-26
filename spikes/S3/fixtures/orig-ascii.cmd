@@ -1,0 +1,1 @@
+jq -rj '"\(.model.display_name) ctx \(.context_window.used_percentage)%"'

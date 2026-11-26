@@ -1,0 +1,1 @@
+jq -r '"\u001b[1;32m\(.model.display_name)\u001b[0m \u001b[33m\(.context_window.used_percentage)%\u001b[0m"'
