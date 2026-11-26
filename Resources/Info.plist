@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleDevelopmentRegion</key>
+    <string>en</string>
+    <key>CFBundleExecutable</key>
+    <string>Ledge</string>
+    <key>CFBundleIdentifier</key>
+    <string>dev.ledge.app</string>
+    <key>CFBundleInfoDictionaryVersion</key>
+    <string>6.0</string>
+    <key>CFBundleName</key>
+    <string>Ledge</string>
+    <key>CFBundleDisplayName</key>
+    <string>Ledge</string>
+    <key>CFBundlePackageType</key>
+    <string>APPL</string>
+    <key>CFBundleShortVersionString</key>
+    <string>0.1.0</string>
+    <key>CFBundleVersion</key>
+    <string>1</string>
+    <key>LSMinimumSystemVersion</key>
+    <string>15.0</string>
+    <key>NSPrincipalClass</key>
+    <string>NSApplication</string>
+    <key>NSHighResolutionCapable</key>
+    <true/>
+    <key>NSCalendarsFullAccessUsageDescription</key>
+    <string>Ledge shows your next meeting and today's schedule on its control surface.</string>
+    <key>NSRemindersFullAccessUsageDescription</key>
+    <string>Ledge shows today's reminders and lets you check them off.</string>
+    <key>NSAppleEventsUsageDescription</key>
+    <string>Ledge sends prompts to your Claude Code terminal tabs and focuses them.</string>
+    <key>NSMicrophoneUsageDescription</key>
+    <string>Ledge can mute your microphone and dictate prompts.</string>
+    <key>NSSpeechRecognitionUsageDescription</key>
+    <string>Ledge can turn your dictation into a prompt for Claude Code.</string>
+    <key>NSLocationWhenInUseUsageDescription</key>
+    <string>Ledge can use your location to show local weather.</string>
+</dict>
+</plist>
