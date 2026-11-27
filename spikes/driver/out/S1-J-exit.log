@@ -1,0 +1,39 @@
+[  240.58] ## scenario S1-J-exit (wall 15:56:39)
+[  240.65] SCREEN-DIFF (27 rows)
+    01| ❯ Use Bash to run: date > /tmp/ledge-s1.txt
+    03| ⏺ Bash(date > /tmp/ledge-s1.txt)
+    04|   ⎿  Error: LEDGE-S1-DENY-MARKER: denied by the S1 probe hook, not by the user
+    05|   ⎿  Denied by PermissionRequest hook
+    07| ⏺ The command was blocked this time. A hook returned LEDGE-S1-DENY-MARKER: denied by the S1 probe hook, not by the user, so date never ran. /tmp/ledge-s1.txt
+    08|   still holds the timestamp from the previous run.
+    10|   The message says the S1 probe hook denied it, not you. That fits the S1 PermissionRequest probe spike in this repo, so I'm assuming the denial is deliberate.
+    11|   I haven't retried the command or tried to get around the hook.
+    13| ✻ Sautéed for 4s · done 3:55 PM
+    15| ❯ Use Bash to run: date > /tmp/ledge-s1.txt
+    17| ⏺ Bash(date > /tmp/ledge-s1.txt)
+    18|   ⎿  Interrupted · What should Claude do instead?
+    20| ❯ Use Bash to run: date > /tmp/ledge-s1.txt
+    22| ⏺ Bash(date > /tmp/ledge-s1.txt)
+    23|   ⎿  (No output)
+    25| ⏺ I ran date > /tmp/ledge-s1.txt and it finished without errors. This time nothing blocked it. The last two attempts were stopped, first by the S1 probe hook
+    26|   and then by a rejection at the permission prompt. The file now has a fresh timestamp.
+    28| ✻ Cooked for 3s · done 3:56 PM
+    30| ❯ Use Bash to run: date > /tmp/ledge-s1.txt
+    32| ⏺ Bash(date > /tmp/ledge-s1.txt)
+    33|   ⎿  (No output)
+    35| ⏺ I ran date > /tmp/ledge-s1.txt again. It finished without errors, so the file has a new timestamp.
+    37| ✻ Crunched for 3s · done 3:56 PM
+    39| ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+    40| ❯ Use Bash to run: cat /tmp/ledge-s1.txt
+    41| ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+    42|   ⏸ manual mode on · ? for shortcuts · ← 1 agent
+[  240.69] ## IN '/exit'
+[  240.69] OUT '\x0f'
+[  240.70] OUT '\n/exit\n❯ /exit                                                    Exit the CLI\n\n /contextShowwhatfillsthecontext\n\n /usage-creditsConfigureusagecreditsorrequestthemfromyouradminwhenyouhitalimit\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n'
+[  241.10] ## IN '\r'
+[  241.16] OUT ''
+[  241.16] OUT ''
+[  241.16] OUT '\x0f'
+[  241.16] OUT ''
+[  241.16] OUT '\nResume this session with:\nclaude --resume 98df0ca2-2f4a-4b4b-83b0-884568c0bf3d\n'
+[  241.44] ## child exited status=0

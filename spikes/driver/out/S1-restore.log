@@ -1,0 +1,24 @@
+[   48.05] ## scenario S1-restore (wall 15:57:38)
+[   48.16] ## IN '/exit'
+[   48.16] OUT '\x0f'
+[   48.16] SCREEN-DIFF (11 rows)
+    01| ▗ ▗   ▖ ▖  Claude Code v2.1.332
+    02|            Sonnet 5.5 · Claude Pro
+    03|  ▘▘   ▝▝   ~/Dev/ledge/spikes/sandbox
+    06| ❯ Use Bash to run: date > /tmp/ledge-s1.txt
+    08|   Ran 1 shell command
+    10| ⏺ I ran date > /tmp/ledge-s1.txt. It finished without errors, so the file now holds the current date and time.
+    12| ✻ Baked for 4s · done 3:57 PM
+    46| ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+    47| ❯ cat /tmp/ledge-s1.txt
+    48| ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+    49|   ⏸ manual mode on · ? for shortcuts · ← 1 agent
+[   48.16] OUT '\n❯ /exit                                                    Exit the CLI\n  /context                                                 Show what fills the context\n  /usage-credits                                           Configure usage credits or request them from your admin when you hit a limit\n/exit\n'
+[   48.56] ## IN '\r'
+[   48.58] OUT ''
+[   48.58] OUT '\x0f'
+[   48.58] OUT ''
+[   48.59] OUT '\x0f'
+[   48.59] OUT '\nResume this session with:\nclaude --resume d6503085-22e9-4dd0-a9b9-537800fdad11\n'
+[   48.75] OUT ''
+[   48.76] ## child exited status=0

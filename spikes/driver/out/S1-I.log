@@ -1,0 +1,253 @@
+[  219.29] ## scenario S1-I (wall 15:56:18)
+[  219.42] ## mark
+[  219.44] SCREEN-DIFF (28 rows)
+    01| ❯ Use Bash to run: date > /tmp/ledge-s1.txt
+    03| ⏺ Bash(date > /tmp/ledge-s1.txt)
+    04|   ⎿  (No output)
+    05|   ⎿  Allowed by PermissionRequest hook
+    07| ⏺ Ran date > /tmp/ledge-s1.txt for the fourth time. It completed with no errors, and the file holds the newest timestamp.
+    09| ✻ Cogitated for 3s · done 3:55 PM
+    11| ❯ Use Bash to run: date > /tmp/ledge-s1.txt
+    13| ⏺ Bash(date > /tmp/ledge-s1.txt)
+    14|   ⎿  Error: LEDGE-S1-DENY-MARKER: denied by the S1 probe hook, not by the user
+    15|   ⎿  Denied by PermissionRequest hook
+    17| ⏺ The command was blocked this time. A hook returned LEDGE-S1-DENY-MARKER: denied by the S1 probe hook, not by the user, so date never ran. /tmp/ledge-s1.txt
+    18|   still holds the timestamp from the previous run.
+    20|   The message says the S1 probe hook denied it, not you. That fits the S1 PermissionRequest probe spike in this repo, so I'm assuming the denial is deliberate.
+    21|   I haven't retried the command or tried to get around the hook.
+    23| ✻ Sautéed for 4s · done 3:55 PM
+    25| ❯ Use Bash to run: date > /tmp/ledge-s1.txt
+    27| ⏺ Bash(date > /tmp/ledge-s1.txt)
+    28|   ⎿  Interrupted · What should Claude do instead?
+    30| ❯ Use Bash to run: date > /tmp/ledge-s1.txt
+    32| ⏺ Bash(date > /tmp/ledge-s1.txt)
+    33|   ⎿  (No output)
+    35| ⏺ I ran date > /tmp/ledge-s1.txt and it finished without errors. This time nothing blocked it. The last two attempts were stopped, first by the S1 probe hook
+    36|   and then by a rejection at the permission prompt. The file now has a fresh timestamp.
+    38| ✻ Cooked for 3s · done 3:56 PM
+    40| ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+    41| ❯ cat /tmp/ledge-s1.txt
+    42| ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+    43|   ⏸ manual mode on · ? for shortcuts · ← 1 agent
+[  219.53] ## IN 'Use Bash to run: date > /tmp/ledge-s1.txt'
+[  219.53] OUT '\x0f'
+[  219.53] OUT '\nUse Bash to run: date>/tmp/ledge-s1.txt\n\n\n'
+[  219.93] ## IN '\r'
+[  219.97] OUT ''
+[  219.97] OUT '\n❯ Use Bash to run: date > /tmp/ledge-s1.txt                                                                                                                     \n\n✢ Gesticulating… (running UserPromptSubmit hook · 0s)\n\n\n────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────\n\n❯\xa0\n\n─────────'
+[  219.97] OUT '──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────\n\n⏸manualmodeon·esctointerrupt·←1agent\n\n'
+[  219.99] OUT '\n\n\n\n\n\n\n\n'
+[  220.09] OUT '\n·g\n\n\n\n\n\n\n'
+[  220.31] OUT '\nn\n\n\n\n\n\n\n'
+[  220.54] OUT '\n✢i…\n\n\n\n\n\n\n'
+[  220.54] SCREEN-DIFF (8 rows)
+    40| ❯ Use Bash to run: date > /tmp/ledge-s1.txt
+    41| 
+    42| ✢ Gesticulating…
+    43| 
+    44| ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+    45| ❯
+    46| ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+    47|   ⏸ manual mode on · esc to interrupt · ← 1 agent
+[  220.65] OUT '\n✳tg\n\n\n\n\n\n\n'
+[  220.76] OUT '\n✶\n\n\n\n\n\n\n'
+[  220.88] OUT '\n✻an\n\n\n\n\n\n\n'
+[  220.93] OUT ''
+[  221.09] OUT '\n✽li\n\n\n\n\n\n\n'
+[  221.33] OUT '\nut\n\n\n\n\n\n\n'
+[  221.43] OUT '\nca\n\n\n\n\n\n\n'
+[  221.55] OUT '\n✻\n\n\n\n\n\n\n'
+[  221.55] SCREEN-DIFF (1 rows)
+    42| ✻ Gesticulating…
+[  221.65] OUT '\n✶il\n\n\n\n\n\n\n'
+[  221.78] OUT '\n✳\n\n\n\n\n\n\n'
+[  221.88] OUT '\n✢tu\n\n\n\n\n\n\n'
+[  221.89] OUT ''
+[  222.10] OUT '\n·sc\n\n\n\n\n\n\n'
+[  222.34] OUT '\nei\n\n\n\n\n\n\n'
+[  222.41] OUT ''
+[  222.41] OUT '\n⏺Bash(date > /tmp/ledge-s1.txt)\n  ⎿ \xa0Waiting…\n\n────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────\n Bash command\nWrite current date to file\n\n╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌'
+[  222.41] OUT '╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌\n\ndate>/tmp/ledge-s1.txt\n\n╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌\n\nRuleBashfromsharedprojectsettingssaystoask.\n\n/permissionstoupdaterules\n\n\n\nDoyouwanttoproceed?\n\n\x1b[38;2;177;'
+[  222.41] OUT '185;249m❯1.Yes\n\n2.No\n\n\n\nEsctocancel·Tabtoamend\n\n'
+[  222.66] SCREEN-DIFF (34 rows)
+    04|   ⎿  Error: LEDGE-S1-DENY-MARKER: denied by the S1 probe hook, not by the user
+    05|   ⎿  Denied by PermissionRequest hook
+    07| ⏺ The command was blocked this time. A hook returned LEDGE-S1-DENY-MARKER: denied by the S1 probe hook, not by the user, so date never ran. /tmp/ledge-s1.txt
+    08|   still holds the timestamp from the previous run.
+    09| 
+    10|   The message says the S1 probe hook denied it, not you. That fits the S1 PermissionRequest probe spike in this repo, so I'm assuming the denial is deliberate.
+    11|   I haven't retried the command or tried to get around the hook.
+    13| ✻ Sautéed for 4s · done 3:55 PM
+    14| 
+    15| ❯ Use Bash to run: date > /tmp/ledge-s1.txt
+    17| ⏺ Bash(date > /tmp/ledge-s1.txt)
+    18|   ⎿  Interrupted · What should Claude do instead?
+    20| ❯ Use Bash to run: date > /tmp/ledge-s1.txt
+    21| 
+    22| ⏺ Bash(date > /tmp/ledge-s1.txt)
+    23|   ⎿  (No output)
+    25| ⏺ I ran date > /tmp/ledge-s1.txt and it finished without errors. This time nothing blocked it. The last two attempts were stopped, first by the S1 probe hook
+    26|   and then by a rejection at the permission prompt. The file now has a fresh timestamp.
+    27| 
+    28| ✻ Cooked for 3s · done 3:56 PM
+    33|   ⎿  Waiting…
+    35| ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+    36|  Bash command
+    37|  Write current date to file
+    38| ╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌
+    39|  date > /tmp/ledge-s1.txt
+    40| ╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌
+    41|  Rule Bash from shared project settings says to ask.
+    42|  /permissions to update rules
+    44|  Do you want to proceed?
+    45|  ❯ 1. Yes
+    46|    2. No
+    47| 
+    48|  Esc to cancel · Tab to amend
+[  226.09] SCREEN-FULL
+    | 
+    | ❯ Use Bash to run: date > /tmp/ledge-s1.txt
+    | 
+    | ⏺ Bash(date > /tmp/ledge-s1.txt)
+    |   ⎿  Error: LEDGE-S1-DENY-MARKER: denied by the S1 probe hook, not by the user
+    |   ⎿  Denied by PermissionRequest hook
+    | 
+    | ⏺ The command was blocked this time. A hook returned LEDGE-S1-DENY-MARKER: denied by the S1 probe hook, not by the user, so date never ran. /tmp/ledge-s1.txt
+    |   still holds the timestamp from the previous run.
+    | 
+    |   The message says the S1 probe hook denied it, not you. That fits the S1 PermissionRequest probe spike in this repo, so I'm assuming the denial is deliberate.
+    |   I haven't retried the command or tried to get around the hook.
+    | 
+    | ✻ Sautéed for 4s · done 3:55 PM
+    | 
+    | ❯ Use Bash to run: date > /tmp/ledge-s1.txt
+    | 
+    | ⏺ Bash(date > /tmp/ledge-s1.txt)
+    |   ⎿  Interrupted · What should Claude do instead?
+    | 
+    | ❯ Use Bash to run: date > /tmp/ledge-s1.txt
+    | 
+    | ⏺ Bash(date > /tmp/ledge-s1.txt)
+    |   ⎿  (No output)
+    | 
+    | ⏺ I ran date > /tmp/ledge-s1.txt and it finished without errors. This time nothing blocked it. The last two attempts were stopped, first by the S1 probe hook
+    |   and then by a rejection at the permission prompt. The file now has a fresh timestamp.
+    | 
+    | ✻ Cooked for 3s · done 3:56 PM
+    | 
+    | ❯ Use Bash to run: date > /tmp/ledge-s1.txt
+    | 
+    | ⏺ Bash(date > /tmp/ledge-s1.txt)
+    |   ⎿  Waiting…
+    | 
+    | ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+    |  Bash command
+    |  Write current date to file
+    | ╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌
+    |  date > /tmp/ledge-s1.txt
+    | ╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌
+    |  Rule Bash from shared project settings says to ask.
+    |  /permissions to update rules
+    | 
+    |  Do you want to proceed?
+    |  ❯ 1. Yes
+    |    2. No
+    | 
+    |  Esc to cancel · Tab to amend
+[  228.56] OUT '\x07'
+[  230.27] ## IN '1'
+[  230.27] OUT '\x0f'
+[  230.28] OUT ''
+[  230.28] OUT '\n \nRunn\n· Gesticulating… (2s · ↓ 88 tokens)\n\n────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────\n❯\xa0\n───────────────────────────────────────────────────────────'
+[  230.28] SCREEN-DIFF (12 rows)
+    32|   Bash(date > /tmp/ledge-s1.txt)
+    33|   ⎿  Running…
+    35| · Gesticulating… (2s · ↓ 88 tokens)
+    36| 
+    37| ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+    38| ❯
+    39| ───────────────────────────────────────────────────────────
+    42| 
+    44| 
+    45| 
+    46| 
+    48| 
+[  230.28] OUT '─────────────────────────────────────────────────────────────────────────────────────────────────────\n  ⏸ manual mode on\n\n\n\n\n\n\n\n\n'
+[  230.29] OUT '\n · esc to interrupt · ← 1 agent\n\n'
+[  230.31] OUT '\n⏺\n(No output)\n\n\n\n\n\n\n\n\n'
+[  230.39] OUT '\nGesticulating…\n\n\n\n\n\n\n'
+[  230.51] OUT '\n✢Gesticulating…\n\n\n\n\n\n\n'
+[  230.63] OUT '\n✳Gesticulating…\n\n\n\n\n\n\n'
+[  230.84] OUT '\n✶3\n\n\n\n\n\n\n'
+[  230.96] OUT '\n✻Gesticulating…\n\n\n\n\n\n\n'
+[  231.06] OUT '\n✽Gesticulating…\n\n\n\n\n\n\n'
+[  231.18] OUT '\nGesticulating…\n\n\n\n\n\n\n'
+[  231.24] OUT ''
+[  231.28] OUT '\nGesticulating…\n\n\n\n\n\n\n'
+[  231.28] SCREEN-DIFF (6 rows)
+    32| ⏺ Bash(date > /tmp/ledge-s1.txt)
+    33|   ⎿  (No output)
+    35| ✽ Gesticulating… (3s · ↓ 88 tokens)
+    39| ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+    40|   ⏸ manual mode on · esc to interrupt · ← 1 agent
+    41| 
+[  231.40] OUT '\nGesticulating…\n\n\n\n\n\n\n'
+[  231.52] OUT '\n✻Gesticulating…\n\n\n\n\n\n\n'
+[  231.55] OUT '\n⏺I ran date > /tmp/ledge-s1.txt again.Itfinishedwithouterrors,sothefilehasanewtimestamp.\n✻ Gesticulating… (3s · ↓ 88 tokens)\n\n❯\xa0\n\n────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────\n\n⏸manualmodeon·esctointerrupt·←1'
+[  231.55] OUT 'agent\n\n'
+[  231.56] OUT ''
+[  231.57] OUT '\n✻Crunched for 3s · done 3:56 PM\n❯\xa0\n? for shortcuts · ← 1 agent\n\n'
+[  232.33] SCREEN-DIFF (6 rows)
+    35| ⏺ I ran date > /tmp/ledge-s1.txt again. It finished without errors, so the file has a new timestamp.
+    37| ✻ Crunched for 3s · done 3:56 PM
+    38| 
+    40| ❯
+    41| ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+    42|   ⏸ manual mode on · ? for shortcuts · ← 1 agent
+[  233.05] OUT '\nUse Bash to run: cat /tmp/ledge-s1.txt\n\n\n\n'
+[  233.55] SCREEN-DIFF (1 rows)
+    40| ❯ Use Bash to run: cat /tmp/ledge-s1.txt
+[  236.44] SCREEN-FULL
+    | 
+    | ❯ Use Bash to run: date > /tmp/ledge-s1.txt
+    | 
+    | ⏺ Bash(date > /tmp/ledge-s1.txt)
+    |   ⎿  Error: LEDGE-S1-DENY-MARKER: denied by the S1 probe hook, not by the user
+    |   ⎿  Denied by PermissionRequest hook
+    | 
+    | ⏺ The command was blocked this time. A hook returned LEDGE-S1-DENY-MARKER: denied by the S1 probe hook, not by the user, so date never ran. /tmp/ledge-s1.txt
+    |   still holds the timestamp from the previous run.
+    | 
+    |   The message says the S1 probe hook denied it, not you. That fits the S1 PermissionRequest probe spike in this repo, so I'm assuming the denial is deliberate.
+    |   I haven't retried the command or tried to get around the hook.
+    | 
+    | ✻ Sautéed for 4s · done 3:55 PM
+    | 
+    | ❯ Use Bash to run: date > /tmp/ledge-s1.txt
+    | 
+    | ⏺ Bash(date > /tmp/ledge-s1.txt)
+    |   ⎿  Interrupted · What should Claude do instead?
+    | 
+    | ❯ Use Bash to run: date > /tmp/ledge-s1.txt
+    | 
+    | ⏺ Bash(date > /tmp/ledge-s1.txt)
+    |   ⎿  (No output)
+    | 
+    | ⏺ I ran date > /tmp/ledge-s1.txt and it finished without errors. This time nothing blocked it. The last two attempts were stopped, first by the S1 probe hook
+    |   and then by a rejection at the permission prompt. The file now has a fresh timestamp.
+    | 
+    | ✻ Cooked for 3s · done 3:56 PM
+    | 
+    | ❯ Use Bash to run: date > /tmp/ledge-s1.txt
+    | 
+    | ⏺ Bash(date > /tmp/ledge-s1.txt)
+    |   ⎿  (No output)
+    | 
+    | ⏺ I ran date > /tmp/ledge-s1.txt again. It finished without errors, so the file has a new timestamp.
+    | 
+    | ✻ Crunched for 3s · done 3:56 PM
+    | 
+    | ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+    | ❯ Use Bash to run: cat /tmp/ledge-s1.txt
+    | ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+    |   ⏸ manual mode on · ? for shortcuts · ← 1 agent

@@ -1,0 +1,57 @@
+[   94.74] ## scenario S3-exit (wall 16:01:07)
+[   94.77] SCREEN-DIFF (18 rows)
+    00| ▗ ▗   ▖ ▖  Claude Code v2.1.332
+    01|            Sonnet 5.5 · Claude Pro
+    02|  ▘▘   ▝▝   ~/Dev/ledge/spikes/sandbox/s3
+    04| ▎ Auto mode is now Claude Code's default permission mode.
+    05| ▎ Auto mode lets Claude handle permission prompts automatically. Claude checks each tool call for risky actions and prompt injection before executing, runs the
+    06| ▎ ones it assesses as lower-risk, and blocks the rest.
+    07| ▎ https://code.claude.com/docs/en/permission-modes
+    09| ❯ Reply with the single word PONG. Do not use any tools.
+    11| ⏺ PONG
+    13| ✻ Brewed for 1s · done 3:59 PM
+    15| ❯ Reply with the single word PING. Do not use any tools.
+    17| ⏺ PING
+    19| ✻ Baked for 1s · done 3:59 PM
+    21| ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+    22| ❯
+    23| ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+    24|   S3
+    25|   ⏵⏵ auto mode on (shift+tab to cycle) · ← 1 agent
+[   94.85] ## IN '/exit'
+[   94.85] OUT '\x0f'
+[   94.85] OUT '\n/exit\n❯ /exit                                                    Exit the CLI\n  /context                                          Show what fills the context\n\n /usage-creditsConfigureusagecreditsorrequestthemfromyouradminwhenyouhitalimit\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n'
+[   95.25] ## IN '\r'
+[   95.32] OUT ''
+[   95.32] OUT ''
+[   95.32] OUT '\x0f\nResume this session with:\nclaude --resume 010d0384-d164-444b-977e-5667723683e9\n'
+[   95.83] SCREEN-DIFF (28 rows)
+    00| 
+    01| ▎ Auto mode is now Claude Code's default permission mode.
+    02| ▎ Auto mode lets Claude handle permission prompts automatically. Claude checks each tool call for risky actions and prompt injection before executing, runs the
+    03| ▎ ones it assesses as lower-risk, and blocks the rest.
+    04| ▎ https://code.claude.com/docs/en/permission-modes
+    05| 
+    06| ❯ Reply with the single word PONG. Do not use any tools.
+    07| 
+    08| ⏺ PONG
+    09| 
+    10| ✻ Brewed for 1s · done 3:59 PM
+    11| 
+    12| ❯ Reply with the single word PING. Do not use any tools.
+    13| 
+    14| ⏺ PING
+    15| 
+    16| ✻ Baked for 1s · done 3:59 PM
+    17| 
+    18| ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+    19| ❯ /exit
+    20| ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+    21|   ❯ /exit                                                    Exit the CLI
+    22|     /context                                                 Show what fills the context
+    23|     /usage-credits                                           Configure usage credits or request them from your admin when you hit a limit
+    24| 
+    25| 
+    47| Resume this session with:
+    48| claude --resume 010d0384-d164-444b-977e-5667723683e9
+[   96.01] ## child exited status=0

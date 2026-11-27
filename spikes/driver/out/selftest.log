@@ -1,0 +1,18 @@
+[    1.15] ## scenario selftest (wall 15:51:55)
+[    1.27] ## IN '1'
+[    1.27] OUT 'ANSWERED-YES\n\nType something:\n\n'
+[    1.27] SCREEN-DIFF (2 rows)
+    00| ANSWERED-YES
+    01| Type something:
+[    1.38] ## IN 'hello'
+[    1.38] OUT 'hello'
+[    1.78] ## IN '\r'
+[    1.78] OUT '\n\nGOT-ENTER\n\n'
+[    1.93] ## wait MATCH 'GOT-ENTER' after 0.00s
+[    1.93] SCREEN-FULL
+    | ANSWERED-YES
+    | Type something:
+    | hello
+    | GOT-ENTER
+[    2.03] ## IN 'q'
+[    2.03] ## child exited status=0

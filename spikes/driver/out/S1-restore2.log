@@ -1,0 +1,32 @@
+[   52.26] ## scenario S1-restore2 (wall 15:59:00)
+[   52.34] SCREEN-DIFF (21 rows)
+    00| ▗ ▗   ▖ ▖  Claude Code v2.1.332
+    01|            Sonnet 5.5 · Claude Pro
+    02|  ▘▘   ▝▝   ~/Dev/ledge/spikes/sandbox
+    05| ❯ Use Bash to run: date > /tmp/ledge-s1.txt
+    07| ⏺ Bash(date > /tmp/ledge-s1.txt)
+    08|   ⎿  (No output)
+    09|   ⎿  Allowed by PermissionRequest hook
+    11| ⏺ I ran date > /tmp/ledge-s1.txt. The current date and time are now in that file. The command printed nothing and reported no errors.
+    13| ✻ Churned for 4s · done 3:58 PM
+    15| ❯ Use Bash to run: date > /tmp/ledge-s1.txt
+    17| ⏺ Bash(date > /tmp/ledge-s1.txt)
+    18|   ⎿  Error: LEDGE-S1-DENY-MARKER: denied by the S1 probe hook, not by the user
+    19|   ⎿  Denied by PermissionRequest hook
+    21| ⏺ The command was blocked. A hook returned LEDGE-S1-DENY-MARKER: denied by the S1 probe hook, not by the user, so date > /tmp/ledge-s1.txt didn't run this time.
+    22|   The file still holds the output from the first run.
+    24|   I won't retry or work around the hook. If you want the command to run, change or disable the hook and ask me again.
+    26| ✻ Churned for 4s · done 3:58 PM
+    28| ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+    29| ❯
+    30| ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+    31|   ⏸ manual mode on · ? for shortcuts · ← 1 agent
+[   52.36] ## IN '/exit'
+[   52.36] OUT '\x0f'
+[   52.37] OUT '\n/exit\n❯ /exit                                                    Exit the CLI\n\n /contextShowwhatfillsthecontext\n\n /usage-creditsConfigureusagecreditsorrequestthemfromyouradminwhenyouhitalimit\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n'
+[   52.77] ## IN '\r'
+[   52.80] OUT ''
+[   52.80] OUT ''
+[   52.80] OUT '\x0f'
+[   52.80] OUT '\nResume this session with:\nclaude --resume 7f9e162f-5cdd-470b-a8bf-f33583393df5\n'
+[   53.03] ## child exited status=0
