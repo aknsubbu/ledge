@@ -91,7 +91,10 @@ private func tempDir() throws -> URL {
         let rig = try await makeRepoRig(repos: ["/Users/me/Dev/My Repo"])
         await rig.svc.scan()
         let call = try #require(rig.git.calls.first)
-        #expect(call.args == ["-C", "/Users/me/Dev/My Repo", "status", "--porcelain=v2", "--branch", "--untracked-files=normal"])
+        #expect(call.args == ["-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null",
+                              "-c", "core.untrackedCache=false", "-c", "protocol.allow=never",
+                              "--no-optional-locks", "-C", "/Users/me/Dev/My Repo",
+                              "status", "--porcelain=v2", "--branch", "--untracked-files=normal"])
         #expect(call.env["GIT_OPTIONAL_LOCKS"] == "0")
         #expect(call.env["GIT_TERMINAL_PROMPT"] == "0")
         #expect(rig.enumerator.roots == [expandTilde("~/Dev")])

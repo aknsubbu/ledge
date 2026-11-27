@@ -18,7 +18,7 @@ final class FakeGit: GitRunning, @unchecked Sendable {
 
     var calls: [GitCall] { lock.withLock { _calls } }
     func statusCalls(for path: String? = nil) -> [GitCall] {
-        calls.filter { $0.args.contains("status") && (path == nil || $0.args.dropFirst().first == path) }
+        calls.filter { c in c.args.contains("status") && (path == nil || c.args.firstIndex(of: "-C").flatMap { i in c.args.indices.contains(i + 1) ? c.args[i + 1] : nil } == path) }
     }
     var pushCalls: [GitCall] { calls.filter { $0.args.last == "push" } }
     var inFlight: Int { lock.withLock { _inFlight } }
@@ -52,7 +52,7 @@ final class FakeGit: GitRunning, @unchecked Sendable {
     }
 
     func run(_ args: [String], env: [String: String], timeout: Duration) async throws -> GitResult {
-        let path = args.count > 1 ? args[1] : ""
+        let path = args.firstIndex(of: "-C").flatMap { $0 + 1 < args.count ? args[$0 + 1] : nil } ?? ""
         let (missing, isHang) = lock.withLock { () -> (Bool, Bool) in
             _calls.append(GitCall(args: args, env: env, timeout: timeout))
             _inFlight += 1

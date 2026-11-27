@@ -147,7 +147,11 @@ public final class RepoService: LedgeService, @unchecked Sendable {
 
     private func status(of path: String) async -> Outcome {
         do {
-            let args = ["-C", path, "status", "--porcelain=v2", "--branch", "--untracked-files=normal"]
+            // Background scans run on untrusted clones: neutralise repo-local settings that can execute programs.
+            let args = ["-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null",
+                        "-c", "core.untrackedCache=false", "-c", "protocol.allow=never",
+                        "--no-optional-locks", "-C", path,
+                        "status", "--porcelain=v2", "--branch", "--untracked-files=normal"]
             let r = try await withTimeout(Self.perRepoTimeout) {
                 try await self.git.run(args, env: Self.gitEnv, timeout: Self.perRepoTimeout)
             }
