@@ -2,7 +2,7 @@ import { fireEvent, screen } from '@testing-library/react'
 import { expect, test } from 'vitest'
 import { renderScreen } from '../test/harness'
 import { useUi } from '../store/ui'
-import { Fit } from './Fit'
+import { Fit } from './FitStage'
 import Nav from './Nav'
 
 test('nav has the six wireframe buttons plus settings, in order', () => {
