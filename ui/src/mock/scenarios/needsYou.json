@@ -1,0 +1,4 @@
+{
+  "description": "Claude session waiting on an approval; timer running.",
+  "variants": { "lan": "disabled", "timer": "running" }
+}

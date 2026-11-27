@@ -1,0 +1,4 @@
+{
+  "description": "LAN client with view scope: redacted lan slice and appinfo.client kind lan.",
+  "variants": { "lan": "lan-client-view", "appinfo": "lan-view" }
+}

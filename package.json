@@ -7,6 +7,6 @@
     "contract:check": "node scripts/contract-check.mjs && cd ui && npx tsc -b --noEmit",
     "contract:types": "node scripts/contract-check.mjs --generate",
     "contract:selftest": "node scripts/contract-check.mjs --selftest",
-    "dev:mock": "echo 'dev:mock: placeholder until T0.4' && exit 0"
+    "dev:mock": "node scripts/mock-server.mjs"
   }
 }
