@@ -1,0 +1,12 @@
+/* Colour tokens from the wireframe; wireframe.css keeps literal values for verbatim parity. */
+:root {
+  color-scheme: dark;
+  --bg: #1c1c1e;
+  --stage: #000;
+  --fg: #fff;
+  --muted: #98989f;
+  --accent: #0a84ff;
+  --ok: #30d158;
+  --warn: #ff9f0a;
+  --danger: #ff453a;
+}

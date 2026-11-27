@@ -1,0 +1,173 @@
+import { create } from 'zustand'
+import type { AppClient, AppInfoSlice } from '../contract'
+import { request } from './api'
+import { readSse } from './sse'
+import type { ActionResult, RawEnvelope, SliceData, SliceName, SliceState } from './types'
+
+type StoreState = {
+  slices: Partial<Record<SliceName, RawEnvelope>>
+  stale: boolean
+  lastBytesAt: number
+}
+
+export const useStore = create<StoreState>()(() => ({ slices: {}, stale: false, lastBytesAt: 0 }))
+
+const STALE_MS = 20_000
+const BACKOFF_MS = [500, 1000, 2000, 4000, 8000, 8000]
+
+let gen = 0
+let running = false
+let attempt = 0
+let timer: ReturnType<typeof setTimeout> | undefined
+let controller: AbortController | undefined
+
+function touch() {
+  useStore.setState({ lastBytesAt: Date.now(), stale: false })
+}
+
+function tickStale() {
+  const stale = Date.now() - useStore.getState().lastBytesAt > STALE_MS
+  if (stale !== useStore.getState().stale) useStore.setState({ stale })
+}
+
+function applySlice(name: string, env: RawEnvelope) {
+  const cur = useStore.getState().slices[name as SliceName]
+  if (cur && env.rev <= cur.rev) return
+  useStore.setState((s) => ({ slices: { ...s.slices, [name]: env } }))
+}
+
+export async function refreshSnapshot(): Promise<void> {
+  const res = await request('/api/snapshot')
+  if (!res.ok) throw new Error(`snapshot ${res.status}`)
+  const body = (await res.json()) as { slices: Partial<Record<SliceName, RawEnvelope>> }
+  useStore.setState({ slices: body.slices })
+}
+
+function openEvents(my: number, signal: AbortSignal) {
+  request('/api/events', { signal })
+    .then(async (res) => {
+      if (!res.ok || !res.body) throw new Error(`events ${res.status}`)
+      await readSse(res.body, {
+        onChunk: () => {
+          attempt = 0
+          touch()
+        },
+        onSlice: applySlice as (name: string, slice: unknown) => void,
+      })
+      throw new Error('events stream ended')
+    })
+    .catch(() => {
+      // A superseded generation (resync, stop) must not schedule another reconnect.
+      if (my !== gen || !running) return
+      timer = setTimeout(() => void connect(), BACKOFF_MS[Math.min(attempt, BACKOFF_MS.length - 1)])
+      attempt++
+    })
+}
+
+async function connect(): Promise<void> {
+  const my = ++gen
+  clearTimeout(timer)
+  controller?.abort()
+  const c = new AbortController()
+  controller = c
+  try {
+    await refreshSnapshot()
+  } catch {
+    // Still try the stream; a failure there schedules the retry.
+  }
+  if (my !== gen) return
+  openEvents(my, c.signal)
+}
+
+async function exchangeToken(): Promise<void> {
+  const m = /[#&]token=([^&]+)/.exec(window.location.hash)
+  if (!m) return
+  const token = decodeURIComponent(m[1]!)
+  window.history.replaceState(null, '', window.location.pathname + window.location.search)
+  try {
+    await request('/api/session', { method: 'POST', bearer: token })
+  } catch {
+    // Offline or refused: the snapshot request will surface the error state.
+  }
+}
+
+// Starts the snapshot + SSE loop. Returns a stop function (used by App's effect cleanup).
+export function startStore(): () => void {
+  running = true
+  touch()
+  const tick = setInterval(tickStale, 1000)
+  void (async () => {
+    await exchangeToken()
+    if (running) await connect()
+  })()
+  return () => {
+    running = false
+    gen++
+    controller?.abort()
+    clearTimeout(timer)
+    clearInterval(tick)
+  }
+}
+
+// Re-fetches the snapshot and reopens the stream with a fresh backoff (used on resume).
+export async function resync(): Promise<void> {
+  attempt = 0
+  await connect()
+}
+
+export function useSlice<K extends SliceName>(name: K): SliceState<K> {
+  const env = useStore((s) => s.slices[name])
+  const stale = useStore((s) => s.stale)
+  if (!env) return { status: 'loading', stale }
+  return {
+    status: env.status,
+    message: env.message,
+    data: env.data as SliceData<K> | undefined,
+    stale,
+    updatedAt: env.updatedAt,
+  }
+}
+
+// Missing appinfo (not loaded yet) is treated as a control window; the server enforces scope anyway.
+export function useClient(): AppClient {
+  const env = useStore((s) => s.slices.appinfo)
+  return (env?.data as AppInfoSlice | undefined)?.client ?? { kind: 'window', scope: 'control' }
+}
+
+export function useCanAct(): boolean {
+  return useClient().scope !== 'view'
+}
+
+type ToastState = { message?: string }
+export const useToast = create<ToastState>()(() => ({}))
+let toastTimer: ReturnType<typeof setTimeout> | undefined
+
+export function toast(msg: string): void {
+  useToast.setState({ message: msg })
+  clearTimeout(toastTimer)
+  toastTimer = setTimeout(() => useToast.setState({ message: undefined }), 1300)
+}
+
+export async function act(name: string, params?: unknown, opts?: { silent?: boolean }): Promise<ActionResult> {
+  const silent = opts?.silent === true
+  const fail = (code: string, message: string): ActionResult => {
+    if (!silent) toast(message)
+    return { ok: false, error: { code, message } }
+  }
+  let res: Response
+  try {
+    res = await request(`/api/actions/${name}`, { json: params ?? {} })
+  } catch {
+    return fail('unavailable', "Can't reach Ledge")
+  }
+  let body: Partial<ActionResult> | undefined
+  try {
+    body = (await res.json()) as Partial<ActionResult>
+  } catch {
+    body = undefined
+  }
+  if (body && body.ok === true) return body as ActionResult
+  const err = body && body.ok === false ? body.error : undefined
+  if (res.status === 403 && err?.code === 'denied') return fail('denied', 'View-only device')
+  return fail(err?.code ?? 'internal', err?.message ?? `HTTP ${res.status}`)
+}
