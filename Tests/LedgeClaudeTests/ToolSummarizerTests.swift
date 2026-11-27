@@ -28,10 +28,34 @@ import LedgeProto
         #expect(s.summary.count == 160)
         #expect(s.summary.hasSuffix("…"))
     }
-    @Test func testDetailIsFullCommandCappedAt2000() {
+    @Test func testDetailIsFullCommandCappedAt2000() throws {
         let s = ToolSummarizer.summarize(tool: "Bash", input: Self.obj("command", String(repeating: "y", count: 3000)), cwd: "/p")
-        #expect(s.detail?.count == 2000)
+        let d = try #require(s.detail)
+        #expect(d.hasPrefix(String(repeating: "y", count: 2000)))
+        #expect(d.contains("TRUNCATED: 1000 more characters"))
         #expect(ToolSummarizer.summarize(tool: "Bash", input: Self.obj("command", "ls"), cwd: "/p").detail == "ls")
+    }
+    @Test func testDotDotPathCannotMasqueradeAsInsideProject() {
+        let s = ToolSummarizer.summarize(tool: "Write", input: Self.obj("file_path", "/p/../etc/passwd"), cwd: "/p")
+        #expect(s.summary == "Write /etc/passwd")
+        #expect(s.detail == "Write /etc/passwd")
+    }
+    @Test func testDetailAlwaysCarriesFullAbsolutePathAndLongSummaryKeepsTail() throws {
+        let long = "/p/" + String(repeating: "d/", count: 200) + "target.swift"
+        let s = ToolSummarizer.summarize(tool: "Edit", input: Self.obj("file_path", long), cwd: "/p")
+        #expect(s.summary.hasSuffix("target.swift"))
+        #expect(s.summary.count == 160)
+        #expect(try #require(s.detail).hasSuffix("target.swift"))
+        #expect(try #require(s.detail).hasPrefix("Edit /p/"))
+    }
+    @Test func testBidiAndControlCharactersAreReplacedInDetail() throws {
+        let s = ToolSummarizer.summarize(tool: "Bash", input: Self.obj("command", "echo \u{202E}evil\u{7}"), cwd: "/p")
+        #expect(try #require(s.detail) == "echo \u{FFFD}evil\u{FFFD}")
+    }
+    @Test func testUnknownToolShowsBoundedInputNotJustName() throws {
+        let s = ToolSummarizer.summarize(tool: "mcp__x__y", input: Self.obj("a", "b"), cwd: "/p")
+        #expect(s.summary == "mcp__x__y")
+        #expect(try #require(s.detail).contains("\"a\""))
     }
     @Test func testNilInputIsToolName() {
         #expect(ToolSummarizer.summarize(tool: "Bash", input: nil, cwd: "/p").summary == "Bash")

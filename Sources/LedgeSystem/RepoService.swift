@@ -153,14 +153,22 @@ public final class RepoService: LedgeService, @unchecked Sendable {
                         "-c", "core.untrackedCache=false", "-c", "protocol.allow=never",
                         "-c", "core.attributesFile=/dev/null",
                         "--no-optional-locks", "-C", path,
-                        "status", "--porcelain=v2", "--branch", "--untracked-files=normal"]
+                        "status", "--porcelain=v2", "--branch", "--untracked-files=normal", "--ignore-submodules=all"]
             // Filter drivers (clean/smudge) and includes in repo-local config can still run programs or pull
             // in other config, and -c cannot disable unknown names. Skip any repo that defines them.
             let probe = try await withTimeout(Self.perRepoTimeout) {
-                try await self.git.run(["-C", path, "config", "--local", "--get-regexp", Self.riskyLocalConfig],
+                try await self.git.run(["-C", path, "config", "--show-scope", "--get-regexp", Self.riskyLocalConfig],
                                        env: Self.gitEnv, timeout: Self.perRepoTimeout)
             }
-            guard probe.status == 1 else { return .failed } // 1 = no match; 0 = risky; anything else = unreadable
+            // 1 = no match anywhere. 0 = matches: fine if all are user-level (e.g. git-lfs in global config), risky if
+            // any comes from the repo (local or worktree scope). Anything else = unreadable.
+            switch probe.status {
+            case 1: break
+            case 0:
+                let fromRepo = probe.stdout.split(separator: "\n").contains { $0.hasPrefix("local") || $0.hasPrefix("worktree") }
+                if fromRepo { return .failed }
+            default: return .failed
+            }
             let r = try await withTimeout(Self.perRepoTimeout) {
                 try await self.git.run(args, env: Self.gitEnv, timeout: Self.perRepoTimeout)
             }

@@ -104,7 +104,7 @@ private func tempDir() throws -> URL {
                               "-c", "core.untrackedCache=false", "-c", "protocol.allow=never",
                               "-c", "core.attributesFile=/dev/null",
                               "--no-optional-locks", "-C", "/Users/me/Dev/My Repo",
-                              "status", "--porcelain=v2", "--branch", "--untracked-files=normal"])
+                              "status", "--porcelain=v2", "--branch", "--untracked-files=normal", "--ignore-submodules=all"])
         #expect(call.env["GIT_OPTIONAL_LOCKS"] == "0")
         #expect(call.env["GIT_TERMINAL_PROMPT"] == "0")
         #expect(rig.enumerator.roots == [expandTilde("~/Dev")])

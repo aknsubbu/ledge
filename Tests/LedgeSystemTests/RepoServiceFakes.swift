@@ -68,7 +68,8 @@ final class FakeGit: GitRunning, @unchecked Sendable {
             lock.withLock { _hangEntered += 1 }
             while true { try await Task.sleep(for: .seconds(3600)) } // only cancellation ends this
         }
-        if args.contains("--get-regexp") { return GitResult(status: lock.withLock { _riskyConfig.contains(path) } ? 0 : 1, stdout: "", stderr: "") }
+        if args.contains("--get-regexp") { let risky = lock.withLock { _riskyConfig.contains(path) }
+            return GitResult(status: risky ? 0 : 1, stdout: risky ? "local\tfilter.x.clean\tcmd\n" : "", stderr: "") }
         if args.last == "push" { return lock.withLock { _push } }
         return GitResult(status: 0, stdout: lock.withLock { statusOutput[path] } ?? RepoFixtures.clean, stderr: "")
     }
