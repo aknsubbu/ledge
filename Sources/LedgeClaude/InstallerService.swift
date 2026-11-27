@@ -241,7 +241,8 @@ public final class InstallerService: LedgeService, @unchecked Sendable {
         try fm.createDirectory(at: dir, withIntermediateDirectories: true)
         let tmp = dir.appendingPathComponent(".\(url.lastPathComponent).ledge-tmp-\(UUID().uuidString)")
         defer { try? fm.removeItem(at: tmp) }
-        guard fm.createFile(atPath: tmp.path, contents: data), chmod(tmp.path, mode) == 0 else {
+        // Created owner-only from the start (settings can hold secrets); widened to the final mode only after the data is written.
+        guard fm.createFile(atPath: tmp.path, contents: data, attributes: [.posixPermissions: 0o600]), chmod(tmp.path, mode) == 0 else {
             throw LedgeError(code: .internal, message: "Could not write a temporary file next to \(url.lastPathComponent)")
         }
         if let expected {

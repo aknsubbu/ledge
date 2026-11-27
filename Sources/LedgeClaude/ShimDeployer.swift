@@ -53,7 +53,9 @@ public final class ShimDeployer: @unchecked Sendable {
             }
             let tmp = binDir.appendingPathComponent(".\(name).tmp-\(UUID().uuidString)")
             do {
-                try data.write(to: tmp)
+                guard fm.createFile(atPath: tmp.path, contents: data, attributes: [.posixPermissions: 0o700]) else {
+                    throw CocoaError(.fileWriteUnknown)
+                }
                 guard chmod(tmp.path, 0o755) == 0, rename(tmp.path, dest.path) == 0 else {
                     throw LedgeError(code: .internal, message: "Could not install \(name) into \(binDir.path)")
                 }
