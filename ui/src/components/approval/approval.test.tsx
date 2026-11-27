@@ -41,8 +41,10 @@ const setState = (state: Approval['state'] | 'gone') =>
 test('Approval.showsSummaryCwdAndCountdown', async () => {
   setup()
   await open()
-  expect(screen.getByText('ledge wants to run a command')).toBeTruthy()
-  expect(document.querySelector('pre')!.textContent).toBe('Run: git push origin main\ncwd: /Users/me/Dev/ledge')
+  expect(screen.getByText(/ledge wants to use /).textContent).toContain('wants to use')
+  expect(document.querySelector('pre')!.textContent).toBe('Run: git push origin main')
+  expect(screen.getByText('cwd: /Users/me/Dev/ledge')).toBeTruthy()
+  expect(document.querySelector('pre.detail')!.textContent).toBe('git push origin main') // full request is shown
   expect(screen.getByText('falls back to your terminal in 38s')).toBeTruthy()
 })
 
@@ -107,4 +109,14 @@ test('Approval.viewOnlyDisablesButtons', async () => {
     expect(b.disabled).toBe(true)
     expect(b.title).toBe('View-only device')
   }
+})
+
+test('Approval.warnsWhenDetailIsTruncatedOrSymlinked', async () => {
+  setup()
+  const c = structuredClone(useStore.getState().slices.claude!)
+  ;(c.data as ClaudeData).approvals[0]!.detail =
+    'x\n… [TRUNCATED: 5 more characters not shown. Review in the terminal before allowing]'
+  useStore.setState({ slices: { ...useStore.getState().slices, claude: c } })
+  await open()
+  expect(screen.getByRole('alert').textContent).toContain('Check it in the terminal')
 })

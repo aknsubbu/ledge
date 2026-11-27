@@ -29,16 +29,26 @@ export function ApprovalModal() {
   const session: Session | undefined = claude.data?.sessions.find((s) => s.id === approval.sessionId)
   const secs = Math.max(0, approval.deadlineAt - now)
   const denyMode = settings.data?.onApprovalTimeout === 'deny'
+  const risky = /TRUNCATED|symlink|NOT resolved/.test(approval.detail ?? '')
   const disabledProps = canAct ? {} : { disabled: true, title: 'View-only device' }
 
   return (
     <div id="ap" style={{ display: 'grid' }}>
       <div className="w">
         <div className="r">
-          <b>{session?.project ?? basename(approval.cwd)} wants to run a command</b>
+          <b>
+            {session?.project ?? basename(approval.cwd)} wants to use {approval.tool}
+          </b>
           <span className="m">{denyMode ? `auto-deny in ${secs}s` : `falls back to your terminal in ${secs}s`}</span>
         </div>
-        <pre>{`${approval.summary}\ncwd: ${approval.cwd}`}</pre>
+        <pre>{approval.summary}</pre>
+        {risky && (
+          <div className="warn" role="alert">
+            Part of this request is cut off or resolves somewhere unexpected. Check it in the terminal before allowing.
+          </div>
+        )}
+        {approval.detail && <pre className="detail">{approval.detail}</pre>}
+        <div className="m">cwd: {approval.cwd}</div>
         <div className="r">
           <button type="button" className="dec" {...disabledProps} onClick={() => void decide(approval.id, 'deny')}>
             Deny

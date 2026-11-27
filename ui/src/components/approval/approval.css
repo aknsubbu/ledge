@@ -1,1 +1,5 @@
 #ap .dec{flex:1;min-height:60px}
+
+/* Full request text: scrollable, never clipped by layout (it is what the user is agreeing to). */
+#ap pre.detail { max-height: 40vh; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+#ap .warn { color: var(--warn, #f5a623); font-weight: 600; margin: 6px 0; }
