@@ -1,8 +1,10 @@
 import { useRef, type PointerEvent } from 'react'
+import type { MediaSlice } from '../../contract'
 import { act, useCanAct, useSlice } from '../../store/store'
+import { StatusGate } from '../StatusGate'
 import { classifyGesture } from './logic'
 import { useMediaStore } from './mediaStore'
-import { artUrl, controlDisabled, noPlayer } from './shared'
+import { artUrl, controlDisabled, noPlayer, type Control } from './shared'
 
 // Collapsed #mini bar: tap or swipe up opens the sheet; its transport buttons send media commands.
 export function MiniBar() {
@@ -10,9 +12,7 @@ export function MiniBar() {
   const canAct = useCanAct()
   const set = useMediaStore((s) => s.set)
   const startY = useRef<number | null>(null)
-
-  if (media.status !== 'ok' || !media.data) return null
-  const m = media.data
+  const viewOnly = canAct ? undefined : 'View-only device'
 
   const onDown = (e: PointerEvent<HTMLDivElement>) => {
     if ((e.target as HTMLElement).closest('button,input')) {
@@ -29,24 +29,36 @@ export function MiniBar() {
     if (classifyGesture('mini', dy) === 'open') set(true)
   }
 
+  const transport = (m: MediaSlice, key: Control, label: string, glyph: string, cmd: string) => (
+    <button
+      className="t"
+      aria-label={label}
+      title={viewOnly}
+      disabled={controlDisabled(m, canAct, key)}
+      onClick={() => void act('media.command', { cmd })}
+    >
+      {glyph}
+    </button>
+  )
+
   return (
     <div id="mini" onPointerDown={onDown} onPointerUp={onUp}>
       <span className="grip" />
-      {m.artworkRev ? <img className="art" src={artUrl(m.artworkRev)} alt="" /> : <span className="art" />}
-      <div>
-        <b>{noPlayer(m) ? 'No supported player' : (m.title ?? '—')}</b>
-        <div className="m">{m.artist ?? ''}</div>
-      </div>
-      <span style={{ flex: 1 }} />
-      <button aria-label="Previous" disabled={controlDisabled(m, canAct, 'prev')} onClick={() => void act('media.command', { cmd: 'prev' })}>
-        ⏮
-      </button>
-      <button aria-label="Play or pause" disabled={controlDisabled(m, canAct, 'toggle')} onClick={() => void act('media.command', { cmd: 'toggle' })}>
-        ⏯
-      </button>
-      <button aria-label="Next" disabled={controlDisabled(m, canAct, 'next')} onClick={() => void act('media.command', { cmd: 'next' })}>
-        ⏭
-      </button>
+      <StatusGate slice={media} label="Media">
+        {(m) => (
+          <>
+            {m.artworkRev ? <img className="art" src={artUrl(m.artworkRev)} alt="" /> : <span className="art" />}
+            <div>
+              <b>{noPlayer(m) ? 'No supported player' : (m.title ?? '—')}</b>
+              <div className="m">{m.artist ?? ''}</div>
+            </div>
+            <span style={{ flex: 1 }} />
+            {transport(m, 'prev', 'Previous', '⏮', 'prev')}
+            {transport(m, 'toggle', 'Play or pause', '⏯', 'toggle')}
+            {transport(m, 'next', 'Next', '⏭', 'next')}
+          </>
+        )}
+      </StatusGate>
     </div>
   )
 }

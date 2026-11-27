@@ -80,6 +80,14 @@ describe('gestures', () => {
   })
 })
 
+describe('mini bar states', () => {
+  it('miniRendersWhenUnavailable', () => {
+    renderBoth({ media: fx('media', 'unavailable'), audio: fx('audio', 'ok') })
+    expect(mini()).not.toBeNull()
+    expect(within(mini()).getByText(fx('media', 'unavailable').message ?? 'Unavailable')).toBeTruthy()
+  })
+})
+
 describe('transport, time and outputs', () => {
   beforeEach(() => {
     vi.useFakeTimers()

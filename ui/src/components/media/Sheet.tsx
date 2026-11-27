@@ -54,6 +54,7 @@ export function Sheet() {
 
   const vol = audio.data?.outputVolume
   const outputs = audio.status === 'ok' ? (audio.data?.outputs ?? []) : undefined
+  const viewOnly = canAct ? undefined : 'View-only device'
 
   return (
     <>
@@ -69,6 +70,7 @@ export function Sheet() {
                 className="t"
                 aria-label={label}
                 aria-pressed={pressed}
+                title={viewOnly}
                 disabled={controlDisabled(m, canAct, key)}
                 onClick={() => void act('media.command', { cmd })}
               >
@@ -109,6 +111,7 @@ export function Sheet() {
                       aria-label="Volume"
                       min={0}
                       max={100}
+                      title={viewOnly}
                       disabled={!canAct || vol === undefined}
                       value={localVol ?? Math.round((vol ?? 0) * 100)}
                       onChange={(e) => {
@@ -126,6 +129,7 @@ export function Sheet() {
                         <button
                           key={o.id}
                           className={o.active ? 'out on' : 'out'}
+                          title={viewOnly}
                           disabled={!canAct}
                           onClick={() => void act('audio.setOutput', { id: o.id })}
                         >
