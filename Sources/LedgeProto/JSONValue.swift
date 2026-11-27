@@ -46,7 +46,7 @@ public enum JSONValue: Codable, Sendable, Equatable {
     }
     public var stringValue: String? { if case .string(let s) = self { return s }; return nil }
     public var intValue: Int? {
-        switch self { case .int(let i): return i; case .double(let d) where d == d.rounded(): return Int(d); default: return nil }
+        switch self { case .int(let i): return i; case .double(let d) where d == d.rounded(): return Int(exactly: d); default: return nil }
     }
     public var doubleValue: Double? {
         switch self { case .double(let d): return d; case .int(let i): return Double(i); default: return nil }
