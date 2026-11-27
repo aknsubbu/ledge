@@ -2,7 +2,7 @@ import { act, fireEvent, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Toast } from '../../components/Toast'
 import { fx, renderScreen } from '../../test/harness'
-import { useStore } from '../../store/store'
+import { useStore, useToast } from '../../store/store'
 import type { ActionResult, RawEnvelope, SliceName } from '../../store/types'
 import Screen from './index'
 
@@ -42,6 +42,7 @@ describe('Day screen', () => {
   afterEach(() => {
     vi.useRealTimers()
     vi.unstubAllGlobals()
+    useToast.setState({ message: undefined })
   })
 
   it('scheduleListsTodayEventsPastHiddenBehindToggle', () => {
