@@ -1,0 +1,62 @@
+/* Mac screen additions. Base layout and colours come from the wireframe CSS (#mac, .seg, .tiles, .vs, .win, .dock, .acts). */
+#mac .vs[aria-disabled='true'],
+#mac .tile:disabled,
+#mac .snap:disabled,
+#mac .dock button:disabled,
+#mac .acts button:disabled {
+  opacity: 0.45;
+}
+
+#mac .dock img {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+}
+
+#mac .rel {
+  position: relative;
+  display: inline-flex;
+}
+
+#mac .pop {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 0;
+  z-index: 5;
+  width: 360px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  background: #1c1c1e;
+  border-radius: 20px;
+  padding: 10px;
+}
+
+#mac .pop .t {
+  justify-content: flex-start;
+  text-align: left;
+}
+
+#mac .hold {
+  position: relative;
+  overflow: hidden;
+}
+
+#mac .hold-ring {
+  position: absolute;
+  inset: 0;
+  background: rgba(255, 255, 255, 0.25);
+  transform: scaleX(0);
+  transform-origin: left center;
+  pointer-events: none;
+}
+
+#mac .hold.on .hold-ring {
+  animation: mac-hold-fill var(--ms) linear forwards;
+}
+
+@keyframes mac-hold-fill {
+  to {
+    transform: scaleX(1);
+  }
+}
