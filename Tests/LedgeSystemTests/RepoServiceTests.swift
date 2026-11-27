@@ -87,12 +87,22 @@ private func tempDir() throws -> URL {
 
     // MARK: scanning
 
+    @Test func testReposWithFilterOrIncludeConfigAreSkippedAndNeverStatused() async throws {
+        let rig = try await makeRepoRig(repos: ["/r/safe", "/r/evil"])
+        rig.git.markRiskyConfig("/r/evil")
+        await rig.svc.scan()
+        #expect(rig.git.statusCalls(for: "/r/evil").isEmpty)
+        #expect(rig.git.statusCalls(for: "/r/safe").count == 1)
+        #expect(try await rig.rows().map(\.name) == ["safe"])
+    }
+
     @Test func testArgvIsExactAndSafeForSpaces() async throws {
         let rig = try await makeRepoRig(repos: ["/Users/me/Dev/My Repo"])
         await rig.svc.scan()
-        let call = try #require(rig.git.calls.first)
+        let call = try #require(rig.git.statusCalls().first)
         #expect(call.args == ["-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null",
                               "-c", "core.untrackedCache=false", "-c", "protocol.allow=never",
+                              "-c", "core.attributesFile=/dev/null",
                               "--no-optional-locks", "-C", "/Users/me/Dev/My Repo",
                               "status", "--porcelain=v2", "--branch", "--untracked-files=normal"])
         #expect(call.env["GIT_OPTIONAL_LOCKS"] == "0")

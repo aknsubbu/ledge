@@ -15,7 +15,8 @@ public final class RepoService: LedgeService, @unchecked Sendable {
     private static let maxConcurrent = 4
     private static let maxDepth = 2
     private static let maxOutputBytes = 4096
-    private static let gitEnv = ["GIT_OPTIONAL_LOCKS": "0", "GIT_TERMINAL_PROMPT": "0"]
+    private static let gitEnv = ["GIT_OPTIONAL_LOCKS": "0", "GIT_TERMINAL_PROMPT": "0", "GIT_ATTR_NOSYSTEM": "1"]
+    private static let riskyLocalConfig = "^(filter\\.|include\\.|includeif\\.)"
 
     private let git: any GitRunning
     private let enumerator: any RepoEnumerating
@@ -150,8 +151,16 @@ public final class RepoService: LedgeService, @unchecked Sendable {
             // Background scans run on untrusted clones: neutralise repo-local settings that can execute programs.
             let args = ["-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null",
                         "-c", "core.untrackedCache=false", "-c", "protocol.allow=never",
+                        "-c", "core.attributesFile=/dev/null",
                         "--no-optional-locks", "-C", path,
                         "status", "--porcelain=v2", "--branch", "--untracked-files=normal"]
+            // Filter drivers (clean/smudge) and includes in repo-local config can still run programs or pull
+            // in other config, and -c cannot disable unknown names. Skip any repo that defines them.
+            let probe = try await withTimeout(Self.perRepoTimeout) {
+                try await self.git.run(["-C", path, "config", "--local", "--get-regexp", Self.riskyLocalConfig],
+                                       env: Self.gitEnv, timeout: Self.perRepoTimeout)
+            }
+            guard probe.status == 1 else { return .failed } // 1 = no match; 0 = risky; anything else = unreadable
             let r = try await withTimeout(Self.perRepoTimeout) {
                 try await self.git.run(args, env: Self.gitEnv, timeout: Self.perRepoTimeout)
             }

@@ -10,6 +10,7 @@ final class FakeGit: GitRunning, @unchecked Sendable {
     private var _calls: [GitCall] = []
     private var statusOutput: [String: String] = [:]
     private var hanging = Set<String>()
+    private var _riskyConfig = Set<String>()
     private var holding = false
     private var waiters: [CheckedContinuation<Void, Never>] = []
     private var _inFlight = 0, _maxInFlight = 0, _finished = 0, _hangEntered = 0
@@ -27,6 +28,7 @@ final class FakeGit: GitRunning, @unchecked Sendable {
     var hangEntered: Int { lock.withLock { _hangEntered } }
 
     func setStatus(_ path: String, _ porcelain: String) { lock.withLock { statusOutput[path] = porcelain } }
+    func markRiskyConfig(_ path: String) { lock.withLock { _ = _riskyConfig.insert(path) } }
     func hang(_ path: String) { lock.withLock { _ = hanging.insert(path) } }
     func setNotInstalled() { lock.withLock { _notInstalled = true } }
     func setPush(_ r: GitResult) { lock.withLock { _push = r } }
@@ -66,6 +68,7 @@ final class FakeGit: GitRunning, @unchecked Sendable {
             lock.withLock { _hangEntered += 1 }
             while true { try await Task.sleep(for: .seconds(3600)) } // only cancellation ends this
         }
+        if args.contains("--get-regexp") { return GitResult(status: lock.withLock { _riskyConfig.contains(path) } ? 0 : 1, stdout: "", stderr: "") }
         if args.last == "push" { return lock.withLock { _push } }
         return GitResult(status: 0, stdout: lock.withLock { statusOutput[path] } ?? RepoFixtures.clean, stderr: "")
     }
