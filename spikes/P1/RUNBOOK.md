@@ -41,7 +41,7 @@ If none shows `2518x1836=True`, copy the whole screens block into the table anyw
 
 The window should move to the iPad and enter native fullscreen after about 1.5 seconds. On the iPad:
 
-1. **Finger tap:** tap the big blue `TAP ME` button 5 times, one tap at a time. The counter should go up. Also tap the `Log summary now` button once.
+1. **Finger tap:** tap the big blue `TAP ME` button 5 times, one tap at a time. The counter should go up. If it does not move, that is the answer to row 3: write it down, then use the Pencil or `./run.sh cmd ...` from Terminal instead of finger taps for every other button below. Also tap `Log summary now` once (the page also logs a summary every 3 seconds when something changed, so a missed tap loses nothing).
 2. **Finger draw:** drag a finger across the canvas for about 3 seconds.
 3. **Pencil light:** draw 3 strokes with very light pressure.
 4. **Pencil hard:** draw 3 strokes pressing as hard as you can.

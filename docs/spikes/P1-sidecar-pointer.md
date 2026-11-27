@@ -24,7 +24,7 @@ Runs (full steps in `spikes/P1/RUNBOOK.md`):
 | B | `./run.sh start --label B-sidecar --screen sidecar --fullscreen`, then finger, Pencil light/hard/tilt, then clean Sidecar disconnect and reconnect | Q1-Q5 (macOS default behaviour, no app intervention) |
 | C | `./run.sh start --label C-reattach --screen sidecar --fullscreen --reattach`, then abrupt drop (cable/Wi-Fi) and reconnect | Q4-Q5, app-driven reattach |
 
-Self-test before handing over (not Sidecar): one run on the primary display (HP Z27n G2) in a normal window with `--selftest --auto-quit 12`; the log shows launch, screens, synthetic pen events (`isTrusted:false`), AppKit events and a clean `quit` line. The Mac has no built-in display and only two external monitors attached (2560x1440 primary, 1080x1920), so there was no 2518x1836 screen to find yet.
+Self-test before handing over (not Sidecar): a normal 1000x700 window on the primary display (HP Z27n G2), `--selftest --auto-quit 12`, no fullscreen. The committed log `out/p1-20261126-204303-selftest.jsonl` shows launch, screens, synthetic pen events (`isTrusted:false`), AppKit events and a clean `quit` line. It also contains trusted `mouse` pointer events, 5 clicks and 2 `command` entries: those came from someone using the Mac while the window was open, not from `--selftest`, so ignore them as Sidecar evidence. The self-test ran twice: the first log was discarded because numeric JS values (1, 0) were logged as booleans; fixed in `Log.swift`. The Mac has no built-in display and two external monitors (2560x1440 primary, 1080x1920), so no 2518x1836 screen was present yet.
 
 ## Evidence
 
