@@ -1,0 +1,120 @@
+import Foundation
+import Testing
+import LedgeProto
+import LedgeCore
+@testable import LedgeServer
+
+@Suite struct AuthTests {
+    @Test func testNoTokenIs401() async throws {
+        let h = try await ServerHarness.start()
+        #expect(try h.get("/api/snapshot", headers: [:]).status == 401)
+        #expect(try h.get("/api/snapshot", headers: ["Cookie": "ledge_token=wrong", "X-Ledge": "1"]).status == 401)
+    }
+
+    @Test func testWrongHostIs403() async throws {
+        let h = try await ServerHarness.start()
+        let r = try httpRequest(port: h.port, path: "/api/snapshot", host: "evil.example:\(h.port)", headers: h.authHeaders)
+        #expect(r.status == 403)
+        let wrongPort = try httpRequest(port: h.port, path: "/api/snapshot", host: "127.0.0.1:1", headers: h.authHeaders)
+        #expect(wrongPort.status == 403)
+        // Host is checked on static paths too (DNS rebinding must not even read index.html).
+        #expect(try httpRequest(port: h.port, path: "/", host: "evil.example", headers: [:]).status == 403)
+    }
+
+    @Test func testForeignOriginIs403() async throws {
+        let h = try await ServerHarness.start()
+        var hdr = h.authHeaders
+        hdr["Origin"] = "http://evil.example"
+        #expect(try h.get("/api/snapshot", headers: hdr).status == 403)
+        hdr["Origin"] = "http://127.0.0.1:\(h.port)"
+        #expect(try h.get("/api/snapshot", headers: hdr).status == 200)
+    }
+
+    @Test func testPostWithoutXLedgeIs403() async throws {
+        let h = try await ServerHarness.start()
+        let r = try h.post("/api/actions/nope", headers: ["Cookie": "ledge_token=\(h.token)"])
+        #expect(r.status == 403)
+    }
+
+    @Test func testCookieTokenAccepted() async throws {
+        let h = try await ServerHarness.start()
+        #expect(try h.get("/api/snapshot").status == 200)
+    }
+
+    @Test func testBearerIsAcceptedOnlyOnSessionExchange() async throws {
+        let h = try await ServerHarness.start()
+        let bearer = ["Authorization": "Bearer \(h.token)", "X-Ledge": "1"]
+        #expect(try h.get("/api/snapshot", headers: bearer).status == 401)
+
+        let ok = try h.post("/api/session", body: Data(), headers: bearer)
+        #expect(ok.status == 204)
+        #expect(ok.headers["set-cookie"] == "ledge_token=\(h.token); HttpOnly; SameSite=Strict; Path=/")
+        let bad = try h.post("/api/session", body: Data(), headers: ["Authorization": "Bearer nope", "X-Ledge": "1"])
+        #expect(bad.status == 401)
+    }
+
+    @Test func testTokenCompareIsConstantTime() {
+        #expect(constantTimeEquals("abc123", "abc123"))
+        #expect(!constantTimeEquals("abc123", "abc124"))
+        #expect(!constantTimeEquals("abc123", "abc12"))
+        #expect(!constantTimeEquals("", "a"))
+        #expect(constantTimeEquals("", ""))
+    }
+
+    @Test func testCookieParsing() {
+        #expect(parseCookie("a=1; ledge_token=xyz; b=2", name: "ledge_token") == "xyz")
+        #expect(parseCookie("a=1", name: "ledge_token") == nil)
+        #expect(parseCookie(nil, name: "ledge_token") == nil)
+    }
+
+    @Test func testTokenIsGeneratedOnceAs32HexBytesWithMode0600() throws {
+        let file = try makeTempDir().appendingPathComponent("token")
+        let t1 = try TokenStore.loadOrCreate(at: file)
+        #expect(t1.count == 64)
+        #expect(t1.allSatisfy { $0.isHexDigit })
+        #expect(try TokenStore.loadOrCreate(at: file) == t1)
+        let mode = try FileManager.default.attributesOfItem(atPath: file.path)[.posixPermissions] as? Int
+        #expect(mode == 0o600)
+    }
+}
+
+@Suite struct LoopbackAuthTests {
+    @Test func testFilterSetsClientKindWindow() throws {
+        let auth = LoopbackAuth(token: "t")
+        let info = AppInfoSlice(version: "1", port: 47821, displayName: "Mac", connectedClients: 0)
+        let raw = try JSONDecoder().decode(JSONValue.self, from: JSONEncoder().encode(info))
+        let env = AnySliceEnvelope(rev: 1, status: .ok, updatedAt: 1, data: raw)
+        let out = auth.filter(sliceName: "appinfo", env, principal: .loopback)
+        #expect(out.data?["client"]?["kind"]?.stringValue == "window")
+        #expect(out.data?["port"]?.intValue == 47821)
+        // Other slices pass through unchanged.
+        let note = AnySliceEnvelope(rev: 1, status: .ok, updatedAt: 1, data: .object(["text": .string("x")]))
+        #expect(auth.filter(sliceName: "note", note, principal: .loopback) == note)
+    }
+
+    @Test func testAllowsEverythingForLoopback() {
+        let auth = LoopbackAuth(token: "t")
+        #expect(auth.allows(action: "settings.set", principal: .loopback))
+        #expect(!auth.allows(action: "settings.set", principal: .device(id: "d", scope: .control)))
+    }
+}
+
+@Suite struct AuthPolicyTests {
+    @Test func testRateLimitedDecisionYields429WithRetryAfter() async throws {
+        var policy = FakePolicy()
+        policy.authorizeFn = { _ in .rateLimited(retryAfter: 7) }
+        let h = try await ServerHarness.start(policy: policy)
+        let r = try h.get("/api/snapshot", headers: [:])
+        #expect(r.status == 429)
+        #expect(r.headers["retry-after"] == "7")
+    }
+
+    @Test func testDenyDecisionUsesItsStatusAndCode() async throws {
+        var policy = FakePolicy()
+        policy.authorizeFn = { _ in .deny(status: 418, code: "teapot") }
+        let h = try await ServerHarness.start(policy: policy)
+        let r = try h.get("/api/snapshot", headers: [:])
+        #expect(r.status == 418)
+        #expect((r.json?["error"] as? [String: Any])?["code"] as? String == "teapot")
+    }
+}
