@@ -1,0 +1,4 @@
+{
+  "description": "Permission denied or unavailable on calendar, reminders, windows and permissions.",
+  "variants": { "lan": "disabled", "calendar": "denied", "reminders": "denied", "windows": "denied", "permissions": "unavailable" }
+}

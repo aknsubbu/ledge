@@ -1,0 +1,4 @@
+{
+  "description": "Every slice at its ok fixture; LAN off.",
+  "variants": { "lan": "disabled" }
+}

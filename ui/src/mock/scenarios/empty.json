@@ -1,0 +1,4 @@
+{
+  "description": "Empty lists: no Claude sessions, no servers, no clipboard, no events.",
+  "variants": { "lan": "disabled", "claude": "empty", "servers": "empty", "clipboard": "empty", "calendar": "empty" }
+}
