@@ -145,16 +145,16 @@ import LedgeProto
 
     @Test func testNoneAndErrorStatusPrintNothing() throws {
         try withServer(.reply(status: 200, body: #"{"decision":"none"}"#, delay: 0)) { _, dir in
-            #expect(try hook(dir, "PermissionRequest", stdin: Self.permPayload).stdout.isEmpty)
+            let out = try hook(dir, "PermissionRequest", stdin: Self.permPayload).stdout; #expect(out.isEmpty)
         }
         try withServer(.reply(status: 500, body: #"{"decision":"allow"}"#, delay: 0)) { _, dir in
-            #expect(try hook(dir, "PermissionRequest", stdin: Self.permPayload).stdout.isEmpty)
+            let out = try hook(dir, "PermissionRequest", stdin: Self.permPayload).stdout; #expect(out.isEmpty)
         }
     }
 
     @Test func testNonPermissionRequestNeverPrintsEvenWithBody() throws {
         try withServer(.reply(status: 200, body: #"{"decision":"allow"}"#, delay: 0)) { _, dir in
-            #expect(try hook(dir, "Stop", stdin: Self.stopPayload).stdout.isEmpty)
+            let out = try hook(dir, "Stop", stdin: Self.stopPayload).stdout; #expect(out.isEmpty)
         }
     }
 

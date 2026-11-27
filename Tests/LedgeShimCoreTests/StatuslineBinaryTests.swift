@@ -29,19 +29,18 @@ import LedgeProto
         return try ShimProcess.run("ledge-statusline", env: ShimProcess.env(home: dir, extra: extra), stdin: stdin)
     }
 
+    /// (original command, exact bytes it prints). Expected bytes are literal because Foundation's `Process`
+    /// NFD-normalises argv, so a `Process`-run reference would differ for non-ASCII commands.
     @Test(arguments: [
-        "printf 'ok\\n'",
-        "printf '\\033[32mok\\033[0m\\n'",
-        "printf 'héllo 日本 😀\\n'",
-        "printf abc",
+        ("printf 'ok\\n'", "ok\n"),
+        ("printf '\\033[32mok\\033[0m\\n'", "\u{1B}[32mok\u{1B}[0m\n"),
+        ("printf 'h\u{E9}llo \u{65E5}\u{672C} \u{1F600}\\n'", "h\u{E9}llo \u{65E5}\u{672C} \u{1F600}\n"),
+        ("printf abc", "abc"),
     ])
-    func testGoldenBytePassthrough(_ command: String) throws {
+    func testGoldenBytePassthrough(_ command: String, _ output: String) throws {
         let dir = TempDir(); defer { dir.cleanup() }
-        let env = ShimProcess.env(home: dir)
-        let (expected, _, _) = try direct(command, env: env)
         let r = try shim(dir, original: command)
-        #expect(r.stdout == expected)
-        #expect(!r.stdout.isEmpty)
+        #expect(r.stdout == Data(output.utf8), "got \(Array(r.stdout))")
         #expect(r.status == 0)
         #expect(r.stderr.isEmpty)
     }
@@ -110,7 +109,7 @@ import LedgeProto
         let command = "sleep 0.3; printf done"
         let (expected, _, base) = try direct(command, env: ShimProcess.env(home: dir))
         let r = try shim(dir, original: command)
-        #expect(r.stdout == expected)
+        #expect(r.stdout == expected, "got \(Array(r.stdout)) expected \(Array(expected))")
         #expect(r.elapsed <= base + 0.250, "shim \(r.elapsed) vs original \(base)")
         #expect(s.requests.count == 1)
         #expect(s.requests.first?.path == "/ingest/statusline")
