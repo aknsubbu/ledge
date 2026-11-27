@@ -2,17 +2,18 @@
   "v": 1,
   "event": "Notification",
   "payload": {
-    "session_id": "8f3c2a1e-5b7d-4c90-a1e2-3d4f5a6b7c8d",
-    "transcript_path": "/Users/me/.claude/projects/-Users-me-Dev-ledge/8f3c2a1e-5b7d-4c90-a1e2-3d4f5a6b7c8d.jsonl",
-    "cwd": "/Users/me/Dev/ledge",
-    "permission_mode": "default",
+    "cwd": "/Users/me/Dev/ledge/spikes/sandbox",
     "hook_event_name": "Notification",
+    "message": "Claude needs your permission",
     "notification_type": "permission_prompt",
-    "message": "Claude needs your permission to use Bash"
+    "prompt_id": "00000000-0000-4000-8000-0000000000b1",
+    "scratchpad_dir": "/private/tmp/claude-501/-Users-me-Dev-ledge-spikes-sandbox/00000000-0000-4000-8000-000000000001/scratchpad",
+    "session_id": "00000000-0000-4000-8000-000000000001",
+    "transcript_path": "/Users/me/.claude/projects/-Users-me-Dev-ledge-spikes-sandbox/00000000-0000-4000-8000-000000000001.jsonl"
   },
   "claudePid": 48213,
-  "tty": "ttys003",
+  "tty": "ttys002",
   "termProgram": "Apple_Terminal",
   "tmux": false,
-  "ts": 1795694412000000000
+  "ts": 1795743192324158200
 }

@@ -59,6 +59,16 @@ export type SliceName =
   | "timer"
   | "lan"
   | "appinfo";
+/**
+ * null until the first reply
+ */
+export type StatuslineCurrentUsage = {
+  input_tokens?: number | null;
+  output_tokens?: number | null;
+  cache_creation_input_tokens?: number | null;
+  cache_read_input_tokens?: number | null;
+  [k: string]: unknown;
+} | null;
 
 export interface LedgeContract {
   slices?: {
@@ -1449,6 +1459,19 @@ export interface HookPayload {
   last_assistant_message?: string;
   agent_id?: string;
   prompt?: string;
+  prompt_id?: string;
+  scratchpad_dir?: string;
+  source?: string;
+  model?: string;
+  reason?: string;
+  effort?: {
+    level?: string;
+    [k: string]: unknown;
+  };
+  stop_hook_active?: boolean;
+  background_tasks?: unknown[];
+  session_crons?: unknown[];
+  agent_type?: string;
   [k: string]: unknown;
 }
 /**
@@ -1480,6 +1503,30 @@ export interface StatuslinePayload {
   cost?: StatuslineCost;
   context_window?: StatuslineContextWindow;
   rate_limits?: StatuslineRateLimits;
+  scratchpad_dir?: string;
+  prompt_id?: string;
+  session_name?: string;
+  version?: string;
+  effort?: {
+    level?: string;
+    [k: string]: unknown;
+  };
+  output_style?: {
+    name?: string;
+    [k: string]: unknown;
+  };
+  exceeds_200k_tokens?: boolean;
+  fast_mode?: boolean;
+  thinking?: {
+    enabled?: boolean;
+    [k: string]: unknown;
+  };
+  /**
+   * Observed from 2.1.332: warm, caching_observed, ttl, expires_at, requests, misses, hit_ratio, ...
+   */
+  prompt_cache?: {
+    [k: string]: unknown;
+  };
   [k: string]: unknown;
 }
 export interface StatuslineModel {
@@ -1490,12 +1537,15 @@ export interface StatuslineModel {
 export interface StatuslineWorkspace {
   current_dir?: string;
   project_dir?: string;
+  added_dirs?: string[];
   [k: string]: unknown;
 }
 export interface StatuslineCost {
   total_cost_usd?: number | null;
   total_lines_added?: number | null;
   total_lines_removed?: number | null;
+  total_duration_ms?: number | null;
+  total_api_duration_ms?: number | null;
   [k: string]: unknown;
 }
 export interface StatuslineContextWindow {
@@ -1503,10 +1553,12 @@ export interface StatuslineContextWindow {
   context_window_size?: number | null;
   total_input_tokens?: number | null;
   total_output_tokens?: number | null;
+  remaining_percentage?: number | null;
+  current_usage?: StatuslineCurrentUsage;
   [k: string]: unknown;
 }
 /**
- * Pro/Max/Ultra only, after the first API response; each window independently absent.
+ * Pro/Max/Ultra only; observed present from the 2nd render, before any API response. five_hour and seven_day are independently absent (a window can vanish); spend_limit has not been observed.
  */
 export interface StatuslineRateLimits {
   five_hour?: RateLimitWindow;
@@ -1515,6 +1567,9 @@ export interface StatuslineRateLimits {
   [k: string]: unknown;
 }
 export interface RateLimitWindow {
+  /**
+   * integer 0..100 (S3, CC 2.1.332)
+   */
   used_percentage?: number | null;
   /**
    * unix epoch seconds

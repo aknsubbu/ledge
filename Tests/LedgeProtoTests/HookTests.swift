@@ -43,4 +43,15 @@ struct HookTests {
         let sess = try JSONDecoder().decode(Session.self, from: Data(s.utf8))
         #expect(sess.terminal == .unknown)
     }
+
+    @Test func testRealCaptureCorrelationKeys() throws {
+        func load(_ n: String) throws -> HookIngest {
+            try JSONDecoder().decode(HookIngest.self, from: Data(contentsOf: FixtureLoader.fixtures.appendingPathComponent("hooks/\(n).json")))
+        }
+        let pre = try load("PreToolUse"), perm = try load("PermissionRequest")
+        #expect(pre.payload["tool_use_id"] != nil)
+        #expect(perm.payload["tool_use_id"] == nil)   // S1: PermissionRequest carries no tool_use_id
+        for k in ["session_id", "prompt_id", "tool_name", "tool_input"] { #expect(pre.payload[k] == perm.payload[k], "\(k)") }
+        #expect(try load("Notification").notificationType == .permissionPrompt)
+    }
 }

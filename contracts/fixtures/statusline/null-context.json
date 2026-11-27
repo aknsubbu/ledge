@@ -1,30 +1,52 @@
 {
-  "session_id": "8f3c2a1e-5b7d-4c90-a1e2-3d4f5a6b7c8d",
-  "transcript_path": "/Users/me/.claude/projects/-Users-me-Dev-ledge/8f3c2a1e-5b7d-4c90-a1e2-3d4f5a6b7c8d.jsonl",
-  "cwd": "/Users/me/Dev/ledge",
+  "session_id": "00000000-0000-4000-8000-000000000000",
+  "transcript_path": "/Users/me/.claude/projects/-Users-me-Dev-ledge-spikes-sandbox-s3/00000000-0000-4000-8000-000000000002.jsonl",
+  "cwd": "/Users/me/Dev/ledge/spikes/sandbox/s3",
+  "scratchpad_dir": "/private/tmp/claude-501/-Users-me-Dev-ledge-spikes-sandbox-s3/00000000-0000-4000-8000-000000000002/scratchpad",
+  "effort": {
+    "level": "high"
+  },
   "model": {
-    "id": "claude-opus-4-7",
-    "display_name": "Opus 4.7"
+    "id": "claude-sonnet-5-5",
+    "display_name": "Sonnet 5.5"
   },
   "workspace": {
-    "current_dir": "/Users/me/Dev/ledge",
-    "project_dir": "/Users/me/Dev/ledge"
+    "current_dir": "/Users/me/Dev/ledge/spikes/sandbox/s3",
+    "project_dir": "/Users/me/Dev/ledge/spikes/sandbox/s3",
+    "added_dirs": []
+  },
+  "version": "2.1.332",
+  "output_style": {
+    "name": "default"
   },
   "cost": {
     "total_cost_usd": 0,
+    "total_duration_ms": 6010,
+    "total_api_duration_ms": 0,
     "total_lines_added": 0,
     "total_lines_removed": 0
   },
   "context_window": {
+    "total_input_tokens": 0,
+    "total_output_tokens": 0,
+    "context_window_size": 1000000,
+    "current_usage": null,
     "used_percentage": null,
-    "context_window_size": 200000,
-    "total_input_tokens": null,
-    "total_output_tokens": null
+    "remaining_percentage": null
+  },
+  "exceeds_200k_tokens": false,
+  "fast_mode": false,
+  "thinking": {
+    "enabled": true
   },
   "rate_limits": {
     "five_hour": {
-      "used_percentage": 3.5,
-      "resets_at": 1795711400
+      "used_percentage": 12,
+      "resets_at": 1795761000
+    },
+    "seven_day": {
+      "used_percentage": 11,
+      "resets_at": 1796295600
     }
   }
 }

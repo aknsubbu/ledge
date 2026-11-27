@@ -2,33 +2,25 @@
   "v": 1,
   "event": "PermissionRequest",
   "payload": {
-    "session_id": "8f3c2a1e-5b7d-4c90-a1e2-3d4f5a6b7c8d",
-    "transcript_path": "/Users/me/.claude/projects/-Users-me-Dev-ledge/8f3c2a1e-5b7d-4c90-a1e2-3d4f5a6b7c8d.jsonl",
-    "cwd": "/Users/me/Dev/ledge",
-    "permission_mode": "default",
-    "hook_event_name": "PermissionRequest",
-    "tool_name": "Bash",
-    "tool_input": {
-      "command": "git push origin main",
-      "description": "Push main"
+    "cwd": "/Users/me/Dev/ledge/spikes/sandbox",
+    "effort": {
+      "level": "medium"
     },
-    "permission_suggestions": [
-      {
-        "type": "addRules",
-        "rules": [
-          {
-            "toolName": "Bash",
-            "ruleContent": "git push:*"
-          }
-        ],
-        "behavior": "allow",
-        "destination": "localSettings"
-      }
-    ]
+    "hook_event_name": "PermissionRequest",
+    "permission_mode": "default",
+    "prompt_id": "00000000-0000-4000-8000-0000000000b1",
+    "scratchpad_dir": "/private/tmp/claude-501/-Users-me-Dev-ledge-spikes-sandbox/00000000-0000-4000-8000-000000000001/scratchpad",
+    "session_id": "00000000-0000-4000-8000-000000000001",
+    "tool_input": {
+      "command": "date > /tmp/ledge-s1.txt",
+      "description": "Write current date to file"
+    },
+    "tool_name": "Bash",
+    "transcript_path": "/Users/me/.claude/projects/-Users-me-Dev-ledge-spikes-sandbox/00000000-0000-4000-8000-000000000001.jsonl"
   },
   "claudePid": 48213,
-  "tty": "ttys003",
+  "tty": "ttys002",
   "termProgram": "Apple_Terminal",
   "tmux": false,
-  "ts": 1795694406000000000
+  "ts": 1795743189322131000
 }

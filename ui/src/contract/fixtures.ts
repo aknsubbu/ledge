@@ -2220,145 +2220,153 @@ export const hooks = {
     "v": 1,
     "event": "Notification",
     "payload": {
-      "session_id": "8f3c2a1e-5b7d-4c90-a1e2-3d4f5a6b7c8d",
-      "transcript_path": "/Users/me/.claude/projects/-Users-me-Dev-ledge/8f3c2a1e-5b7d-4c90-a1e2-3d4f5a6b7c8d.jsonl",
-      "cwd": "/Users/me/Dev/ledge",
-      "permission_mode": "default",
+      "cwd": "/Users/me/Dev/ledge/spikes/sandbox",
       "hook_event_name": "Notification",
+      "message": "Claude needs your permission",
       "notification_type": "permission_prompt",
-      "message": "Claude needs your permission to use Bash"
+      "prompt_id": "00000000-0000-4000-8000-0000000000b1",
+      "scratchpad_dir": "/private/tmp/claude-501/-Users-me-Dev-ledge-spikes-sandbox/00000000-0000-4000-8000-000000000001/scratchpad",
+      "session_id": "00000000-0000-4000-8000-000000000001",
+      "transcript_path": "/Users/me/.claude/projects/-Users-me-Dev-ledge-spikes-sandbox/00000000-0000-4000-8000-000000000001.jsonl"
     },
     "claudePid": 48213,
-    "tty": "ttys003",
+    "tty": "ttys002",
     "termProgram": "Apple_Terminal",
     "tmux": false,
-    "ts": 1795694412000000000
+    "ts": 1795743192324158200
   } satisfies HookIngest,
   PermissionRequest: {
     "v": 1,
     "event": "PermissionRequest",
     "payload": {
-      "session_id": "8f3c2a1e-5b7d-4c90-a1e2-3d4f5a6b7c8d",
-      "transcript_path": "/Users/me/.claude/projects/-Users-me-Dev-ledge/8f3c2a1e-5b7d-4c90-a1e2-3d4f5a6b7c8d.jsonl",
-      "cwd": "/Users/me/Dev/ledge",
-      "permission_mode": "default",
-      "hook_event_name": "PermissionRequest",
-      "tool_name": "Bash",
-      "tool_input": {
-        "command": "git push origin main",
-        "description": "Push main"
+      "cwd": "/Users/me/Dev/ledge/spikes/sandbox",
+      "effort": {
+        "level": "medium"
       },
-      "permission_suggestions": [
-        {
-          "type": "addRules",
-          "rules": [
-            {
-              "toolName": "Bash",
-              "ruleContent": "git push:*"
-            }
-          ],
-          "behavior": "allow",
-          "destination": "localSettings"
-        }
-      ]
+      "hook_event_name": "PermissionRequest",
+      "permission_mode": "default",
+      "prompt_id": "00000000-0000-4000-8000-0000000000b1",
+      "scratchpad_dir": "/private/tmp/claude-501/-Users-me-Dev-ledge-spikes-sandbox/00000000-0000-4000-8000-000000000001/scratchpad",
+      "session_id": "00000000-0000-4000-8000-000000000001",
+      "tool_input": {
+        "command": "date > /tmp/ledge-s1.txt",
+        "description": "Write current date to file"
+      },
+      "tool_name": "Bash",
+      "transcript_path": "/Users/me/.claude/projects/-Users-me-Dev-ledge-spikes-sandbox/00000000-0000-4000-8000-000000000001.jsonl"
     },
     "claudePid": 48213,
-    "tty": "ttys003",
+    "tty": "ttys002",
     "termProgram": "Apple_Terminal",
     "tmux": false,
-    "ts": 1795694406000000000
+    "ts": 1795743189322131000
   } satisfies HookIngest,
   PreToolUse: {
     "v": 1,
     "event": "PreToolUse",
     "payload": {
-      "session_id": "8f3c2a1e-5b7d-4c90-a1e2-3d4f5a6b7c8d",
-      "transcript_path": "/Users/me/.claude/projects/-Users-me-Dev-ledge/8f3c2a1e-5b7d-4c90-a1e2-3d4f5a6b7c8d.jsonl",
-      "cwd": "/Users/me/Dev/ledge",
-      "permission_mode": "default",
-      "hook_event_name": "PreToolUse",
-      "tool_name": "Bash",
-      "tool_input": {
-        "command": "swift test --filter LedgeProtoTests",
-        "description": "Run contract tests"
+      "cwd": "/Users/me/Dev/ledge/spikes/sandbox",
+      "effort": {
+        "level": "medium"
       },
-      "tool_use_id": "toolu_01ABCdefGHIjklMNOpqrSTUv"
+      "hook_event_name": "PreToolUse",
+      "permission_mode": "default",
+      "prompt_id": "00000000-0000-4000-8000-0000000000b1",
+      "scratchpad_dir": "/private/tmp/claude-501/-Users-me-Dev-ledge-spikes-sandbox/00000000-0000-4000-8000-000000000001/scratchpad",
+      "session_id": "00000000-0000-4000-8000-000000000001",
+      "tool_input": {
+        "command": "date > /tmp/ledge-s1.txt",
+        "description": "Write current date to file"
+      },
+      "tool_name": "Bash",
+      "tool_use_id": "toolu_01FakeToolUseId000000000",
+      "transcript_path": "/Users/me/.claude/projects/-Users-me-Dev-ledge-spikes-sandbox/00000000-0000-4000-8000-000000000001.jsonl"
     },
     "claudePid": 48213,
-    "tty": "ttys003",
+    "tty": "ttys002",
     "termProgram": "Apple_Terminal",
     "tmux": false,
-    "ts": 1795694405000000000
+    "ts": 1795743186320103700
   } satisfies HookIngest,
   SessionEnd: {
     "v": 1,
     "event": "SessionEnd",
     "payload": {
-      "session_id": "8f3c2a1e-5b7d-4c90-a1e2-3d4f5a6b7c8d",
-      "transcript_path": "/Users/me/.claude/projects/-Users-me-Dev-ledge/8f3c2a1e-5b7d-4c90-a1e2-3d4f5a6b7c8d.jsonl",
-      "cwd": "/Users/me/Dev/ledge",
-      "permission_mode": "default",
+      "cwd": "/Users/me/Dev/ledge/spikes/sandbox",
       "hook_event_name": "SessionEnd",
-      "reason": "prompt_input_exit"
+      "prompt_id": "00000000-0000-4000-8000-0000000000b3",
+      "reason": "prompt_input_exit",
+      "scratchpad_dir": "/private/tmp/claude-501/-Users-me-Dev-ledge-spikes-sandbox/00000000-0000-4000-8000-000000000001/scratchpad",
+      "session_id": "00000000-0000-4000-8000-000000000001",
+      "transcript_path": "/Users/me/.claude/projects/-Users-me-Dev-ledge-spikes-sandbox/00000000-0000-4000-8000-000000000001.jsonl"
     },
     "claudePid": 48213,
-    "tty": "ttys003",
+    "tty": "ttys002",
     "termProgram": "Apple_Terminal",
     "tmux": false,
-    "ts": 1795694520000000000
+    "ts": 1795743198328212700
   } satisfies HookIngest,
   SessionStart: {
     "v": 1,
     "event": "SessionStart",
     "payload": {
-      "session_id": "8f3c2a1e-5b7d-4c90-a1e2-3d4f5a6b7c8d",
-      "transcript_path": "/Users/me/.claude/projects/-Users-me-Dev-ledge/8f3c2a1e-5b7d-4c90-a1e2-3d4f5a6b7c8d.jsonl",
-      "cwd": "/Users/me/Dev/ledge",
-      "permission_mode": "default",
+      "cwd": "/Users/me/Dev/ledge/spikes/sandbox",
       "hook_event_name": "SessionStart",
+      "model": "claude-sonnet-5-5",
+      "scratchpad_dir": "/private/tmp/claude-501/-Users-me-Dev-ledge-spikes-sandbox/00000000-0000-4000-8000-000000000001/scratchpad",
+      "session_id": "00000000-0000-4000-8000-000000000001",
       "source": "startup",
-      "model": "claude-opus-4-7"
+      "transcript_path": "/Users/me/.claude/projects/-Users-me-Dev-ledge-spikes-sandbox/00000000-0000-4000-8000-000000000001.jsonl"
     },
     "claudePid": 48213,
-    "tty": "ttys003",
+    "tty": "ttys002",
     "termProgram": "Apple_Terminal",
     "tmux": false,
-    "ts": 1795694400000000000
+    "ts": 1795743180316049200
   } satisfies HookIngest,
   Stop: {
     "v": 1,
     "event": "Stop",
     "payload": {
-      "session_id": "8f3c2a1e-5b7d-4c90-a1e2-3d4f5a6b7c8d",
-      "transcript_path": "/Users/me/.claude/projects/-Users-me-Dev-ledge/8f3c2a1e-5b7d-4c90-a1e2-3d4f5a6b7c8d.jsonl",
-      "cwd": "/Users/me/Dev/ledge",
-      "permission_mode": "default",
+      "background_tasks": [],
+      "cwd": "/Users/me/Dev/ledge/spikes/sandbox",
+      "effort": {
+        "level": "medium"
+      },
       "hook_event_name": "Stop",
+      "last_assistant_message": "<assistant>",
+      "permission_mode": "default",
+      "prompt_id": "00000000-0000-4000-8000-0000000000b2",
+      "scratchpad_dir": "/private/tmp/claude-501/-Users-me-Dev-ledge-spikes-sandbox/00000000-0000-4000-8000-000000000001/scratchpad",
+      "session_crons": [],
+      "session_id": "00000000-0000-4000-8000-000000000001",
       "stop_hook_active": false,
-      "last_assistant_message": "Contract schemas and fixtures are in place; all three checks pass."
+      "transcript_path": "/Users/me/.claude/projects/-Users-me-Dev-ledge-spikes-sandbox/00000000-0000-4000-8000-000000000001.jsonl"
     },
     "claudePid": 48213,
-    "tty": "ttys003",
+    "tty": "ttys002",
     "termProgram": "Apple_Terminal",
     "tmux": false,
-    "ts": 1795694460000000000
+    "ts": 1795743195326185500
   } satisfies HookIngest,
   UserPromptSubmit: {
     "v": 1,
     "event": "UserPromptSubmit",
     "payload": {
-      "session_id": "8f3c2a1e-5b7d-4c90-a1e2-3d4f5a6b7c8d",
-      "transcript_path": "/Users/me/.claude/projects/-Users-me-Dev-ledge/8f3c2a1e-5b7d-4c90-a1e2-3d4f5a6b7c8d.jsonl",
-      "cwd": "/Users/me/Dev/ledge",
-      "permission_mode": "default",
+      "cwd": "/Users/me/Dev/ledge/spikes/sandbox",
       "hook_event_name": "UserPromptSubmit",
-      "prompt": "<prompt>"
+      "permission_mode": "default",
+      "prompt": "<prompt>",
+      "prompt_id": "00000000-0000-4000-8000-0000000000b2",
+      "scratchpad_dir": "/private/tmp/claude-501/-Users-me-Dev-ledge-spikes-sandbox/00000000-0000-4000-8000-000000000001/scratchpad",
+      "session_id": "00000000-0000-4000-8000-000000000001",
+      "transcript_path": "/Users/me/.claude/projects/-Users-me-Dev-ledge-spikes-sandbox/00000000-0000-4000-8000-000000000001.jsonl"
     },
     "claudePid": 48213,
-    "tty": "ttys003",
+    "tty": "ttys002",
     "termProgram": "Apple_Terminal",
     "tmux": false,
-    "ts": 1795694403000000000
+    "ts": 1795743183318076400
   } satisfies HookIngest,
 }
 
@@ -2376,128 +2384,590 @@ export const hookReplies = {
 }
 
 export const statusline = {
-  full: {
-    "session_id": "8f3c2a1e-5b7d-4c90-a1e2-3d4f5a6b7c8d",
-    "transcript_path": "/Users/me/.claude/projects/-Users-me-Dev-ledge/8f3c2a1e-5b7d-4c90-a1e2-3d4f5a6b7c8d.jsonl",
-    "cwd": "/Users/me/Dev/ledge",
+  "first-render": {
+    "session_id": "00000000-0000-4000-8000-000000000000",
+    "transcript_path": "/Users/me/.claude/projects/-Users-me-Dev-ledge-spikes-sandbox-s3/00000000-0000-4000-8000-000000000002.jsonl",
+    "cwd": "/Users/me/Dev/ledge/spikes/sandbox/s3",
+    "scratchpad_dir": "/private/tmp/claude-501/-Users-me-Dev-ledge-spikes-sandbox-s3/00000000-0000-4000-8000-000000000002/scratchpad",
+    "effort": {
+      "level": "high"
+    },
     "model": {
-      "id": "claude-opus-4-7",
-      "display_name": "Opus 4.7"
+      "id": "claude-sonnet-5-5",
+      "display_name": "Sonnet 5.5"
     },
     "workspace": {
-      "current_dir": "/Users/me/Dev/ledge",
-      "project_dir": "/Users/me/Dev/ledge"
+      "current_dir": "/Users/me/Dev/ledge/spikes/sandbox/s3",
+      "project_dir": "/Users/me/Dev/ledge/spikes/sandbox/s3",
+      "added_dirs": []
     },
-    "cost": {
-      "total_cost_usd": 1.2345,
-      "total_lines_added": 156,
-      "total_lines_removed": 23
-    },
-    "context_window": {
-      "used_percentage": 42.5,
-      "context_window_size": 200000,
-      "total_input_tokens": 85000,
-      "total_output_tokens": 12000
-    },
-    "rate_limits": {
-      "five_hour": {
-        "used_percentage": 37.5,
-        "resets_at": 1795699800
-      },
-      "seven_day": {
-        "used_percentage": 12.5,
-        "resets_at": 1795953600
-      }
-    }
-  } satisfies StatuslinePayload,
-  "no-rate-limits": {
-    "session_id": "8f3c2a1e-5b7d-4c90-a1e2-3d4f5a6b7c8d",
-    "transcript_path": "/Users/me/.claude/projects/-Users-me-Dev-ledge/8f3c2a1e-5b7d-4c90-a1e2-3d4f5a6b7c8d.jsonl",
-    "cwd": "/Users/me/Dev/ledge",
-    "model": {
-      "id": "claude-opus-4-7",
-      "display_name": "Opus 4.7"
-    },
-    "workspace": {
-      "current_dir": "/Users/me/Dev/ledge",
-      "project_dir": "/Users/me/Dev/ledge"
-    },
-    "cost": {
-      "total_cost_usd": 1.2345,
-      "total_lines_added": 156,
-      "total_lines_removed": 23
-    },
-    "context_window": {
-      "used_percentage": 42.5,
-      "context_window_size": 200000,
-      "total_input_tokens": 85000,
-      "total_output_tokens": 12000
-    }
-  } satisfies StatuslinePayload,
-  "null-context": {
-    "session_id": "8f3c2a1e-5b7d-4c90-a1e2-3d4f5a6b7c8d",
-    "transcript_path": "/Users/me/.claude/projects/-Users-me-Dev-ledge/8f3c2a1e-5b7d-4c90-a1e2-3d4f5a6b7c8d.jsonl",
-    "cwd": "/Users/me/Dev/ledge",
-    "model": {
-      "id": "claude-opus-4-7",
-      "display_name": "Opus 4.7"
-    },
-    "workspace": {
-      "current_dir": "/Users/me/Dev/ledge",
-      "project_dir": "/Users/me/Dev/ledge"
+    "version": "2.1.332",
+    "output_style": {
+      "name": "default"
     },
     "cost": {
       "total_cost_usd": 0,
+      "total_duration_ms": 760,
+      "total_api_duration_ms": 0,
       "total_lines_added": 0,
       "total_lines_removed": 0
     },
     "context_window": {
+      "total_input_tokens": 0,
+      "total_output_tokens": 0,
+      "context_window_size": 1000000,
+      "current_usage": null,
       "used_percentage": null,
-      "context_window_size": 200000,
-      "total_input_tokens": null,
-      "total_output_tokens": null
+      "remaining_percentage": null
+    },
+    "exceeds_200k_tokens": false,
+    "fast_mode": false,
+    "thinking": {
+      "enabled": true
+    }
+  } satisfies StatuslinePayload,
+  full: {
+    "session_id": "00000000-0000-4000-8000-000000000000",
+    "transcript_path": "/Users/me/.claude/projects/-Users-me-Dev-ledge-spikes-sandbox-s3/00000000-0000-4000-8000-000000000002.jsonl",
+    "cwd": "/Users/me/Dev/ledge/spikes/sandbox/s3",
+    "scratchpad_dir": "/private/tmp/claude-501/-Users-me-Dev-ledge-spikes-sandbox-s3/00000000-0000-4000-8000-000000000002/scratchpad",
+    "prompt_id": "<prompt>",
+    "effort": {
+      "level": "high"
+    },
+    "session_name": "PONG reply test",
+    "model": {
+      "id": "claude-sonnet-5-5",
+      "display_name": "Sonnet 5.5"
+    },
+    "workspace": {
+      "current_dir": "/Users/me/Dev/ledge/spikes/sandbox/s3",
+      "project_dir": "/Users/me/Dev/ledge/spikes/sandbox/s3",
+      "added_dirs": []
+    },
+    "version": "2.1.332",
+    "output_style": {
+      "name": "default"
+    },
+    "cost": {
+      "total_cost_usd": 0.3007522,
+      "total_duration_ms": 101041,
+      "total_api_duration_ms": 5078,
+      "total_lines_added": 0,
+      "total_lines_removed": 0
+    },
+    "context_window": {
+      "total_input_tokens": 68337,
+      "total_output_tokens": 4,
+      "context_window_size": 1000000,
+      "current_usage": {
+        "input_tokens": 4,
+        "output_tokens": 4,
+        "cache_creation_input_tokens": 34589,
+        "cache_read_input_tokens": 33744
+      },
+      "used_percentage": 7,
+      "remaining_percentage": 93
+    },
+    "exceeds_200k_tokens": false,
+    "prompt_cache": {
+      "warm": true,
+      "caching_observed": true,
+      "ttl": "1h",
+      "expires_at": 1795746786,
+      "requests": 2,
+      "misses": 1,
+      "expected_rebuilds": 0,
+      "hit_ratio": 0.4616825712780282,
+      "cache_write_tokens": 73554,
+      "miss_recache_tokens": 34589,
+      "last_miss_at": 1795743185,
+      "last_miss_cause": null,
+      "miss_causes": {},
+      "recache_tokens_if_cold": 68337
+    },
+    "fast_mode": false,
+    "thinking": {
+      "enabled": true
     },
     "rate_limits": {
       "five_hour": {
-        "used_percentage": 3.5,
-        "resets_at": 1795711400
+        "used_percentage": 14,
+        "resets_at": 1795761000
+      },
+      "seven_day": {
+        "used_percentage": 11,
+        "resets_at": 1796295600
+      }
+    }
+  } satisfies StatuslinePayload,
+  "no-rate-limits": {
+    "session_id": "00000000-0000-4000-8000-000000000000",
+    "transcript_path": "/Users/me/.claude/projects/-Users-me-Dev-ledge-spikes-sandbox-s3/00000000-0000-4000-8000-000000000002.jsonl",
+    "cwd": "/Users/me/Dev/ledge/spikes/sandbox/s3",
+    "scratchpad_dir": "/private/tmp/claude-501/-Users-me-Dev-ledge-spikes-sandbox-s3/00000000-0000-4000-8000-000000000002/scratchpad",
+    "prompt_id": "<prompt>",
+    "effort": {
+      "level": "high"
+    },
+    "session_name": "PONG reply test",
+    "model": {
+      "id": "claude-sonnet-5-5",
+      "display_name": "Sonnet 5.5"
+    },
+    "workspace": {
+      "current_dir": "/Users/me/Dev/ledge/spikes/sandbox/s3",
+      "project_dir": "/Users/me/Dev/ledge/spikes/sandbox/s3",
+      "added_dirs": []
+    },
+    "version": "2.1.332",
+    "output_style": {
+      "name": "default"
+    },
+    "cost": {
+      "total_cost_usd": 0.3007522,
+      "total_duration_ms": 101041,
+      "total_api_duration_ms": 5078,
+      "total_lines_added": 0,
+      "total_lines_removed": 0
+    },
+    "context_window": {
+      "total_input_tokens": 68337,
+      "total_output_tokens": 4,
+      "context_window_size": 1000000,
+      "current_usage": {
+        "input_tokens": 4,
+        "output_tokens": 4,
+        "cache_creation_input_tokens": 34589,
+        "cache_read_input_tokens": 33744
+      },
+      "used_percentage": 7,
+      "remaining_percentage": 93
+    },
+    "exceeds_200k_tokens": false,
+    "prompt_cache": {
+      "warm": true,
+      "caching_observed": true,
+      "ttl": "1h",
+      "expires_at": 1795746786,
+      "requests": 2,
+      "misses": 1,
+      "expected_rebuilds": 0,
+      "hit_ratio": 0.4616825712780282,
+      "cache_write_tokens": 73554,
+      "miss_recache_tokens": 34589,
+      "last_miss_at": 1795743185,
+      "last_miss_cause": null,
+      "miss_causes": {},
+      "recache_tokens_if_cold": 68337
+    },
+    "fast_mode": false,
+    "thinking": {
+      "enabled": true
+    }
+  } satisfies StatuslinePayload,
+  "null-context": {
+    "session_id": "00000000-0000-4000-8000-000000000000",
+    "transcript_path": "/Users/me/.claude/projects/-Users-me-Dev-ledge-spikes-sandbox-s3/00000000-0000-4000-8000-000000000002.jsonl",
+    "cwd": "/Users/me/Dev/ledge/spikes/sandbox/s3",
+    "scratchpad_dir": "/private/tmp/claude-501/-Users-me-Dev-ledge-spikes-sandbox-s3/00000000-0000-4000-8000-000000000002/scratchpad",
+    "effort": {
+      "level": "high"
+    },
+    "model": {
+      "id": "claude-sonnet-5-5",
+      "display_name": "Sonnet 5.5"
+    },
+    "workspace": {
+      "current_dir": "/Users/me/Dev/ledge/spikes/sandbox/s3",
+      "project_dir": "/Users/me/Dev/ledge/spikes/sandbox/s3",
+      "added_dirs": []
+    },
+    "version": "2.1.332",
+    "output_style": {
+      "name": "default"
+    },
+    "cost": {
+      "total_cost_usd": 0,
+      "total_duration_ms": 6010,
+      "total_api_duration_ms": 0,
+      "total_lines_added": 0,
+      "total_lines_removed": 0
+    },
+    "context_window": {
+      "total_input_tokens": 0,
+      "total_output_tokens": 0,
+      "context_window_size": 1000000,
+      "current_usage": null,
+      "used_percentage": null,
+      "remaining_percentage": null
+    },
+    "exceeds_200k_tokens": false,
+    "fast_mode": false,
+    "thinking": {
+      "enabled": true
+    },
+    "rate_limits": {
+      "five_hour": {
+        "used_percentage": 12,
+        "resets_at": 1795761000
+      },
+      "seven_day": {
+        "used_percentage": 11,
+        "resets_at": 1796295600
+      }
+    }
+  } satisfies StatuslinePayload,
+  "seven-day-only": {
+    "session_id": "00000000-0000-4000-8000-000000000000",
+    "transcript_path": "/Users/me/.claude/projects/-Users-me-Dev-ledge-spikes-sandbox-s3/00000000-0000-4000-8000-000000000002.jsonl",
+    "cwd": "/Users/me/Dev/ledge/spikes/sandbox/s3",
+    "scratchpad_dir": "/private/tmp/claude-501/-Users-me-Dev-ledge-spikes-sandbox-s3/00000000-0000-4000-8000-000000000002/scratchpad",
+    "prompt_id": "<prompt>",
+    "effort": {
+      "level": "high"
+    },
+    "session_name": "PONG reply test",
+    "model": {
+      "id": "claude-sonnet-5-5",
+      "display_name": "Sonnet 5.5"
+    },
+    "workspace": {
+      "current_dir": "/Users/me/Dev/ledge/spikes/sandbox/s3",
+      "project_dir": "/Users/me/Dev/ledge/spikes/sandbox/s3",
+      "added_dirs": []
+    },
+    "version": "2.1.332",
+    "output_style": {
+      "name": "default"
+    },
+    "cost": {
+      "total_cost_usd": 0.3007522,
+      "total_duration_ms": 101041,
+      "total_api_duration_ms": 5078,
+      "total_lines_added": 0,
+      "total_lines_removed": 0
+    },
+    "context_window": {
+      "total_input_tokens": 68337,
+      "total_output_tokens": 4,
+      "context_window_size": 1000000,
+      "current_usage": {
+        "input_tokens": 4,
+        "output_tokens": 4,
+        "cache_creation_input_tokens": 34589,
+        "cache_read_input_tokens": 33744
+      },
+      "used_percentage": 7,
+      "remaining_percentage": 93
+    },
+    "exceeds_200k_tokens": false,
+    "prompt_cache": {
+      "warm": true,
+      "caching_observed": true,
+      "ttl": "1h",
+      "expires_at": 1795746786,
+      "requests": 2,
+      "misses": 1,
+      "expected_rebuilds": 0,
+      "hit_ratio": 0.4616825712780282,
+      "cache_write_tokens": 73554,
+      "miss_recache_tokens": 34589,
+      "last_miss_at": 1795743185,
+      "last_miss_cause": null,
+      "miss_causes": {},
+      "recache_tokens_if_cold": 68337
+    },
+    "fast_mode": false,
+    "thinking": {
+      "enabled": true
+    },
+    "rate_limits": {
+      "seven_day": {
+        "used_percentage": 11,
+        "resets_at": 1796295600
+      }
+    }
+  } satisfies StatuslinePayload,
+  "shape2-after-prompt-null-context": {
+    "session_id": "00000000-0000-4000-8000-000000000000",
+    "transcript_path": "/Users/me/.claude/projects/-Users-me-Dev-ledge-spikes-sandbox-s3/00000000-0000-4000-8000-000000000002.jsonl",
+    "cwd": "/Users/me/Dev/ledge/spikes/sandbox/s3",
+    "scratchpad_dir": "/private/tmp/claude-501/-Users-me-Dev-ledge-spikes-sandbox-s3/00000000-0000-4000-8000-000000000002/scratchpad",
+    "prompt_id": "<prompt>",
+    "effort": {
+      "level": "high"
+    },
+    "session_name": "PONG reply test",
+    "model": {
+      "id": "claude-sonnet-5-5",
+      "display_name": "Sonnet 5.5"
+    },
+    "workspace": {
+      "current_dir": "/Users/me/Dev/ledge/spikes/sandbox/s3",
+      "project_dir": "/Users/me/Dev/ledge/spikes/sandbox/s3",
+      "added_dirs": []
+    },
+    "version": "2.1.332",
+    "output_style": {
+      "name": "default"
+    },
+    "cost": {
+      "total_cost_usd": 0.00012539999999999999,
+      "total_duration_ms": 19190,
+      "total_api_duration_ms": 448,
+      "total_lines_added": 0,
+      "total_lines_removed": 0
+    },
+    "context_window": {
+      "total_input_tokens": 0,
+      "total_output_tokens": 0,
+      "context_window_size": 1000000,
+      "current_usage": null,
+      "used_percentage": null,
+      "remaining_percentage": null
+    },
+    "exceeds_200k_tokens": false,
+    "fast_mode": false,
+    "thinking": {
+      "enabled": true
+    },
+    "rate_limits": {
+      "five_hour": {
+        "used_percentage": 12,
+        "resets_at": 1795761000
+      },
+      "seven_day": {
+        "used_percentage": 11,
+        "resets_at": 1796295600
+      }
+    }
+  } satisfies StatuslinePayload,
+  "shape3-first-reply": {
+    "session_id": "00000000-0000-4000-8000-000000000000",
+    "transcript_path": "/Users/me/.claude/projects/-Users-me-Dev-ledge-spikes-sandbox-s3/00000000-0000-4000-8000-000000000002.jsonl",
+    "cwd": "/Users/me/Dev/ledge/spikes/sandbox/s3",
+    "scratchpad_dir": "/private/tmp/claude-501/-Users-me-Dev-ledge-spikes-sandbox-s3/00000000-0000-4000-8000-000000000002/scratchpad",
+    "prompt_id": "<prompt>",
+    "effort": {
+      "level": "high"
+    },
+    "session_name": "PONG reply test",
+    "model": {
+      "id": "claude-sonnet-5-5",
+      "display_name": "Sonnet 5.5"
+    },
+    "workspace": {
+      "current_dir": "/Users/me/Dev/ledge/spikes/sandbox/s3",
+      "project_dir": "/Users/me/Dev/ledge/spikes/sandbox/s3",
+      "added_dirs": []
+    },
+    "version": "2.1.332",
+    "output_style": {
+      "name": "default"
+    },
+    "cost": {
+      "total_cost_usd": 0.1589738,
+      "total_duration_ms": 21057,
+      "total_api_duration_ms": 2829,
+      "total_lines_added": 0,
+      "total_lines_removed": 0
+    },
+    "context_window": {
+      "total_input_tokens": 68311,
+      "total_output_tokens": 5,
+      "context_window_size": 1000000,
+      "current_usage": {
+        "input_tokens": 2,
+        "output_tokens": 5,
+        "cache_creation_input_tokens": 38965,
+        "cache_read_input_tokens": 29344
+      },
+      "used_percentage": 7,
+      "remaining_percentage": 93
+    },
+    "exceeds_200k_tokens": false,
+    "prompt_cache": {
+      "warm": true,
+      "caching_observed": true,
+      "ttl": "1h",
+      "expires_at": 1795746773,
+      "requests": 1,
+      "misses": 0,
+      "expected_rebuilds": 0,
+      "hit_ratio": 0.4295647845881337,
+      "cache_write_tokens": 38965,
+      "miss_recache_tokens": 0,
+      "last_miss_at": null,
+      "last_miss_cause": null,
+      "miss_causes": {},
+      "recache_tokens_if_cold": 68311
+    },
+    "fast_mode": false,
+    "thinking": {
+      "enabled": true
+    },
+    "rate_limits": {
+      "five_hour": {
+        "used_percentage": 12,
+        "resets_at": 1795761000
+      },
+      "seven_day": {
+        "used_percentage": 11,
+        "resets_at": 1796295600
+      }
+    }
+  } satisfies StatuslinePayload,
+  "shape4-second-reply": {
+    "session_id": "00000000-0000-4000-8000-000000000000",
+    "transcript_path": "/Users/me/.claude/projects/-Users-me-Dev-ledge-spikes-sandbox-s3/00000000-0000-4000-8000-000000000002.jsonl",
+    "cwd": "/Users/me/Dev/ledge/spikes/sandbox/s3",
+    "scratchpad_dir": "/private/tmp/claude-501/-Users-me-Dev-ledge-spikes-sandbox-s3/00000000-0000-4000-8000-000000000002/scratchpad",
+    "prompt_id": "<prompt>",
+    "effort": {
+      "level": "high"
+    },
+    "session_name": "PONG reply test",
+    "model": {
+      "id": "claude-sonnet-5-5",
+      "display_name": "Sonnet 5.5"
+    },
+    "workspace": {
+      "current_dir": "/Users/me/Dev/ledge/spikes/sandbox/s3",
+      "project_dir": "/Users/me/Dev/ledge/spikes/sandbox/s3",
+      "added_dirs": []
+    },
+    "version": "2.1.332",
+    "output_style": {
+      "name": "default"
+    },
+    "cost": {
+      "total_cost_usd": 0.3007522,
+      "total_duration_ms": 33788,
+      "total_api_duration_ms": 5078,
+      "total_lines_added": 0,
+      "total_lines_removed": 0
+    },
+    "context_window": {
+      "total_input_tokens": 68337,
+      "total_output_tokens": 4,
+      "context_window_size": 1000000,
+      "current_usage": {
+        "input_tokens": 4,
+        "output_tokens": 4,
+        "cache_creation_input_tokens": 34589,
+        "cache_read_input_tokens": 33744
+      },
+      "used_percentage": 7,
+      "remaining_percentage": 93
+    },
+    "exceeds_200k_tokens": false,
+    "prompt_cache": {
+      "warm": true,
+      "caching_observed": true,
+      "ttl": "1h",
+      "expires_at": 1795746786,
+      "requests": 2,
+      "misses": 1,
+      "expected_rebuilds": 0,
+      "hit_ratio": 0.4616825712780282,
+      "cache_write_tokens": 73554,
+      "miss_recache_tokens": 34589,
+      "last_miss_at": 1795743185,
+      "last_miss_cause": null,
+      "miss_causes": {},
+      "recache_tokens_if_cold": 68337
+    },
+    "fast_mode": false,
+    "thinking": {
+      "enabled": true
+    },
+    "rate_limits": {
+      "five_hour": {
+        "used_percentage": 14,
+        "resets_at": 1795761000
+      },
+      "seven_day": {
+        "used_percentage": 11,
+        "resets_at": 1796295600
       }
     }
   } satisfies StatuslinePayload,
   "spend-limit": {
-    "session_id": "8f3c2a1e-5b7d-4c90-a1e2-3d4f5a6b7c8d",
-    "transcript_path": "/Users/me/.claude/projects/-Users-me-Dev-ledge/8f3c2a1e-5b7d-4c90-a1e2-3d4f5a6b7c8d.jsonl",
-    "cwd": "/Users/me/Dev/ledge",
+    "session_id": "00000000-0000-4000-8000-000000000000",
+    "transcript_path": "/Users/me/.claude/projects/-Users-me-Dev-ledge-spikes-sandbox-s3/00000000-0000-4000-8000-000000000002.jsonl",
+    "cwd": "/Users/me/Dev/ledge/spikes/sandbox/s3",
+    "scratchpad_dir": "/private/tmp/claude-501/-Users-me-Dev-ledge-spikes-sandbox-s3/00000000-0000-4000-8000-000000000002/scratchpad",
+    "prompt_id": "<prompt>",
+    "effort": {
+      "level": "high"
+    },
+    "session_name": "PONG reply test",
     "model": {
-      "id": "claude-opus-4-7",
-      "display_name": "Opus 4.7"
+      "id": "claude-sonnet-5-5",
+      "display_name": "Sonnet 5.5"
     },
     "workspace": {
-      "current_dir": "/Users/me/Dev/ledge",
-      "project_dir": "/Users/me/Dev/ledge"
+      "current_dir": "/Users/me/Dev/ledge/spikes/sandbox/s3",
+      "project_dir": "/Users/me/Dev/ledge/spikes/sandbox/s3",
+      "added_dirs": []
+    },
+    "version": "2.1.332",
+    "output_style": {
+      "name": "default"
     },
     "cost": {
-      "total_cost_usd": 1.2345,
-      "total_lines_added": 156,
-      "total_lines_removed": 23
+      "total_cost_usd": 0.3007522,
+      "total_duration_ms": 101041,
+      "total_api_duration_ms": 5078,
+      "total_lines_added": 0,
+      "total_lines_removed": 0
     },
     "context_window": {
-      "used_percentage": 42.5,
-      "context_window_size": 200000,
-      "total_input_tokens": 85000,
-      "total_output_tokens": 12000
+      "total_input_tokens": 68337,
+      "total_output_tokens": 4,
+      "context_window_size": 1000000,
+      "current_usage": {
+        "input_tokens": 4,
+        "output_tokens": 4,
+        "cache_creation_input_tokens": 34589,
+        "cache_read_input_tokens": 33744
+      },
+      "used_percentage": 7,
+      "remaining_percentage": 93
+    },
+    "exceeds_200k_tokens": false,
+    "prompt_cache": {
+      "warm": true,
+      "caching_observed": true,
+      "ttl": "1h",
+      "expires_at": 1795746786,
+      "requests": 2,
+      "misses": 1,
+      "expected_rebuilds": 0,
+      "hit_ratio": 0.4616825712780282,
+      "cache_write_tokens": 73554,
+      "miss_recache_tokens": 34589,
+      "last_miss_at": 1795743185,
+      "last_miss_cause": null,
+      "miss_causes": {},
+      "recache_tokens_if_cold": 68337
+    },
+    "fast_mode": false,
+    "thinking": {
+      "enabled": true
     },
     "rate_limits": {
       "five_hour": {
-        "used_percentage": 37.5,
-        "resets_at": 1795699800
+        "used_percentage": 14,
+        "resets_at": 1795761000
       },
       "seven_day": {
-        "used_percentage": 12.5,
-        "resets_at": 1795953600
+        "used_percentage": 11,
+        "resets_at": 1796295600
       },
       "spend_limit": {
-        "used_percentage": 80.5,
+        "used_percentage": 80,
         "resets_at": 1796990400
       }
     }

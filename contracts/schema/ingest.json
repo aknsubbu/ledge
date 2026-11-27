@@ -53,6 +53,44 @@
         },
         "prompt": {
           "type": "string"
+        },
+        "prompt_id": {
+          "type": "string"
+        },
+        "scratchpad_dir": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string"
+        },
+        "model": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "effort": {
+          "type": "object",
+          "additionalProperties": true,
+          "properties": {
+            "level": {
+              "type": "string"
+            }
+          }
+        },
+        "stop_hook_active": {
+          "type": "boolean"
+        },
+        "background_tasks": {
+          "type": "array",
+          "items": {}
+        },
+        "session_crons": {
+          "type": "array",
+          "items": {}
+        },
+        "agent_type": {
+          "type": "string"
         }
       }
     },
@@ -160,6 +198,12 @@
             },
             "project_dir": {
               "type": "string"
+            },
+            "added_dirs": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
             }
           }
         },
@@ -183,6 +227,20 @@
               "minimum": 0
             },
             "total_lines_removed": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 0
+            },
+            "total_duration_ms": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 0
+            },
+            "total_api_duration_ms": {
               "type": [
                 "integer",
                 "null"
@@ -224,12 +282,59 @@
                 "null"
               ],
               "minimum": 0
+            },
+            "remaining_percentage": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "minimum": 0,
+              "maximum": 100
+            },
+            "current_usage": {
+              "title": "StatuslineCurrentUsage",
+              "description": "null until the first reply",
+              "type": [
+                "object",
+                "null"
+              ],
+              "additionalProperties": true,
+              "properties": {
+                "input_tokens": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "minimum": 0
+                },
+                "output_tokens": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "minimum": 0
+                },
+                "cache_creation_input_tokens": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "minimum": 0
+                },
+                "cache_read_input_tokens": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "minimum": 0
+                }
+              }
             }
           }
         },
         "rate_limits": {
           "title": "StatuslineRateLimits",
-          "description": "Pro/Max/Ultra only, after the first API response; each window independently absent.",
+          "description": "Pro/Max/Ultra only; observed present from the 2nd render, before any API response. five_hour and seven_day are independently absent (a window can vanish); spend_limit has not been observed.",
           "type": "object",
           "additionalProperties": true,
           "properties": {
@@ -243,6 +348,56 @@
               "$ref": "#/$defs/RateLimitWindow"
             }
           }
+        },
+        "scratchpad_dir": {
+          "type": "string"
+        },
+        "prompt_id": {
+          "type": "string"
+        },
+        "session_name": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "effort": {
+          "type": "object",
+          "additionalProperties": true,
+          "properties": {
+            "level": {
+              "type": "string"
+            }
+          }
+        },
+        "output_style": {
+          "type": "object",
+          "additionalProperties": true,
+          "properties": {
+            "name": {
+              "type": "string"
+            }
+          }
+        },
+        "exceeds_200k_tokens": {
+          "type": "boolean"
+        },
+        "fast_mode": {
+          "type": "boolean"
+        },
+        "thinking": {
+          "type": "object",
+          "additionalProperties": true,
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            }
+          }
+        },
+        "prompt_cache": {
+          "type": "object",
+          "additionalProperties": true,
+          "description": "Observed from 2.1.332: warm, caching_observed, ttl, expires_at, requests, misses, hit_ratio, ..."
         }
       }
     },
@@ -253,11 +408,12 @@
       "properties": {
         "used_percentage": {
           "type": [
-            "number",
+            "integer",
             "null"
           ],
           "minimum": 0,
-          "maximum": 100
+          "maximum": 100,
+          "description": "integer 0..100 (S3, CC 2.1.332)"
         },
         "resets_at": {
           "type": [

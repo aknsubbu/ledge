@@ -48,7 +48,7 @@ No agent edits `contracts/**` after T0.2. An agent that needs a change stops, wr
 - Failed actions are always `ActionFailure` `{ok:false,error:{code,message}}`; codes `notFound, invalidState, denied, unavailable, unsupported, badRequest, internal`.
 - `POST /api/session` (index 3.7): bearer token from the URL fragment, empty body, `204` plus `Set-Cookie: ledge_token=<token>; HttpOnly; SameSite=Strict; Path=/`. It carries no JSON, so it has no schema.
 - Unknown enum values: Swift decodes `terminal` and `notification_type` to `.unknown`.
-- Hook and statusline fixtures are placeholders written from the documented examples. S1 and S3 replace them with scrubbed real captures (home dir to `/Users/me`, prompts to `<prompt>`); re-run the three acceptance commands afterwards.
+- **Real captures** (2026-11-26, spikes S1 `docs/spikes/S1-permission-request.md` and S3 `docs/spikes/S3-statusline-rate-limits.md`, Claude Code 2.1.332): `hooks/{SessionStart,UserPromptSubmit,PreToolUse,PermissionRequest,Notification,Stop,SessionEnd}.json` wrap the scrubbed S1 stdin payloads as `HookIngest` bodies (`Notification` is the real `permission_prompt`; `claudePid`, `tty`, `termProgram`, `ts` are plausible, not captured: S1 ran under a pty launcher). `statusline/{full,first-render,null-context,shape2-*,shape3-*,shape4-*}.json` are scrubbed S3 captures (raw stdin, not wrapped); `no-rate-limits`, `spend-limit` and `seven-day-only` are synthetic, derived from `full` by deleting/adding a key. Scrub: home to `/Users/me`, prompts to `<prompt>`, session and prompt ids to fixed fake UUIDs. Still synthetic or missing: `permission_suggestions`, `idle_prompt`/`elicitation_dialog` Notification, `agent_id` subagent payloads, `spend_limit` (never observed). Hook `ts` is a multiple of 256 ns so it is exact as a double.
 
 ## Decisions made while drafting
 
@@ -64,7 +64,7 @@ No agent edits `contracts/**` after T0.2. An agent that needs a change stops, wr
 10. **`claude.inject.text`** is `minLength 1`, `maxLength 2000`, no CR/LF. `settings.promptTemplates[].text` has the same single-line pattern.
 11. **Number types:** percentages (`cpu.pct`, `contextPct`, `usedPct`) are doubles 0 to 100; `power.percent` is an integer; window geometry and `screen` are doubles; ids and pids are integers. `windows.snap.rect` and `audio`/`display` values are 0 to 1.
 12. **`timer/ok` duplicates `timer/running`** so every slice has an `ok` fixture; `idle`, `running`, `paused`, `done` are the semantic ones. Extra variants beyond the required set exist for UI states (`empty`, `no-battery`, `external`, `unsupported`, `lan-view`, `pressured`, ...).
-13. **Fixture JSON numbers stay below 2^53 except hook `ts` (unix ns)**: those are whole-second multiples of 1e9, which JavaScript represents exactly; real captures will not be, so the UI must not do arithmetic on `ts`.
+13. **Fixture JSON numbers stay below 2^53 except hook `ts` (unix ns)**: real captures are not whole seconds, so the fixture values are multiples of 256 ns (exact as doubles) and the UI must still not do arithmetic on `ts`.
 14. **`usage` has two "no data" forms.** `usage/none` (status ok, `source:"none"`) is what C3 publishes for "no statusline seen yet"; `usage/unavailable` is only for read/IO errors.
 15. **Ownership pins:** `AnySliceEnvelope` is owned by LedgeCore (T0.3), not LedgeProto. T0.3 pins `typealias ErrorCode = ActionErrorCode` in LedgeCore (LedgeProto deliberately has no `ErrorCode`).
 16. **The `data` presence rule** (ok has `data`, non-ok omits it) is enforced by `contract:check` only; it is not in the schemas and consumers must not rely on it (a non-ok slice may in future carry last-known data).
@@ -74,5 +74,5 @@ No agent edits `contracts/**` after T0.2. An agent that needs a change stops, wr
 
 - Redaction rules of index 3.8 beyond `settings` and `lan` (`Session.cwd` and `Approval.cwd` as basename for LAN clients, `permissions`) cannot be expressed in the schemas; there is no fixture for a redacted `claude` or `settings` slice.
 - `POST /lan/pair` request/response bodies and the `X-Ledge-Bearer` fallback are pinned by L1 and not in this contract.
-- Per-event hook payload fields are listed as optional hints only; required fields per event are not enforced until S1 captures exist.
+- Per-event hook payload fields are listed as optional hints only (S1 captures now exist, so required fields per event could be pinned).
 - `modes[].actions[].params` is a JSON object (Swift `JSONValue`); its keys are not validated against the target action's request schema.
