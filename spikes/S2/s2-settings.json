@@ -1,0 +1,6 @@
+{
+  "hooks": {
+    "PostToolUse": [{"hooks": [{"type": "command", "command": "/Users/anandkumarnuranisubramanian/Dev/ledge/spikes/S2/../S1/probe.sh PostToolUse", "async": true}]}],
+    "PostToolUseFailure": [{"hooks": [{"type": "command", "command": "/Users/anandkumarnuranisubramanian/Dev/ledge/spikes/S2/../S1/probe.sh PostToolUseFailure", "async": true}]}]
+  }
+}

@@ -1,0 +1,45 @@
+
+
+✻ Cooked for 1s · done 8:45 PM
+
+❯ Reply OK only. say "hi" $HOME                                                                                         
+
+⏺ OK
+
+✻ Baked for 1s · done 8:45 PM
+
+❯ Reply OK only. xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx                                                
+
+⏺ OK
+
+✻ Cooked for 1s · done 8:45 PM
+
+❯ Reply OK only. xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx                                      
+
+⏺ OK
+
+✻ Worked for 1s · done 8:45 PM
+
+❯ Reply OK only. xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx                            
+
+⏺ OK
+
+✻ Crunched for 1s · done 8:46 PM
+
+❯ Reply OK only. xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx                  
+
+⏺ OK
+
+✻ Churned for 2s · done 8:46 PM
+
+❯ Reply OK only. xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx        
+
+⏺ OK
+
+✻ Baked for 1s · done 8:46 PM
+                                                                        
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+❯ 
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ⏸ manual mode on · ? for shortcuts · ← 1 agent
+

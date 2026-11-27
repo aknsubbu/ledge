@@ -1,0 +1,17 @@
+start_ns=1795744042201116160
+event=Stop
+mode=allow
+probe_pid=33697
+probe_ppid=10324
+probe_ppid_tty=ttys002
+env.TERM_PROGRAM=Apple_Terminal
+env.TERM_PROGRAM_VERSION=488
+env.TERM_SESSION_ID=B92626FB-A201-4279-84FA-D23F99BCAFC0
+env.TERM=xterm-256color
+env.SHELL=/bin/zsh
+env.PWD=/Users/anandkumarnuranisubramanian/Dev/ledge/spikes/sandbox
+env.CLAUDE_PROJECT_DIR=/Users/anandkumarnuranisubramanian/Dev/ledge/spikes/sandbox
+env.CLAUDECODE=1
+env.CLAUDE_CODE_ENTRYPOINT=cli
+env.__CFBundleIdentifier=com.apple.Terminal
+env.CLAUDE_vars_present=CLAUDE_CODE_CHILD_NOTES_DIR,CLAUDE_CODE_CHILD_SESSION,CLAUDE_CODE_ENTRYPOINT,CLAUDE_CODE_MESSAGING_SOCKET,CLAUDE_CODE_MESSAGING_TOKEN,CLAUDE_CODE_SESSION_ATTENDED,CLAUDE_CODE_SESSION_ID,CLAUDE_EFFORT,CLAUDE_PID,CLAUDE_PROJECT_DIR,CLAUDECODE,

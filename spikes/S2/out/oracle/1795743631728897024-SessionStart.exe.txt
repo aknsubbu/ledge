@@ -1,0 +1,1 @@
+claude_candidate_pid=10324 exe_path=/Users/anandkumarnuranisubramanian/.local/share/claude/versions/2.1.332

@@ -1,0 +1,40 @@
+setup front_before={"bundle":"com.brave.Browser","name":"Brave Browser","pid":59861}
+setup front_after_open={"bundle":"com.brave.Browser","name":"Brave Browser","pid":59861}
+a mode=argv rc=0 ms=228 front_before={"bundle":"com.brave.Browser","name":"Brave Browser","pid":59861} front_after={"bundle":"com.brave.Browser","name":"Brave Browser","pid":59861}
+b1-literal mode=literal rc=0 ms=167 front_before={"bundle":"com.brave.Browser","name":"Brave Browser","pid":59861} front_after={"bundle":"com.brave.Browser","name":"Brave Browser","pid":59861}
+b2-argv mode=argv rc=0 ms=192 front_before={"bundle":"com.claude.usagebar","name":"ClaudeUsageBar","pid":4304} front_after={"bundle":"com.claude.usagebar","name":"ClaudeUsageBar","pid":4304}
+b1-literal mode=literal rc=0 ms=200 front_before={"bundle":"com.apple.Terminal","name":"Terminal","pid":10486} front_after={"bundle":"com.apple.Terminal","name":"Terminal","pid":10486}
+b1-literal-enter mode=argv rc=0 ms=218 front_before={"bundle":"com.apple.Terminal","name":"Terminal","pid":10486} front_after={"bundle":"com.apple.Terminal","name":"Terminal","pid":10486}
+b2-argv mode=argv rc=0 ms=193 front_before={"bundle":"com.apple.Terminal","name":"Terminal","pid":10486} front_after={"bundle":"com.apple.Terminal","name":"Terminal","pid":10486}
+b2-argv-enter mode=argv rc=0 ms=187 front_before={"bundle":"com.apple.Terminal","name":"Terminal","pid":10486} front_after={"bundle":"com.apple.Terminal","name":"Terminal","pid":10486}
+c mode=literal rc=0 ms=178 front_before={"bundle":"com.apple.Terminal","name":"Terminal","pid":10486} front_after={"bundle":"com.apple.Terminal","name":"Terminal","pid":10486}
+c-enter mode=argv rc=0 ms=195 front_before={"bundle":"com.apple.Terminal","name":"Terminal","pid":10486} front_after={"bundle":"com.apple.Terminal","name":"Terminal","pid":10486}
+d-literal mode=literal rc=0 ms=174 front_before={"bundle":"com.apple.Terminal","name":"Terminal","pid":10486} front_after={"bundle":"com.apple.Terminal","name":"Terminal","pid":10486}
+d-argv mode=argv rc=0 ms=193 front_before={"bundle":"com.brave.Browser","name":"Brave Browser","pid":59861} front_after={"bundle":"com.apple.Terminal","name":"Terminal","pid":10486}
+d-argv FOCUS CHANGED -> restoring Brave Browser
+d-argv front_restored={"bundle":"com.brave.Browser","name":"Brave Browser","pid":59861}
+g1 mode=argv rc=0 ms=180 front_before={"bundle":"com.brave.Browser","name":"Brave Browser","pid":59861} front_after={"bundle":"com.brave.Browser","name":"Brave Browser","pid":59861}
+g2 mode=argv rc=0 ms=193 front_before={"bundle":"com.brave.Browser","name":"Brave Browser","pid":59861} front_after={"bundle":"com.brave.Browser","name":"Brave Browser","pid":59861}
+g3 mode=argv rc=0 ms=188 front_before={"bundle":"com.brave.Browser","name":"Brave Browser","pid":59861} front_after={"bundle":"com.brave.Browser","name":"Brave Browser","pid":59861}
+g4 mode=argv rc=0 ms=185 front_before={"bundle":"com.brave.Browser","name":"Brave Browser","pid":59861} front_after={"bundle":"com.brave.Browser","name":"Brave Browser","pid":59861}
+g5 mode=argv rc=0 ms=199 front_before={"bundle":"com.brave.Browser","name":"Brave Browser","pid":59861} front_after={"bundle":"com.brave.Browser","name":"Brave Browser","pid":59861}
+g6 mode=argv rc=0 ms=190 front_before={"bundle":"com.brave.Browser","name":"Brave Browser","pid":59861} front_after={"bundle":"com.brave.Browser","name":"Brave Browser","pid":59861}
+g7 mode=argv rc=0 ms=199 front_before={"bundle":"com.brave.Browser","name":"Brave Browser","pid":59861} front_after={"bundle":"com.brave.Browser","name":"Brave Browser","pid":59861}
+g8 mode=argv rc=0 ms=248 front_before={"bundle":"com.brave.Browser","name":"Brave Browser","pid":59861} front_after={"bundle":"com.brave.Browser","name":"Brave Browser","pid":59861}
+g9 mode=argv rc=0 ms=230 front_before={"bundle":"com.brave.Browser","name":"Brave Browser","pid":59861} front_after={"bundle":"com.brave.Browser","name":"Brave Browser","pid":59861}
+g10 mode=argv rc=0 ms=208 front_before={"bundle":"com.brave.Browser","name":"Brave Browser","pid":59861} front_after={"bundle":"com.brave.Browser","name":"Brave Browser","pid":59861}
+g11 mode=argv rc=0 ms=182 front_before={"bundle":"com.brave.Browser","name":"Brave Browser","pid":59861} front_after={"bundle":"com.brave.Browser","name":"Brave Browser","pid":59861}
+g12 mode=argv rc=0 ms=209 front_before={"bundle":"com.brave.Browser","name":"Brave Browser","pid":59861} front_after={"bundle":"com.brave.Browser","name":"Brave Browser","pid":59861}
+g13 mode=argv rc=0 ms=205 front_before={"bundle":"com.claude.usagebar","name":"ClaudeUsageBar","pid":4304} front_after={"bundle":"com.claude.usagebar","name":"ClaudeUsageBar","pid":4304}
+g14 mode=argv rc=0 ms=209 front_before={"bundle":"com.apple.Terminal","name":"Terminal","pid":10486} front_after={"bundle":"com.apple.Terminal","name":"Terminal","pid":10486}
+g15 mode=argv rc=0 ms=191 front_before={"bundle":"com.apple.Terminal","name":"Terminal","pid":10486} front_after={"bundle":"com.apple.Terminal","name":"Terminal","pid":10486}
+e-esc-prompt mode=argv rc=0 ms=184 front_before={"bundle":"com.apple.loginwindow","name":"loginwindow","pid":410} front_after={"bundle":"com.apple.loginwindow","name":"loginwindow","pid":410}
+e-esc-prompt-enter mode=argv rc=0 ms=199 front_before={"bundle":"com.apple.loginwindow","name":"loginwindow","pid":410} front_after={"bundle":"com.apple.loginwindow","name":"loginwindow","pid":410}
+e-esc-interrupt mode=esc rc=0 ms=198 front_before={"bundle":"com.apple.loginwindow","name":"loginwindow","pid":410} front_after={"bundle":"com.apple.loginwindow","name":"loginwindow","pid":410}
+e-ctrlc-prompt mode=argv rc=0 ms=189 front_before={"bundle":"com.apple.loginwindow","name":"loginwindow","pid":410} front_after={"bundle":"com.apple.loginwindow","name":"loginwindow","pid":410}
+e-ctrlc-prompt-enter mode=argv rc=0 ms=222 front_before={"bundle":"com.apple.loginwindow","name":"loginwindow","pid":410} front_after={"bundle":"com.apple.loginwindow","name":"loginwindow","pid":410}
+e-ctrlc-interrupt mode=ctrlc rc=0 ms=202 front_before={"bundle":"com.apple.loginwindow","name":"loginwindow","pid":410} front_after={"bundle":"com.apple.loginwindow","name":"loginwindow","pid":410}
+f-prompt mode=argv rc=0 ms=195 front_before={"bundle":"com.apple.loginwindow","name":"loginwindow","pid":410} front_after={"bundle":"com.apple.loginwindow","name":"loginwindow","pid":410}
+f-prompt-enter mode=argv rc=0 ms=189 front_before={"bundle":"com.apple.loginwindow","name":"loginwindow","pid":410} front_after={"bundle":"com.apple.loginwindow","name":"loginwindow","pid":410}
+f-inject mode=argv rc=0 ms=189 front_before={"bundle":"com.apple.loginwindow","name":"loginwindow","pid":410} front_after={"bundle":"com.apple.loginwindow","name":"loginwindow","pid":410}
+exit mode=argv rc=0 ms=187 front_before={"bundle":"com.apple.loginwindow","name":"loginwindow","pid":410} front_after={"bundle":"com.apple.loginwindow","name":"loginwindow","pid":410}

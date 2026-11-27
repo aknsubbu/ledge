@@ -1,0 +1,5 @@
+10337|10324|s3|10337 10324 ??       /bin/bash|/bin/bash /Users/anandkumarnuranisubramanian/Dev/ledge/spikes/S1/probe.sh SessionStart
+10324|10198|ttys002| claude|claude --setting-sources project,local --settings /Users/anandkumarnuranisubramanian/Dev/ledge/spikes/S2/s2-settings.json
+10198|10197|ttys002| -zsh|-zsh
+10197|10486|ttys002| login|login -pf anandkumarnuranisubramanian
+10486|1|s3|10486     1 ??       /System/Applications/Utilities/Terminal.app/Contents/MacOS/Terminal|/System/Applications/Utilities/Terminal.app/Contents/MacOS/Terminal

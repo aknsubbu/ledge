@@ -1,0 +1,5 @@
+32499	/dev/ttys009	true
+29422	/dev/ttys001	true
+41316	/dev/ttys003	false
+41522	/dev/ttys000	true
+

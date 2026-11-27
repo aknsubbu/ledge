@@ -1,0 +1,16 @@
+bisect ascii60 bytes=      60 -> submitted-by-injected-CR
+bisect ascii120 bytes=     120 -> needed-second-Enter
+bisect ascii250 bytes=     250 -> needed-second-Enter
+bisect short-uuml bytes=      17 -> submitted-by-injected-CR
+bisect short-emoji bytes=      19 -> submitted-by-injected-CR
+bisect short-punct bytes=      29 -> submitted-by-injected-CR
+bisect ascii70 bytes=      70 -> needed-second-Enter
+bisect ascii80 bytes=      80 -> needed-second-Enter
+bisect ascii90 bytes=      90 -> needed-second-Enter
+bisect ascii100 bytes=     100 -> needed-second-Enter
+bisect ascii110 bytes=     110 -> needed-second-Enter
+wrap 300 bytes -> byte-identical  (new UserPromptSubmit=1)
+wrap 600 bytes -> byte-identical  (new UserPromptSubmit=1)
+wrap 800 bytes -> DIFFERS got=     858 tags=2  (new UserPromptSubmit=1)
+wrap 1000 bytes -> DIFFERS got=    1058 tags=2  (new UserPromptSubmit=1)
+wrap 1100 bytes -> DIFFERS got=    1159 tags=2  (new UserPromptSubmit=1)

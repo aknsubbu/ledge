@@ -1,0 +1,26 @@
+a RESULT=byte-identical (      24 bytes)
+a UserPromptSubmit_events_new=1
+a Stop seen
+b1-literal RESULT=NO UserPromptSubmit within 20 s
+b1-literal no Stop in 60 s
+b2-argv RESULT=NO UserPromptSubmit within 20 s
+b1-literal RESULT=byte-identical (     136 bytes)
+b1-literal UserPromptSubmit_events_new=1
+b1-literal Stop seen
+b2-argv RESULT=byte-identical (     136 bytes)
+b2-argv UserPromptSubmit_events_new=1
+b2-argv Stop seen
+c RESULT=MISMATCH
+c UserPromptSubmit_events_new=1
+c Stop seen
+d-literal new UserPromptSubmit=1
+  prompt: 4c494e45312d44207265706c79204f4b206f6e6c790a4c494e45322d44207265706c79204f4b206f6e6c79
+d-argv new UserPromptSubmit=1
+  prompt: 4c494e45312d44207265706c79204f4b206f6e6c790a4c494e45322d44207265706c79204f4b206f6e6c79
+g counted(non-Terminal-front)=13 focus_changed=0
+e-esc sleep before:  start_marker=yes
+e-esc sleep after: [] end_marker=no Stop_new=0 PostToolUse_new=0 PostToolUseFailure_new=0
+e-ctrlc sleep before: 86955 sleep 40; start_marker=yes
+e-ctrlc sleep after: [] end_marker=no Stop_new=0 PostToolUse_new=0 PostToolUseFailure_new=0
+f dialog_open_screen=1 file_before=no
+f after text-inject: dialog_still_open=0 file=yes PostToolUse=2

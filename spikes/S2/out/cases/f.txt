@@ -1,0 +1,1 @@
+Use Bash to run exactly this one command and nothing else: date > /tmp/ledge-s2-f.txt
