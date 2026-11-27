@@ -18,7 +18,7 @@ import LedgeCore
         #expect(r.text.contains("shared"))
         #expect(try await httpRequest(port: second, path: "/extra/ping").text == "pong")
         // The first listener has no extra route and still works.
-        #expect(try await h.get("/extra/ping", headers: [:]).status == 404)
+        #expect(try await h.get("/extra/ping").status == 404)
         #expect(try await h.get("/api/snapshot").status == 200)
     }
 

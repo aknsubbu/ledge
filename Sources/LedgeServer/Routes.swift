@@ -16,8 +16,10 @@ public struct RouteEnvironment: Sendable {
     public var clock: LedgeClock
     public var listenerId: String
     let streams: StreamRegistry
+    let logger: LedgeLogging
 
-    init(hub: Hub, policy: any AuthPolicy, token: String?, uiDir: URL?, clock: LedgeClock, listenerId: String, streams: StreamRegistry) {
+    init(hub: Hub, policy: any AuthPolicy, token: String?, uiDir: URL?, clock: LedgeClock, listenerId: String, streams: StreamRegistry, logger: LedgeLogging = NullLogger()) {
+        self.logger = logger
         self.hub = hub
         self.actions = ActionRouter(hub: hub)
         self.policy = policy
@@ -43,11 +45,16 @@ private func jsonResponse(_ data: Data, status: HTTPResponse.Status = .ok) -> Re
 }
 
 func mountRoutes(on router: Router<LedgeRequestContext>, env: RouteEnvironment) {
-    router.add(middleware: AuthMiddleware(policy: env.policy))
+    router.add(middleware: AuthMiddleware(policy: env.policy, logger: env.logger))
     let files = StaticFiles(root: env.uiDir)
 
-    router.post("api/session") { _, _ -> Response in
+    router.post("api/session") { request, _ -> Response in
         guard let token = env.token else { return jsonError(status: .notFound, code: "notFound", message: "not available") }
+        // Checked here as well as in the policy: this handler must never mint a cookie for a request that
+        // reached it without the bearer, whatever policy is mounted.
+        guard let presented = LoopbackAuth.bearer(request.headers[.authorization]), constantTimeEquals(presented, token) else {
+            return jsonError(status: .unauthorized, code: "unauthorized", message: "bearer token required")
+        }
         return Response(status: .noContent, headers: [.setCookie: "\(LoopbackAuth.cookieName)=\(token); HttpOnly; SameSite=Strict; Path=/"])
     }
 

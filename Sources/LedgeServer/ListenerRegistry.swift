@@ -84,7 +84,7 @@ public actor ListenerRegistry {
         guard spec.tls == nil else { throw LedgeError(code: .unsupported, message: "TLS listeners are not implemented yet") }
 
         let router = Router(context: LedgeRequestContext.self)
-        let env = RouteEnvironment(hub: hub, policy: spec.auth, token: token, uiDir: uiDir, clock: clock, listenerId: spec.id, streams: streams)
+        let env = RouteEnvironment(hub: hub, policy: spec.auth, token: token, uiDir: uiDir, clock: clock, listenerId: spec.id, streams: streams, logger: logger)
         mountRoutes(on: router, env: env)
         spec.extraRoutes(router)
 

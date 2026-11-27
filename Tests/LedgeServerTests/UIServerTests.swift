@@ -47,11 +47,14 @@ import LedgeCore
     @Test func testPathTraversalIs404() async throws {
         let h = try await ServerHarness.start()
         for path in ["/..%2fsecret.txt", "/%2e%2e/secret.txt", "/../secret.txt", "/a%2f..%2f..%2fsecret.txt", "/%2e%2e%2fsecret.txt"] {
-            let r = try await h.get(path, headers: [:])
-            #expect(r.status == 404, "path \(path) gave \(r.status)")
+            // RequestGuard refuses the path (400) before it reaches routing; even with a valid cookie it never serves.
+            let r = try await h.get(path)
+            #expect(r.status == 400 || r.status == 404, "path \(path) gave \(r.status)")
             #expect(!r.text.contains("top-secret"))
+            // Defence in depth: the file lookup itself also refuses it.
+            #expect(StaticFiles(root: h.uiDir).resolve(path, under: h.uiDir) == nil, "resolve \(path)")
         }
-        #expect(try await h.get("/missing.js", headers: [:]).status == 404)
+        #expect(try await h.get("/missing.js").status == 404)
     }
 
     @Test func testUnknownActionReturnsNotFoundBody() async throws {
@@ -85,9 +88,11 @@ import LedgeCore
     @Test func testAssetIdWithSlashDotDotOrEncodedSlashIs404() async throws {
         let h = try await ServerHarness.start()
         await h.hub.registerAsset(kind: "capture") { _ in AssetData(bytes: Data("x".utf8), contentType: "image/png") }
-        for id in ["..", ".", "a%2fb", "a%2Fb", "%2e%2e", "a%00b", "a%20b"] {
-            #expect(try await h.get("/api/assets/capture/\(id)").status == 404, "id \(id)")
+        for id in ["..", ".", "a%2fb", "a%2Fb", "%2e%2e", "a%00b"] {
+            let status = try await h.get("/api/assets/capture/\(id)").status
+            #expect(status == 400 || status == 404, "id \(id) gave \(status)")
         }
+        #expect(try await h.get("/api/assets/capture/a%20b").status == 404)
         #expect(try await h.get("/api/assets/capture/a/b").status == 404)
     }
 

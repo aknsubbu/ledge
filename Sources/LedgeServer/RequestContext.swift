@@ -44,8 +44,14 @@ private func jsonString(_ s: String) -> String {
 /// Runs the listener's `AuthPolicy` before every route and stores the resulting principal in the context.
 struct AuthMiddleware: RouterMiddleware {
     let policy: any AuthPolicy
+    let logger: LedgeLogging
 
     func handle(_ request: Request, context: LedgeRequestContext, next: (Request, LedgeRequestContext) async throws -> Response) async throws -> Response {
+        // Before any policy or route: refuse paths that two parsers could read differently (RequestGuard).
+        if let reason = RequestGuard.rejectionReason(rawPath: request.uri.path) {
+            logger.log(.debug, "refused request path: \(reason)")
+            return jsonError(status: .badRequest, code: "badRequest", message: "invalid path")
+        }
         var headers: [String: String] = [:]
         for field in request.headers { headers[field.name.canonicalName] = field.value }
         // HTTP/1 `Host` is surfaced by NIOHTTPTypes as the `:authority` pseudo header, not as a regular field.

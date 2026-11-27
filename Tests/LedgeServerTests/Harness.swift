@@ -53,7 +53,8 @@ struct ServerHarness {
     let parentDir: URL
 
     static func start(
-        policy: AuthPolicy? = nil, clock: LedgeClock = SystemClock(), services: [LedgeService] = []
+        policy: AuthPolicy? = nil, clock: LedgeClock = SystemClock(), services: [LedgeService] = [],
+        extraRoutes: @escaping @Sendable (Router<LedgeRequestContext>) -> Void = { _ in }
     ) async throws -> ServerHarness {
         let parent = try makeTempDir()
         let ui = parent.appendingPathComponent("ui")
@@ -65,7 +66,7 @@ struct ServerHarness {
         let token = "test-token-0123456789abcdef"
         let registry = ListenerRegistry(hub: hub, token: token, uiDir: ui, clock: clock, logger: NullLogger())
         let port = try await registry.add(ListenerSpec(
-            id: "loopback", bind: .hostname("127.0.0.1", port: 0), auth: policy ?? LoopbackAuth(token: token)
+            id: "loopback", bind: .hostname("127.0.0.1", port: 0), auth: policy ?? LoopbackAuth(token: token), extraRoutes: extraRoutes
         ))
         return ServerHarness(hub: hub, registry: registry, port: port, uiDir: ui, parentDir: parent)
     }
