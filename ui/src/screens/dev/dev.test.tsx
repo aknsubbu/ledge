@@ -37,7 +37,7 @@ describe('Dev screen', () => {
     expect(screen.getByText('10 cores')).toBeTruthy()
     expect(screen.getByText('20 GB')).toBeTruthy()
     expect(screen.getByText('of 36 · pressure normal')).toBeTruthy()
-    expect(screen.getByText('290.5 GB')).toBeTruthy()
+    expect(screen.getByText('290.6 GB')).toBeTruthy()
     expect(screen.getByText('free of 926')).toBeTruthy()
     expect(screen.getByText('1 MB/s')).toBeTruthy()
     expect(screen.getByText('down · 82 KB up')).toBeTruthy()
