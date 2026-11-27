@@ -8,12 +8,12 @@ public final class SettingsService: LedgeService {
     private let engine: Engine
 
     public init() {
-        engine = Engine(clock: SystemClock(), migration: SettingsMigration())
+        engine = Engine(clock: SystemClock(), migration: SettingsMigration(), logger: StderrLogger(minimum: .warn))
     }
 
-    /// Tests inject a `ManualClock` and, for migrations, a table.
-    public init(clock: any LedgeClock, migrations: SettingsMigration = SettingsMigration()) {
-        engine = Engine(clock: clock, migration: migrations)
+    /// Tests inject a `ManualClock`, a migration table and a logger.
+    public init(clock: any LedgeClock, migrations: SettingsMigration = SettingsMigration(), logger: LedgeLogging = NullLogger()) {
+        engine = Engine(clock: clock, migration: migrations, logger: logger)
     }
 
     public func start(hub: Hub) async { await engine.start(hub: hub) }
@@ -31,6 +31,7 @@ private actor Engine {
 
     private let clock: any LedgeClock
     private let migration: SettingsMigration
+    private let logger: LedgeLogging
     private var hub: Hub?
     private var settings = SettingsDefaults.settings
     private var layout = SettingsDefaults.layout
@@ -41,9 +42,10 @@ private actor Engine {
     /// settings.json is from a newer Ledge: it is left untouched and settings.set is refused.
     private var settingsFromNewer = false
 
-    init(clock: any LedgeClock, migration: SettingsMigration) {
+    init(clock: any LedgeClock, migration: SettingsMigration, logger: LedgeLogging) {
         self.clock = clock
         self.migration = migration
+        self.logger = logger
     }
 
     // MARK: lifecycle
@@ -74,7 +76,14 @@ private actor Engine {
             await publishSettings(hub)
             return
         }
-        let version = raw["version"]?.intValue ?? 1
+        // Read the version without JSONValue.intValue (it traps on out-of-range doubles). Versions start at 1,
+        // so the migration loop below is bounded by currentVersion and cannot run from Int.min.
+        guard let version = Self.fileVersion(raw), version >= 1 else {
+            settings = SettingsDefaults.settings
+            await hub.publish("settings", status: .error, message: "settings.json has no valid version", data: SettingsSlice?.none)
+            await hub.updateSettings(settings)
+            return
+        }
         if version > migration.currentVersion {
             settingsFromNewer = true
             await hub.publish("settings", status: .error, message: "settings.json is from a newer Ledge", data: SettingsSlice?.none)
@@ -116,9 +125,23 @@ private actor Engine {
         note = AtomicTextFile.read(hub.paths.appSupport.appendingPathComponent("notes.md")) ?? ""
     }
 
+    /// A missing `version` means 1; anything that is not an integer is nil (invalid).
+    private static func fileVersion(_ raw: JSONValue) -> Int? {
+        switch raw["version"] {
+        case nil: return 1
+        case .int(let v)?: return v
+        default: return nil
+        }
+    }
+
     private func loadTimer(_ hub: Hub) async {
         let stored: TimerSlice? = hub.config.read("timer.json", default: nil)
         guard let stored else { return }
+        guard SettingsValidation.timerIsUsable(stored) else {
+            logger.log(.warn, "timer.json has values out of range; ignoring it and starting idle")
+            timer = TimerSlice(durationSec: SettingsDefaults.timerDurationSec, state: .idle)
+            return
+        }
         timer = stored
         guard timer.state == .running else { return }
         if nowSeconds() >= (timer.endsAt ?? 0) {
@@ -239,8 +262,8 @@ private actor Engine {
     private func startTimer(_ params: Data) async throws -> Data {
         let hub = try requireHub()
         let decoded: TimerStartParams = try Self.decodeParams(params)
-        if let d = decoded.durationSec, d < 1 {
-            throw LedgeError(code: .badRequest, message: "durationSec: must be at least 1")
+        if let d = decoded.durationSec, !(1...SettingsValidation.timerMaxSec).contains(d) {
+            throw LedgeError(code: .badRequest, message: "durationSec: must be 1...\(SettingsValidation.timerMaxSec)")
         }
         var next = timer
         let now = nowSeconds()
@@ -249,11 +272,11 @@ private actor Engine {
             throw LedgeError(code: .invalidState, message: "timer is already running")
         case .paused:
             next.state = .running
-            next.endsAt = now + (timer.pausedRemainingSec ?? 0)
+            next.endsAt = try deadline(from: now, adding: timer.pausedRemainingSec ?? 0)
             next.pausedRemainingSec = nil
         case .idle, .done:
             let duration = decoded.durationSec ?? timer.durationSec
-            next = TimerSlice(durationSec: duration, state: .running, endsAt: now + duration)
+            next = TimerSlice(durationSec: duration, state: .running, endsAt: try deadline(from: now, adding: duration))
         }
         try persist { try hub.config.write(next, to: "timer.json") }
         timer = next
@@ -268,7 +291,7 @@ private actor Engine {
             throw LedgeError(code: .invalidState, message: "timer is not running")
         }
         let next = TimerSlice(durationSec: timer.durationSec, state: .paused, endsAt: nil,
-                              pausedRemainingSec: max(0, endsAt - nowSeconds()))
+                              pausedRemainingSec: secondsUntil(endsAt))
         try persist { try hub.config.write(next, to: "timer.json") }
         timer = next
         timerTask?.cancel()
@@ -292,7 +315,7 @@ private actor Engine {
     private func armTimer() {
         timerTask?.cancel()
         guard let endsAt = timer.endsAt else { return }
-        let remaining = max(0, endsAt - nowSeconds())
+        let remaining = secondsUntil(endsAt)
         let clock = self.clock
         timerTask = Task {
             do { try await clock.sleep(for: .seconds(remaining)) } catch { return }
@@ -315,6 +338,20 @@ private actor Engine {
     }
 
     private func nowSeconds() -> Int { Int(clock.now().timeIntervalSince1970) }
+
+    /// `base + seconds` as a unix time, or badRequest instead of an overflow trap.
+    private func deadline(from base: Int, adding seconds: Int) throws -> Int {
+        let (sum, overflow) = base.addingReportingOverflow(seconds)
+        guard !overflow else { throw LedgeError(code: .badRequest, message: "durationSec: timer deadline overflows") }
+        return sum
+    }
+
+    /// Whole seconds from now until `endsAt`, never negative and never overflowing.
+    private func secondsUntil(_ endsAt: Int) -> Int {
+        let (diff, overflow) = endsAt.subtractingReportingOverflow(nowSeconds())
+        if overflow { return endsAt > 0 ? Int.max : 0 }
+        return max(0, diff)
+    }
 
     // MARK: errors
 
