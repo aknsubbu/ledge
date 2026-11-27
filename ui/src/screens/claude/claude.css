@@ -1,0 +1,4 @@
+#claude .strip{flex:none}
+#claude .w.s.sel{outline:2px solid #0a84ff;outline-offset:-2px}
+#claude .w.s{cursor:pointer}
+#claude .three{grid-auto-rows:minmax(240px,auto);overflow-y:auto;align-content:start}
