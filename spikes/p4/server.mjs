@@ -214,7 +214,7 @@ export function start(opts) {
     if (req.method === 'POST' && u.pathname === '/log') {
       try {
         const body = JSON.parse(await readBody(req));
-        fs.appendFileSync(clientLog, JSON.stringify({ ts: Date.now(), ip: remote, family, srvHost: host, ...body }) + '\n');
+        fs.appendFileSync(clientLog, JSON.stringify({ ...body, ts: Date.now(), ip: remote, family, srvHost: host }) + '\n');
         return send(res, 204, 'text/plain', '');
       } catch (e) { return send(res, 400, 'text/plain', String(e.message)); }
     }
