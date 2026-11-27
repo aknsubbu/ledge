@@ -1,11 +1,360 @@
 import Foundation
-import LedgeCore
+import LedgeProto
 
-/// Stub (T0.3): the owning task replaces the internals; the type name and `name` are fixed.
+/// `settings`, `layout`, `modes`, `note` and `timer` slices and their actions (plan W2 B7).
+/// Files live in `paths.appSupport`; every write persists first, then publishes.
 public final class SettingsService: LedgeService {
     public let name = "settings"
-    public init() {}
-    public func start(hub: Hub) async {}
-    public func stop() async {}
-    public func handle(action: String, params: Data) async throws -> Data? { nil }
+    private let engine: Engine
+
+    public init() {
+        engine = Engine(clock: SystemClock(), migration: SettingsMigration())
+    }
+
+    /// Tests inject a `ManualClock` and, for migrations, a table.
+    public init(clock: any LedgeClock, migrations: SettingsMigration = SettingsMigration()) {
+        engine = Engine(clock: clock, migration: migrations)
+    }
+
+    public func start(hub: Hub) async { await engine.start(hub: hub) }
+    public func stop() async { await engine.stop() }
+    public func handle(action: String, params: Data) async throws -> Data? {
+        try await engine.handle(action: action, params: params)
+    }
+
+    /// For I4's modes runner. Unknown ids are ignored.
+    public func setActiveMode(_ id: String?) async { await engine.setActiveMode(id) }
+}
+
+private actor Engine {
+    static let noteLimitBytes = 1_048_576
+
+    private let clock: any LedgeClock
+    private let migration: SettingsMigration
+    private var hub: Hub?
+    private var settings = SettingsDefaults.settings
+    private var layout = SettingsDefaults.layout
+    private var modes = SettingsDefaults.modes
+    private var note = ""
+    private var timer = TimerSlice(durationSec: SettingsDefaults.timerDurationSec, state: .idle)
+    private var timerTask: Task<Void, Never>?
+    /// settings.json is from a newer Ledge: it is left untouched and settings.set is refused.
+    private var settingsFromNewer = false
+
+    init(clock: any LedgeClock, migration: SettingsMigration) {
+        self.clock = clock
+        self.migration = migration
+    }
+
+    // MARK: lifecycle
+
+    func start(hub: Hub) async {
+        self.hub = hub
+        await loadSettings(hub)
+        loadLayout(hub)
+        loadModes(hub)
+        loadNote(hub)
+        await loadTimer(hub)
+        await publishTimer(hub)
+        await publishModes(hub)
+        await publishLayout(hub)
+        await publishNote(hub)
+    }
+
+    func stop() {
+        timerTask?.cancel()
+        timerTask = nil
+    }
+
+    // MARK: loading
+
+    private func loadSettings(_ hub: Hub) async {
+        let raw: JSONValue? = hub.config.read("settings.json", default: nil)
+        guard let raw else {
+            await publishSettings(hub)
+            return
+        }
+        let version = raw["version"]?.intValue ?? 1
+        if version > migration.currentVersion {
+            settingsFromNewer = true
+            await hub.publish("settings", status: .error, message: "settings.json is from a newer Ledge", data: SettingsSlice?.none)
+            return
+        }
+        do {
+            let migrated = try migration.migrate(raw, from: version)
+            let decoded = try Self.decode(migrated, as: SettingsSlice.self)
+            if let problem = SettingsValidation.check(decoded, currentVersion: migration.currentVersion) {
+                throw LedgeError(code: .badRequest, message: problem)
+            }
+            settings = decoded
+            if version < migration.currentVersion {
+                try hub.config.write(settings, to: "settings.json")
+            }
+            await publishSettings(hub)
+        } catch {
+            // Invalid on disk: keep the file for the user to fix, run on defaults, say why.
+            settings = SettingsDefaults.settings
+            let message = (error as? LedgeError)?.message ?? "settings.json is invalid"
+            await hub.publish("settings", status: .error, message: message, data: SettingsSlice?.none)
+        }
+        await hub.updateSettings(settings)
+    }
+
+    private func loadLayout(_ hub: Hub) {
+        let stored: LayoutSlice? = hub.config.read("layout.json", default: nil)
+        if let stored, SettingsValidation.checkLayout(stored) == nil { layout = stored }
+    }
+
+    private func loadModes(_ hub: Hub) {
+        let stored: ModesSlice? = hub.config.read("modes.json", default: nil)
+        guard let stored else { return }
+        modes = stored
+        if let active = modes.active, !modes.presets.contains(where: { $0.id == active }) { modes.active = nil }
+    }
+
+    private func loadNote(_ hub: Hub) {
+        note = AtomicTextFile.read(hub.paths.appSupport.appendingPathComponent("notes.md")) ?? ""
+    }
+
+    private func loadTimer(_ hub: Hub) async {
+        let stored: TimerSlice? = hub.config.read("timer.json", default: nil)
+        guard let stored else { return }
+        timer = stored
+        guard timer.state == .running else { return }
+        if nowSeconds() >= (timer.endsAt ?? 0) {
+            await expireTimer(hub)
+        } else {
+            armTimer()
+        }
+    }
+
+    // MARK: publishing
+
+    private func publishSettings(_ hub: Hub) async {
+        await hub.publish("settings", status: .ok, message: nil, data: settings)
+        await hub.updateSettings(settings)
+    }
+
+    private func publishLayout(_ hub: Hub) async {
+        await hub.publish("layout", status: .ok, message: nil, data: layout)
+    }
+
+    private func publishModes(_ hub: Hub) async {
+        await hub.publish("modes", status: .ok, message: nil, data: modes)
+    }
+
+    private func publishNote(_ hub: Hub) async {
+        await hub.publish("note", status: .ok, message: nil, data: NoteSlice(text: note))
+    }
+
+    private func publishTimer(_ hub: Hub) async {
+        await hub.publish("timer", status: .ok, message: nil, data: timer)
+    }
+
+    // MARK: actions
+
+    func handle(action: String, params: Data) async throws -> Data? {
+        switch action {
+        case "settings.set": return try await setSettings(params)
+        case "layout.set": return try await setLayout(params)
+        case "note.set": return try await setNote(params)
+        case "modes.setActive": return try await setActiveModeAction(params)
+        case "timer.start": return try await startTimer(params)
+        case "timer.pause": return try await pauseTimer()
+        case "timer.reset": return try await resetTimer()
+        default: return nil
+        }
+    }
+
+    private func requireHub() throws -> Hub {
+        guard let hub else { throw LedgeError(code: .internal, message: "settings service is not started") }
+        return hub
+    }
+
+    private func setSettings(_ params: Data) async throws -> Data {
+        let hub = try requireHub()
+        let decoded: SettingsSetParams = try Self.decodeParams(params)
+        if settingsFromNewer {
+            throw LedgeError(code: .invalidState, message: "settings.json is from a newer Ledge; not overwriting it")
+        }
+        if let problem = SettingsValidation.check(decoded.settings, currentVersion: migration.currentVersion) {
+            throw LedgeError(code: .badRequest, message: problem)
+        }
+        try persist { try hub.config.write(decoded.settings, to: "settings.json") }
+        settings = decoded.settings
+        await publishSettings(hub)
+        return Data("{}".utf8)
+    }
+
+    private func setLayout(_ params: Data) async throws -> Data {
+        let hub = try requireHub()
+        let decoded: LayoutSlice = try Self.decodeParams(params)
+        if let problem = SettingsValidation.checkLayout(decoded) {
+            throw LedgeError(code: .badRequest, message: problem)
+        }
+        try persist { try hub.config.write(decoded, to: "layout.json") }
+        layout = decoded
+        await publishLayout(hub)
+        return Data("{}".utf8)
+    }
+
+    private func setNote(_ params: Data) async throws -> Data {
+        let hub = try requireHub()
+        let decoded: NoteSetParams = try Self.decodeParams(params)
+        guard decoded.text.utf8.count <= Self.noteLimitBytes else {
+            throw LedgeError(code: .badRequest, message: "text: note is over 1 MiB")
+        }
+        let url = hub.paths.appSupport.appendingPathComponent("notes.md")
+        try persist { try AtomicTextFile.write(decoded.text, to: url) }
+        note = decoded.text
+        await publishNote(hub)
+        return Data("{}".utf8)
+    }
+
+    private func setActiveModeAction(_ params: Data) async throws -> Data {
+        let decoded: ModesSetActiveParams = try Self.decodeParams(params)
+        if let id = decoded.id, !modes.presets.contains(where: { $0.id == id }) {
+            throw LedgeError(code: .badRequest, message: "id: no mode preset \"\(id)\"")
+        }
+        try await setActive(decoded.id)
+        return Data("{}".utf8)
+    }
+
+    func setActiveMode(_ id: String?) async {
+        guard id == nil || modes.presets.contains(where: { $0.id == id }) else { return }
+        try? await setActive(id)
+    }
+
+    private func setActive(_ id: String?) async throws {
+        let hub = try requireHub()
+        var next = modes
+        next.active = id
+        try persist { try hub.config.write(next, to: "modes.json") }
+        modes = next
+        await publishModes(hub)
+    }
+
+    // MARK: timer
+
+    private func startTimer(_ params: Data) async throws -> Data {
+        let hub = try requireHub()
+        let decoded: TimerStartParams = try Self.decodeParams(params)
+        if let d = decoded.durationSec, d < 1 {
+            throw LedgeError(code: .badRequest, message: "durationSec: must be at least 1")
+        }
+        var next = timer
+        let now = nowSeconds()
+        switch timer.state {
+        case .running:
+            throw LedgeError(code: .invalidState, message: "timer is already running")
+        case .paused:
+            next.state = .running
+            next.endsAt = now + (timer.pausedRemainingSec ?? 0)
+            next.pausedRemainingSec = nil
+        case .idle, .done:
+            let duration = decoded.durationSec ?? timer.durationSec
+            next = TimerSlice(durationSec: duration, state: .running, endsAt: now + duration)
+        }
+        try persist { try hub.config.write(next, to: "timer.json") }
+        timer = next
+        armTimer()
+        await publishTimer(hub)
+        return Data("{}".utf8)
+    }
+
+    private func pauseTimer() async throws -> Data {
+        let hub = try requireHub()
+        guard timer.state == .running, let endsAt = timer.endsAt else {
+            throw LedgeError(code: .invalidState, message: "timer is not running")
+        }
+        let next = TimerSlice(durationSec: timer.durationSec, state: .paused, endsAt: nil,
+                              pausedRemainingSec: max(0, endsAt - nowSeconds()))
+        try persist { try hub.config.write(next, to: "timer.json") }
+        timer = next
+        timerTask?.cancel()
+        timerTask = nil
+        await publishTimer(hub)
+        return Data("{}".utf8)
+    }
+
+    private func resetTimer() async throws -> Data {
+        let hub = try requireHub()
+        let next = TimerSlice(durationSec: timer.durationSec, state: .idle)
+        try persist { try hub.config.write(next, to: "timer.json") }
+        timer = next
+        timerTask?.cancel()
+        timerTask = nil
+        await publishTimer(hub)
+        return Data("{}".utf8)
+    }
+
+    /// Sleeps until `endsAt` on the injected clock, then expires the timer.
+    private func armTimer() {
+        timerTask?.cancel()
+        guard let endsAt = timer.endsAt else { return }
+        let remaining = max(0, endsAt - nowSeconds())
+        let clock = self.clock
+        timerTask = Task {
+            do { try await clock.sleep(for: .seconds(remaining)) } catch { return }
+            await self.timerDue()
+        }
+    }
+
+    private func timerDue() async {
+        guard let hub else { return }
+        await expireTimer(hub)
+    }
+
+    /// Publishes `done` once; a no-op unless the timer is running and its deadline has passed.
+    private func expireTimer(_ hub: Hub) async {
+        guard timer.state == .running, nowSeconds() >= (timer.endsAt ?? Int.max) else { return }
+        timer = TimerSlice(durationSec: timer.durationSec, state: .done)
+        try? hub.config.write(timer, to: "timer.json")
+        timerTask = nil
+        await publishTimer(hub)
+    }
+
+    private func nowSeconds() -> Int { Int(clock.now().timeIntervalSince1970) }
+
+    // MARK: errors
+
+    /// Any write failure is `internal`; the caller changes its in-memory state only after this returns.
+    private func persist(_ write: () throws -> Void) throws {
+        do { try write() } catch {
+            throw LedgeError(code: .internal, message: "could not write to disk")
+        }
+    }
+
+    private static func decodeParams<T: Decodable>(_ params: Data) throws -> T {
+        do {
+            return try JSONDecoder().decode(T.self, from: params)
+        } catch {
+            throw LedgeError(code: .badRequest, message: describe(error))
+        }
+    }
+
+    private static func decode<T: Decodable>(_ value: JSONValue, as: T.Type) throws -> T {
+        try JSONDecoder().decode(T.self, from: JSONEncoder().encode(value))
+    }
+
+    /// `path: reason` built from the coding path, so the first failing field is named.
+    static func describe(_ error: Error) -> String {
+        guard let decoding = error as? DecodingError else { return "invalid value" }
+        let context: DecodingError.Context
+        switch decoding {
+        case .keyNotFound(_, let c), .typeMismatch(_, let c), .valueNotFound(_, let c), .dataCorrupted(let c):
+            context = c
+        @unknown default:
+            return "invalid value"
+        }
+        var path = ""
+        for key in context.codingPath {
+            if let index = key.intValue {
+                path += "[\(index)]"
+            } else {
+                path += path.isEmpty ? key.stringValue : ".\(key.stringValue)"
+            }
+        }
+        return path.isEmpty ? context.debugDescription : "\(path): \(context.debugDescription)"
+    }
 }
