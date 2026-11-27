@@ -1,0 +1,19 @@
+{
+  "v": 1,
+  "event": "Notification",
+  "payload": {
+    "cwd": "/Users/me/Dev/ledge/spikes/sandbox",
+    "hook_event_name": "Notification",
+    "message": "Claude needs your input",
+    "notification_type": "elicitation_dialog",
+    "prompt_id": "00000000-0000-4000-8000-0000000000b1",
+    "scratchpad_dir": "/private/tmp/claude-501/-Users-me-Dev-ledge-spikes-sandbox/00000000-0000-4000-8000-000000000001/scratchpad",
+    "session_id": "00000000-0000-4000-8000-000000000001",
+    "transcript_path": "/Users/me/.claude/projects/-Users-me-Dev-ledge-spikes-sandbox/00000000-0000-4000-8000-000000000001.jsonl"
+  },
+  "claudePid": 48213,
+  "tty": "ttys002",
+  "termProgram": "Apple_Terminal",
+  "tmux": false,
+  "ts": 1795743192324158200
+}

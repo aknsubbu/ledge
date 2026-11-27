@@ -155,7 +155,7 @@ function validateFixtures(ajv) {
     else if (parts[0] === 'hooks') {
       byDir.hooks.add(base)
       if (!base.includes('.reply.')) {
-        if (data.event !== base) fail(`fixture ${rel}: event "${data.event}" must equal file name`)
+        if (data.event !== base.split('.')[0]) fail(`fixture ${rel}: event "${data.event}" must equal file name`)
         if (data.payload?.hook_event_name !== data.event) fail(`fixture ${rel}: payload.hook_event_name must equal event`)
       }
     } else if (parts[0] === 'statusline') byDir.statusline.add(base)

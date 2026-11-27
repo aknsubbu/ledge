@@ -1,0 +1,29 @@
+{
+  "v": 1,
+  "event": "PreToolUse",
+  "payload": {
+    "cwd": "/Users/me/Dev/ledge/spikes/sandbox",
+    "effort": {
+      "level": "medium"
+    },
+    "hook_event_name": "PreToolUse",
+    "permission_mode": "default",
+    "prompt_id": "00000000-0000-4000-8000-0000000000b1",
+    "scratchpad_dir": "/private/tmp/claude-501/-Users-me-Dev-ledge-spikes-sandbox/00000000-0000-4000-8000-000000000001/scratchpad",
+    "session_id": "00000000-0000-4000-8000-000000000001",
+    "tool_input": {
+      "command": "date > /tmp/ledge-s1.txt",
+      "description": "Write current date to file"
+    },
+    "tool_name": "Bash",
+    "tool_use_id": "toolu_01FakeToolUseId000000000",
+    "transcript_path": "/Users/me/.claude/projects/-Users-me-Dev-ledge-spikes-sandbox/00000000-0000-4000-8000-000000000001.jsonl",
+    "agent_id": "agent-0000000000000001",
+    "agent_type": "general-purpose"
+  },
+  "claudePid": 48213,
+  "tty": "ttys002",
+  "termProgram": "Apple_Terminal",
+  "tmux": false,
+  "ts": 1795743186320103700
+}

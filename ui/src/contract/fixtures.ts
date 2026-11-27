@@ -2216,6 +2216,44 @@ export const actions = {
 }
 
 export const hooks = {
+  "Notification.elicitation_dialog.synthetic": {
+    "v": 1,
+    "event": "Notification",
+    "payload": {
+      "cwd": "/Users/me/Dev/ledge/spikes/sandbox",
+      "hook_event_name": "Notification",
+      "message": "Claude needs your input",
+      "notification_type": "elicitation_dialog",
+      "prompt_id": "00000000-0000-4000-8000-0000000000b1",
+      "scratchpad_dir": "/private/tmp/claude-501/-Users-me-Dev-ledge-spikes-sandbox/00000000-0000-4000-8000-000000000001/scratchpad",
+      "session_id": "00000000-0000-4000-8000-000000000001",
+      "transcript_path": "/Users/me/.claude/projects/-Users-me-Dev-ledge-spikes-sandbox/00000000-0000-4000-8000-000000000001.jsonl"
+    },
+    "claudePid": 48213,
+    "tty": "ttys002",
+    "termProgram": "Apple_Terminal",
+    "tmux": false,
+    "ts": 1795743192324158200
+  } satisfies HookIngest,
+  "Notification.idle_prompt.synthetic": {
+    "v": 1,
+    "event": "Notification",
+    "payload": {
+      "cwd": "/Users/me/Dev/ledge/spikes/sandbox",
+      "hook_event_name": "Notification",
+      "message": "Claude is waiting for your input",
+      "notification_type": "idle_prompt",
+      "prompt_id": "00000000-0000-4000-8000-0000000000b1",
+      "scratchpad_dir": "/private/tmp/claude-501/-Users-me-Dev-ledge-spikes-sandbox/00000000-0000-4000-8000-000000000001/scratchpad",
+      "session_id": "00000000-0000-4000-8000-000000000001",
+      "transcript_path": "/Users/me/.claude/projects/-Users-me-Dev-ledge-spikes-sandbox/00000000-0000-4000-8000-000000000001.jsonl"
+    },
+    "claudePid": 48213,
+    "tty": "ttys002",
+    "termProgram": "Apple_Terminal",
+    "tmux": false,
+    "ts": 1795743192324158200
+  } satisfies HookIngest,
   Notification: {
     "v": 1,
     "event": "Notification",
@@ -2234,6 +2272,25 @@ export const hooks = {
     "termProgram": "Apple_Terminal",
     "tmux": false,
     "ts": 1795743192324158200
+  } satisfies HookIngest,
+  "Notification.permission_prompt": {
+    "v": 1,
+    "event": "Notification",
+    "payload": {
+      "cwd": "/Users/me/Dev/ledge/spikes/sandbox",
+      "hook_event_name": "Notification",
+      "message": "Claude needs your permission",
+      "notification_type": "permission_prompt",
+      "prompt_id": "00000000-0000-4000-8000-0000000000b1",
+      "scratchpad_dir": "/private/tmp/claude-501/-Users-me-Dev-ledge-spikes-sandbox/00000000-0000-4000-8000-000000000001/scratchpad",
+      "session_id": "00000000-0000-4000-8000-000000000001",
+      "transcript_path": "/Users/me/.claude/projects/-Users-me-Dev-ledge-spikes-sandbox/00000000-0000-4000-8000-000000000001.jsonl"
+    },
+    "claudePid": 48213,
+    "tty": "ttys002",
+    "termProgram": "Apple_Terminal",
+    "tmux": false,
+    "ts": 1795743192324414200
   } satisfies HookIngest,
   PermissionRequest: {
     "v": 1,
@@ -2261,6 +2318,45 @@ export const hooks = {
     "tmux": false,
     "ts": 1795743189322131000
   } satisfies HookIngest,
+  "PermissionRequest.permission_suggestions.synthetic": {
+    "v": 1,
+    "event": "PermissionRequest",
+    "payload": {
+      "cwd": "/Users/me/Dev/ledge/spikes/sandbox",
+      "effort": {
+        "level": "medium"
+      },
+      "hook_event_name": "PermissionRequest",
+      "permission_mode": "default",
+      "prompt_id": "00000000-0000-4000-8000-0000000000b1",
+      "scratchpad_dir": "/private/tmp/claude-501/-Users-me-Dev-ledge-spikes-sandbox/00000000-0000-4000-8000-000000000001/scratchpad",
+      "session_id": "00000000-0000-4000-8000-000000000001",
+      "tool_input": {
+        "command": "date > /tmp/ledge-s1.txt",
+        "description": "Write current date to file"
+      },
+      "tool_name": "Bash",
+      "transcript_path": "/Users/me/.claude/projects/-Users-me-Dev-ledge-spikes-sandbox/00000000-0000-4000-8000-000000000001.jsonl",
+      "permission_suggestions": [
+        {
+          "type": "addRules",
+          "rules": [
+            {
+              "toolName": "Bash",
+              "ruleContent": "date:*"
+            }
+          ],
+          "behavior": "allow",
+          "destination": "localSettings"
+        }
+      ]
+    },
+    "claudePid": 48213,
+    "tty": "ttys002",
+    "termProgram": "Apple_Terminal",
+    "tmux": false,
+    "ts": 1795743189322131000
+  } satisfies HookIngest,
   PreToolUse: {
     "v": 1,
     "event": "PreToolUse",
@@ -2281,6 +2377,35 @@ export const hooks = {
       "tool_name": "Bash",
       "tool_use_id": "toolu_01FakeToolUseId000000000",
       "transcript_path": "/Users/me/.claude/projects/-Users-me-Dev-ledge-spikes-sandbox/00000000-0000-4000-8000-000000000001.jsonl"
+    },
+    "claudePid": 48213,
+    "tty": "ttys002",
+    "termProgram": "Apple_Terminal",
+    "tmux": false,
+    "ts": 1795743186320103700
+  } satisfies HookIngest,
+  "PreToolUse.subagent.synthetic": {
+    "v": 1,
+    "event": "PreToolUse",
+    "payload": {
+      "cwd": "/Users/me/Dev/ledge/spikes/sandbox",
+      "effort": {
+        "level": "medium"
+      },
+      "hook_event_name": "PreToolUse",
+      "permission_mode": "default",
+      "prompt_id": "00000000-0000-4000-8000-0000000000b1",
+      "scratchpad_dir": "/private/tmp/claude-501/-Users-me-Dev-ledge-spikes-sandbox/00000000-0000-4000-8000-000000000001/scratchpad",
+      "session_id": "00000000-0000-4000-8000-000000000001",
+      "tool_input": {
+        "command": "date > /tmp/ledge-s1.txt",
+        "description": "Write current date to file"
+      },
+      "tool_name": "Bash",
+      "tool_use_id": "toolu_01FakeToolUseId000000000",
+      "transcript_path": "/Users/me/.claude/projects/-Users-me-Dev-ledge-spikes-sandbox/00000000-0000-4000-8000-000000000001.jsonl",
+      "agent_id": "agent-0000000000000001",
+      "agent_type": "general-purpose"
     },
     "claudePid": 48213,
     "tty": "ttys002",
