@@ -61,7 +61,7 @@ enum ToolSummarizer {
             var buf = [CChar](repeating: 0, count: Int(PATH_MAX) + 1)
             let n = readlink(existing, &buf, buf.count - 1)
             let target = n > 0 ? String(cString: buf) : "?"
-            return "\(existing) -> \(target) (dangling symlink)" + (rest.isEmpty ? "" : "/" + rest.joined(separator: "/"))
+            return "\(existing) -> \(target) (dangling symlink; final destination NOT resolved, check it in the terminal before allowing)" + (rest.isEmpty ? "" : "/" + rest.joined(separator: "/"))
         }
         defer { free(resolved) }
         return ([String(cString: resolved)] + rest).reduce("") { $0.isEmpty ? $1 : ($0 == "/" ? "/" + $1 : $0 + "/" + $1) }
