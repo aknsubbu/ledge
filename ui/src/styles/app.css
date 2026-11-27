@@ -1,0 +1,12 @@
+/* Window-level additions. The logical stage is 1152x792 (the wireframe #pad interior without its bezel). */
+body {
+  height: 100vh;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+}
+
+#pad {
+  width: 1152px;
+  height: 792px;
+}

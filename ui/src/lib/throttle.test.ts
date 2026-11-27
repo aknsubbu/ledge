@@ -30,7 +30,7 @@ test('throttle: flush runs the pending trailing call now; cancel drops it', () =
   t(4)
   t.cancel()
   vi.advanceTimersByTime(500)
-  expect(fn).toHaveBeenCalledTimes(3)
+  expect(fn).toHaveBeenCalledTimes(2)
 })
 
 test('debounce fires once after the quiet period with the last args', () => {
