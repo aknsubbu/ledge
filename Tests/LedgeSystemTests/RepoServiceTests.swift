@@ -146,7 +146,7 @@ private func tempDir() throws -> URL {
         let rig = try await makeRepoRig(repos: ["/r/slow", "/r/fine"], git: git)
         let scan = Task { await rig.svc.scan() }
         #expect(await repoWait("slow entered, fine done, one timer left") {
-            git.hangEntered == 1 && git.finished == 1 && rig.clock.sleeperCount == 1
+            git.hangEntered == 1 && git.finished == 2 && rig.clock.sleeperCount == 1
         })
         rig.clock.advance(by: .seconds(5))
         await scan.value
