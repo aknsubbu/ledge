@@ -124,3 +124,21 @@ public struct SettingsSlice: Codable, Sendable, Equatable {
         lan = try c.decodeIfPresent(SettingsLan.self, forKey: .lan) ?? d.lan
     }
 }
+
+/// `settings.set` request: the full settings value. Unlike the slice, `scanRoots`, `repoOpener` and
+/// `lan` are REQUIRED, so a LAN-redacted view echoed back can never wipe `lan.blockedActions`.
+/// Decoding throws `keyNotFound` when any of the three is absent (B7 maps that to `badRequest`).
+public struct SettingsSetParams: Codable, Sendable, Equatable {
+    public var settings: SettingsSlice
+    public init(_ settings: SettingsSlice) { self.settings = settings }
+
+    private enum RequiredKeys: String, CodingKey { case scanRoots, repoOpener, lan }
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: RequiredKeys.self)
+        for key in [RequiredKeys.scanRoots, .repoOpener, .lan] where !c.contains(key) {
+            throw DecodingError.keyNotFound(key, .init(codingPath: decoder.codingPath, debugDescription: "settings.set requires \(key.stringValue)"))
+        }
+        settings = try SettingsSlice(from: decoder)
+    }
+    public func encode(to encoder: Encoder) throws { try settings.encode(to: encoder) }
+}

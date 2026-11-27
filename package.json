@@ -3,9 +3,10 @@
   "private": true,
   "description": "Root scripts only; the web UI lives in ui/",
   "scripts": {
-    "test": "npm --prefix ui test",
-    "contract:check": "node scripts/contract-check.mjs",
+    "test": "npm --prefix ui test && node scripts/contract-check.mjs --selftest",
+    "contract:check": "node scripts/contract-check.mjs && cd ui && npx tsc -b --noEmit",
     "contract:types": "node scripts/contract-check.mjs --generate",
+    "contract:selftest": "node scripts/contract-check.mjs --selftest",
     "dev:mock": "echo 'dev:mock: placeholder until T0.4' && exit 0"
   }
 }

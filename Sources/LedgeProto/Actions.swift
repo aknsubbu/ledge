@@ -6,10 +6,19 @@ public struct EmptyParams: Codable, Sendable, Equatable { public init() {} }
 /// Result type of actions that return no data (`{ok:true}`).
 public struct EmptyResult: Codable, Sendable, Equatable { public init() {} }
 
-/// `{ok:true,data?}`. Decoding rejects `ok:false`.
+/// Marker for result types whose success response may omit `data` (only `claude.newSession`).
+public protocol ActionResultOptionalData {}
+extension ClaudeNewSessionResult: ActionResultOptionalData {}
+
+/// `{ok:true}` for `EmptyResult`, `{ok:true,data}` otherwise. `ActionRouter` omits `data` when a
+/// handler returns `{}`. Decoding rejects `ok:false`, rejects `data` on `EmptyResult`, and requires
+/// `data` for every result type except those marked `ActionResultOptionalData`.
 public struct ActionSuccess<R: Codable & Sendable>: Codable, Sendable {
     public var data: R?
     public init(data: R? = nil) { self.data = data }
+
+    private static var hasNoResult: Bool { R.self == EmptyResult.self }
+    private static var dataIsOptional: Bool { R.self is ActionResultOptionalData.Type }
 
     enum CodingKeys: String, CodingKey { case ok, data }
     public init(from decoder: Decoder) throws {
@@ -17,12 +26,25 @@ public struct ActionSuccess<R: Codable & Sendable>: Codable, Sendable {
         guard try c.decode(Bool.self, forKey: .ok) else {
             throw DecodingError.dataCorruptedError(forKey: .ok, in: c, debugDescription: "ActionSuccess requires ok:true")
         }
-        data = try c.decodeIfPresent(R.self, forKey: .data)
+        if Self.hasNoResult {
+            if c.contains(.data) {
+                throw DecodingError.dataCorruptedError(forKey: .data, in: c, debugDescription: "This action returns no data")
+            }
+            data = nil
+        } else if Self.dataIsOptional {
+            data = try c.decodeIfPresent(R.self, forKey: .data)
+        } else {
+            data = try c.decode(R.self, forKey: .data)
+        }
     }
     public func encode(to encoder: Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
         try c.encode(true, forKey: .ok)
-        try c.encodeIfPresent(data, forKey: .data)
+        if Self.hasNoResult { return }
+        if let data { try c.encode(data, forKey: .data) }
+        else if !Self.dataIsOptional {
+            throw EncodingError.invalidValue(self, .init(codingPath: encoder.codingPath, debugDescription: "data is required for this action"))
+        }
     }
 }
 extension ActionSuccess: Equatable where R: Equatable {}
@@ -72,6 +94,5 @@ public typealias TimerResetParams = EmptyParams
 public typealias LanPairingCancelParams = EmptyParams
 public typealias PermissionsRequestParams = PermissionsKindParams
 public typealias PermissionsOpenSettingsParams = PermissionsKindParams
-/// `layout.set` / `settings.set` carry the full slice value.
+/// `layout.set` carries the full layout value (`settings.set` has its own strict type in Settings.swift).
 public typealias LayoutSetParams = LayoutSlice
-public typealias SettingsSetParams = SettingsSlice

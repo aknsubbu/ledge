@@ -29,6 +29,19 @@ public struct SliceEnvelope<T: Codable & Sendable>: Codable, Sendable {
 }
 extension SliceEnvelope: Equatable where T: Equatable {}
 
+/// `GET /api/snapshot` body; slice data stays untyped (`JSONValue`) at this level.
+public struct Snapshot: Codable, Sendable, Equatable {
+    public var slices: [String: SliceEnvelope<JSONValue>]
+    public init(slices: [String: SliceEnvelope<JSONValue>]) { self.slices = slices }
+}
+
+/// SSE event `slice` data.
+public struct SliceEvent: Codable, Sendable, Equatable {
+    public var name: SliceName
+    public var slice: SliceEnvelope<JSONValue>
+    public init(name: SliceName, slice: SliceEnvelope<JSONValue>) { self.name = name; self.slice = slice }
+}
+
 /// `layout` slice: 6x4 grid placement per widget key, `[x, y, w, h]`.
 public struct LayoutSlice: Codable, Sendable, Equatable {
     public var version: Int

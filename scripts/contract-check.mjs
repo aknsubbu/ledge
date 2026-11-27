@@ -3,16 +3,25 @@
 //
 //   node scripts/contract-check.mjs             validate fixtures + completeness + generated files are fresh
 //   node scripts/contract-check.mjs --generate  regenerate ui/src/contract/{types,fixtures}.ts
+//   node scripts/contract-check.mjs --selftest  mutate a temp copy of contracts/ and assert the checker rejects each mutation
+//   LEDGE_CONTRACTS_DIR=<dir>                   check another copy of contracts/ (staleness check is skipped)
 //
 // ajv and json-schema-to-typescript are resolved from ui/node_modules (single install).
 import fs from 'node:fs'
+import os from 'node:os'
+import { spawnSync } from 'node:child_process'
 import path from 'node:path'
 import { createRequire } from 'node:module'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-const SCHEMA_DIR = path.join(ROOT, 'contracts/schema')
-const FIXTURE_DIR = path.join(ROOT, 'contracts/fixtures')
+const OVERRIDE = process.env.LEDGE_CONTRACTS_DIR ? path.resolve(process.env.LEDGE_CONTRACTS_DIR) : null
+const CONTRACTS = OVERRIDE ?? path.join(ROOT, 'contracts')
+const SCHEMA_DIR = path.join(CONTRACTS, 'schema')
+const FIXTURE_DIR = path.join(CONTRACTS, 'fixtures')
+const NEGATIVE_DIR = path.join(CONTRACTS, 'negative')
+const ALLOWED_NON_JSON = new Set(['README.md', '.gitkeep', '.DS_Store'])
+const ENVELOPES = { Snapshot: 'slice.json#/$defs/Snapshot', SliceEvent: 'slice.json#/$defs/SliceEvent', ActionFailure: 'actions.json#/$defs/ActionFailure' }
 const OUT_DIR = path.join(ROOT, 'ui/src/contract')
 const BASE = 'https://ledge.dev/contract/'
 const req = createRequire(path.join(ROOT, 'ui/package.json'))
@@ -51,13 +60,14 @@ const readJSON = (p) => JSON.parse(fs.readFileSync(p, 'utf8'))
 const errors = []
 const fail = (m) => errors.push(m)
 
-function walk(dir) {
+function walk(dir, stray) {
   const out = []
   if (!fs.existsSync(dir)) return out
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
     const p = path.join(dir, e.name)
-    if (e.isDirectory()) out.push(...walk(p))
+    if (e.isDirectory()) out.push(...walk(p, stray))
     else if (e.name.endsWith('.json')) out.push(p)
+    else if (stray && !ALLOWED_NON_JSON.has(e.name)) stray.push(p)
   }
   return out.sort()
 }
@@ -87,6 +97,21 @@ export function schemaRefFor(rel) {
     return file.includes('.reply.') ? `${BASE}ingest.json#/$defs/HookReply` : `${BASE}ingest.json#/$defs/HookIngest`
   }
   if (parts[0] === 'statusline' && parts.length === 2) return `${BASE}ingest.json#/$defs/StatuslinePayload`
+  if (parts[0] === 'envelopes' && parts.length === 2) {
+    const t = file.split('.')[0]
+    if (ENVELOPES[t]) return BASE + ENVELOPES[t]
+  }
+  return null
+}
+
+/** Negative fixtures live in contracts/negative with the same layout plus a tag: they must FAIL validation. */
+export function negativeRefFor(rel) {
+  const parts = rel.split('/')
+  if (parts[0] === 'slices' && parts.length === 3) return `${BASE}slices/${parts[1]}.json`
+  if (parts[0] === 'actions' && parts.length === 2) {
+    const m = /^(.+?)\.(request|response)\..+\.json$/.exec(parts[1])
+    if (m) return `${BASE}actions.json#/properties/${m[1]}/properties/${m[2]}`
+  }
   return null
 }
 
@@ -101,8 +126,10 @@ function buildAjv(schemas) {
 
 function validateFixtures(ajv) {
   const cache = new Map()
-  const files = walk(FIXTURE_DIR)
-  const byDir = { slices: {}, actions: new Set(), hooks: new Set(), statusline: new Set() }
+  const stray = []
+  const files = walk(FIXTURE_DIR, stray)
+  for (const f of stray) fail(`non-JSON file under contracts/fixtures: ${path.relative(CONTRACTS, f)}`)
+  const byDir = { slices: {}, actions: new Set(), hooks: new Set(), statusline: new Set(), envelopes: new Set() }
   for (const f of files) {
     const rel = path.relative(FIXTURE_DIR, f).split(path.sep).join('/')
     const ref = schemaRefFor(rel)
@@ -123,6 +150,7 @@ function validateFixtures(ajv) {
       ;(byDir.slices[parts[1]] ??= new Set()).add(base)
       if (data.status === 'ok' && data.data === undefined) fail(`fixture ${rel}: status ok requires data`)
       if (NON_OK.includes(data.status) && data.data !== undefined) fail(`fixture ${rel}: non-ok status must omit data`)
+      if (NON_OK.includes(base) && data.status !== base) fail(`fixture ${rel}: status "${data.status}" must equal the file name "${base}"`)
     } else if (parts[0] === 'actions') byDir.actions.add(base)
     else if (parts[0] === 'hooks') {
       byDir.hooks.add(base)
@@ -131,8 +159,21 @@ function validateFixtures(ajv) {
         if (data.payload?.hook_event_name !== data.event) fail(`fixture ${rel}: payload.hook_event_name must equal event`)
       }
     } else if (parts[0] === 'statusline') byDir.statusline.add(base)
+    else if (parts[0] === 'envelopes') byDir.envelopes.add(base.split('.')[0])
   }
   return byDir
+}
+
+function validateNegatives(ajv) {
+  const stray = []
+  for (const f of walk(NEGATIVE_DIR, stray)) {
+    const rel = path.relative(NEGATIVE_DIR, f).split(path.sep).join('/')
+    const ref = negativeRefFor(rel)
+    if (!ref) { fail(`negative ${rel}: no schema maps to it`); continue }
+    const validate = ajv.compile({ $ref: ref })
+    if (validate(readJSON(f))) fail(`negative ${rel}: must be REJECTED by ${ref} but validated`)
+  }
+  for (const f of stray) fail(`non-JSON file under contracts/negative: ${path.relative(CONTRACTS, f)}`)
 }
 
 function checkCompleteness(schemas, byDir) {
@@ -144,9 +185,7 @@ function checkCompleteness(schemas, byDir) {
     const v = byDir.slices[name]
     if (!v) { fail(`slice ${name}: no fixtures`); continue }
     if (!v.has('ok')) fail(`slice ${name}: missing ok fixture`)
-    if (!NON_OK.some((n) => v.has(n)) && !(REQUIRED_VARIANTS[name] ?? []).some((n) => !['ok'].includes(n))) {
-      fail(`slice ${name}: needs at least one non-ok fixture (${NON_OK.join('|')})`)
-    }
+    if (!NON_OK.some((n) => v.has(n))) fail(`slice ${name}: needs at least one non-ok fixture (${NON_OK.join('|')})`)
     for (const need of REQUIRED_VARIANTS[name] ?? []) if (!v.has(need)) fail(`slice ${name}: missing required variant ${need}`)
   }
   for (const dir of Object.keys(byDir.slices)) if (!SLICES.includes(dir)) fail(`fixtures/slices/${dir}: not a contract slice`)
@@ -160,6 +199,7 @@ function checkCompleteness(schemas, byDir) {
   }
   for (const e of HOOK_EVENTS) if (!byDir.hooks.has(e)) fail(`hooks: missing ${e} fixture`)
   for (const r of HOOK_REPLIES) if (!byDir.hooks.has(`PermissionRequest.reply.${r}`)) fail(`hooks: missing PermissionRequest.reply.${r}`)
+  for (const t of Object.keys(ENVELOPES)) if (!byDir.envelopes.has(t)) fail(`envelopes: missing ${t} fixture`)
   for (const s of STATUSLINES) if (!byDir.statusline.has(s)) fail(`statusline: missing ${s} fixture`)
   const media = readJSON(path.join(FIXTURE_DIR, 'slices/media/browser-no-can.json'))
   const can = media.data?.can
@@ -246,18 +286,22 @@ async function generate(schemas) {
   body.push(`export const hooks = {\n${hookBlocks.join('\n')}\n}`)
   body.push(`export const hookReplies = {\n${replyBlocks.join('\n')}\n}`)
   body.push(`export const statusline = {\n${slBlocks.join('\n')}\n}`)
-  body.push('export const fixtures = { slices, actions, hooks, hookReplies, statusline }')
+  const envBlocks = listDir('envelopes').map((f) => `  ${q(f.slice(0, -5))}: ${entry(`envelopes/${f}`, f.split('.')[0])},`)
+  body.push(`export const envelopes = {\n${envBlocks.join('\n')}\n}`)
+  body.push('export const fixtures = { slices, actions, hooks, hookReplies, statusline, envelopes }')
   const imports = `import type {\n${[...typeNames].sort().map((t) => `  ${t},`).join('\n')}\n} from './types.ts'\n`
   return { 'types.ts': types, 'fixtures.ts': `${HEADER}${imports}\n${body.join('\n\n')}\n` }
 }
 
 async function main() {
+  if (process.argv.includes('--selftest')) return selftest()
   const schemas = loadSchemas()
   if (schemas.size === 0) { console.error('contract-check: no schemas under contracts/schema'); process.exit(1) }
   const ajv = buildAjv(schemas)
   const byDir = validateFixtures(ajv)
+  validateNegatives(ajv)
   checkCompleteness(schemas, byDir)
-  if (errors.length === 0) {
+  if (errors.length === 0 && !OVERRIDE) {
     const gen = await generate(schemas)
     if (process.argv.includes('--generate')) {
       fs.mkdirSync(OUT_DIR, { recursive: true })
@@ -275,8 +319,32 @@ async function main() {
     for (const e of errors) console.error(`  - ${e}`)
     process.exit(1)
   }
-  const nFix = walk(FIXTURE_DIR).length
-  console.log(`contract:check OK: ${schemas.size} schemas, ${nFix} fixtures, ${SLICES.length} slices, ${ACTIONS.length} actions`)
+  const nFix = walk(FIXTURE_DIR).length, nNeg = walk(NEGATIVE_DIR).length
+  console.log(`contract:check OK: ${schemas.size} schemas, ${nFix} fixtures, ${nNeg} negative fixtures, ${SLICES.length} slices, ${ACTIONS.length} actions`)
+}
+
+function selftest() {
+  const run = (dir) => spawnSync(process.execPath, [fileURLToPath(import.meta.url)], { env: { ...process.env, LEDGE_CONTRACTS_DIR: dir }, encoding: 'utf8' })
+  const cases = [
+    ['baseline copy passes', () => {}, 0, 'contract:check OK'],
+    ['stray non-JSON file', (d) => fs.writeFileSync(path.join(d, 'fixtures/slices/note/notes.txt'), 'x'), 1, 'non-JSON file'],
+    ['invalid enum value', (d) => { const f = path.join(d, 'fixtures/slices/timer/done.json'); fs.writeFileSync(f, fs.readFileSync(f, 'utf8').replace('"done"', '"bogus"')) }, 1, 'allowed values'],
+    ['missing hook fixture', (d) => fs.rmSync(path.join(d, 'fixtures/hooks/Stop.json')), 1, 'missing Stop'],
+    ['status != file name', (d) => { const f = path.join(d, 'fixtures/slices/media/loading.json'); fs.writeFileSync(f, fs.readFileSync(f, 'utf8').replace('"loading"', '"unavailable"')) }, 1, 'must equal the file name'],
+    ['negative that validates', (d) => fs.writeFileSync(path.join(d, 'negative/actions/claude.decide.response.empty-data.json'), '{"ok":true}'), 1, 'must be REJECTED'],
+  ]
+  let bad = 0
+  for (const [name, mutate, code, msg] of cases) {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ledge-contract-'))
+    fs.cpSync(CONTRACTS, tmp, { recursive: true })
+    mutate(tmp)
+    const r = run(tmp)
+    const ok = r.status === code && (r.stdout + r.stderr).includes(msg)
+    if (!ok) { bad++; console.error(`selftest FAIL: ${name} (exit ${r.status}) ${r.stderr.slice(0, 300)}`) }
+    fs.rmSync(tmp, { recursive: true, force: true })
+  }
+  if (bad) process.exit(1)
+  console.log(`contract-check selftest OK (${cases.length} cases)`)
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await main()

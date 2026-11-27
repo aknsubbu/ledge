@@ -1,0 +1,28 @@
+{
+  "rev": 1,
+  "status": "ok",
+  "updatedAt": 1795694400,
+  "data": {
+    "cpu": {
+      "pct": 1,
+      "perCore": [
+        1
+      ],
+      "extra": 1
+    },
+    "mem": {
+      "usedBytes": 1,
+      "totalBytes": 2,
+      "pressure": "normal"
+    },
+    "disk": {
+      "freeBytes": 1,
+      "totalBytes": 2
+    },
+    "net": {
+      "downBps": 0,
+      "upBps": 0
+    },
+    "cores": 1
+  }
+}

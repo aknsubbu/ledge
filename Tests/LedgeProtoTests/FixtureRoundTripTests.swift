@@ -61,7 +61,7 @@ struct FixtureRoundTripTests {
 
     @Test func testStatuslineFixturesRoundTripThroughIngestEnvelope() throws {
         let files = try FixtureLoader.files("statusline")
-        #expect(files.count == 4)
+        #expect(files.count >= 4)
         for (path, data) in files {
             // Raw stdin payload is opaque to the ingest envelope: nothing may be lost.
             let payload = try JSONDecoder().decode(JSONValue.self, from: data)
@@ -70,5 +70,23 @@ struct FixtureRoundTripTests {
             let back = try JSONDecoder().decode(StatuslineIngest.self, from: out)
             #expect(try canonicalJSON(JSONEncoder().encode(back.payload)) == canonicalJSON(data), "\(path)")
         }
+    }
+
+    @Test func testEnvelopeFixturesRoundTrip() throws {
+        let files = try FixtureLoader.files("envelopes")
+        #expect(files.count >= 4)
+        for (path, data) in files {
+            let type = ((path as NSString).lastPathComponent).split(separator: ".").first.map(String.init)
+            switch type {
+            case "Snapshot": Self.roundTrip(Snapshot.self, path, data)
+            case "SliceEvent": Self.roundTrip(SliceEvent.self, path, data)
+            case "ActionFailure": Self.roundTrip(ActionFailure.self, path, data)
+            default: Issue.record("unknown envelope fixture \(path)")
+            }
+        }
+    }
+
+    @Test func testFixtureDirsContainOnlyJSON() {
+        #expect(FixtureLoader.strayFiles().isEmpty, "non-JSON files: \(FixtureLoader.strayFiles())")
     }
 }

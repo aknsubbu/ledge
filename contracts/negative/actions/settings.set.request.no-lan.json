@@ -1,0 +1,69 @@
+{
+  "version": 1,
+  "approvalTimeoutSec": 50,
+  "onApprovalTimeout": "fallthrough",
+  "units": "C",
+  "city": {
+    "label": "Amsterdam",
+    "lat": 52.37,
+    "lon": 4.9
+  },
+  "scanRoots": [
+    "~/Dev"
+  ],
+  "repoOpener": [
+    "code",
+    "{path}"
+  ],
+  "pinnedServers": [
+    {
+      "key": "ledge-ui",
+      "label": "Vite dev",
+      "port": 5173,
+      "cwd": "/Users/me/Dev/ledge/ui",
+      "startCommand": "npm run dev",
+      "logPath": "/Users/me/.ledge/logs/vite.log"
+    },
+    {
+      "key": "api",
+      "label": "API",
+      "port": 8080
+    }
+  ],
+  "focus": {
+    "onShortcut": "Ledge Focus On",
+    "offShortcut": "Ledge Focus Off"
+  },
+  "dock": [
+    "com.apple.Terminal",
+    "com.brave.Browser",
+    "com.apple.dt.Xcode"
+  ],
+  "display": {
+    "target": "Studio Display",
+    "windowsTarget": "Studio Display"
+  },
+  "hotkey": "alt+space",
+  "promptTemplates": [
+    {
+      "id": "tests",
+      "label": "Run tests",
+      "text": "Run the test suite and summarise failures"
+    },
+    {
+      "id": "review",
+      "label": "Review diff",
+      "text": "Review the uncommitted diff for bugs"
+    }
+  ],
+  "countdown": {
+    "label": "Launch",
+    "date": "2027-01-15"
+  },
+  "hideDockIcon": false,
+  "launchAtLogin": true,
+  "notifications": true,
+  "ui": {
+    "mode": "both"
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "ok": false,
+  "error": {
+    "code": "invalidState",
+    "message": "Approval appr-7d1c4e is not pending"
+  }
+}

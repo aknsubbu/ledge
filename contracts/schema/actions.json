@@ -75,7 +75,8 @@
           "type": "object",
           "additionalProperties": false,
           "required": [
-            "ok"
+            "ok",
+            "data"
           ],
           "properties": {
             "ok": {
@@ -124,7 +125,8 @@
           "type": "object",
           "additionalProperties": false,
           "required": [
-            "ok"
+            "ok",
+            "data"
           ],
           "properties": {
             "ok": {
@@ -234,7 +236,8 @@
           "type": "object",
           "additionalProperties": false,
           "required": [
-            "ok"
+            "ok",
+            "data"
           ],
           "properties": {
             "ok": {
@@ -262,7 +265,8 @@
           "type": "object",
           "additionalProperties": false,
           "required": [
-            "ok"
+            "ok",
+            "data"
           ],
           "properties": {
             "ok": {
@@ -394,7 +398,8 @@
           "type": "object",
           "additionalProperties": false,
           "required": [
-            "ok"
+            "ok",
+            "data"
           ],
           "properties": {
             "ok": {
@@ -450,7 +455,8 @@
           "type": "object",
           "additionalProperties": false,
           "required": [
-            "ok"
+            "ok",
+            "data"
           ],
           "properties": {
             "ok": {
@@ -883,7 +889,8 @@
           "type": "object",
           "additionalProperties": false,
           "required": [
-            "ok"
+            "ok",
+            "data"
           ],
           "properties": {
             "ok": {
@@ -926,7 +933,8 @@
           "type": "object",
           "additionalProperties": false,
           "required": [
-            "ok"
+            "ok",
+            "data"
           ],
           "properties": {
             "ok": {
@@ -979,7 +987,8 @@
           "type": "object",
           "additionalProperties": false,
           "required": [
-            "ok"
+            "ok",
+            "data"
           ],
           "properties": {
             "ok": {
@@ -1110,7 +1119,8 @@
           "type": "object",
           "additionalProperties": false,
           "required": [
-            "ok"
+            "ok",
+            "data"
           ],
           "properties": {
             "ok": {
@@ -1266,7 +1276,8 @@
           "type": "object",
           "additionalProperties": false,
           "required": [
-            "ok"
+            "ok",
+            "data"
           ],
           "properties": {
             "ok": {
@@ -1314,7 +1325,8 @@
           "type": "object",
           "additionalProperties": false,
           "required": [
-            "ok"
+            "ok",
+            "data"
           ],
           "properties": {
             "ok": {
@@ -1402,7 +1414,32 @@
       ],
       "properties": {
         "request": {
-          "$ref": "settings.json"
+          "title": "SettingsSetParams",
+          "description": "Full settings value. scanRoots, repoOpener and lan are REQUIRED here (they are only optional in the slice for LAN redaction); B7 must reject a body missing any of them with badRequest, otherwise a redacted view echoed back would wipe lan.blockedActions.",
+          "allOf": [
+            {
+              "$ref": "settings.json"
+            },
+            {
+              "type": "object",
+              "required": [
+                "scanRoots",
+                "repoOpener",
+                "lan"
+              ],
+              "properties": {
+                "scanRoots": {
+                  "$ref": "settings.json#/properties/scanRoots"
+                },
+                "repoOpener": {
+                  "$ref": "settings.json#/properties/repoOpener"
+                },
+                "lan": {
+                  "$ref": "settings.json#/properties/lan"
+                }
+              }
+            }
+          ]
         },
         "response": {
           "$ref": "#/$defs/OkResponse"

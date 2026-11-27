@@ -15,8 +15,24 @@ export type PermissionKind =
   | "speech"
   | "location"
   | "notifications";
+/**
+ * Hidden from LAN clients (redaction), hence optional.
+ */
+export type ScanRoots = string[];
+/**
+ * Hidden from LAN clients, hence optional.
+ */
+export type RepoOpener = string[];
 export type ActionErrorCode =
   "notFound" | "invalidState" | "denied" | "unavailable" | "unsupported" | "badRequest" | "internal";
+/**
+ * Full settings value. scanRoots, repoOpener and lan are REQUIRED here (they are only optional in the slice for LAN redaction); B7 must reject a body missing any of them with badRequest, otherwise a redacted view echoed back would wipe lan.blockedActions.
+ */
+export type SettingsSetParams = SettingsSlice & {
+  scanRoots: ScanRoots;
+  repoOpener: RepoOpener;
+  lan: SettingsLan;
+};
 export type SliceName =
   | "system"
   | "procs"
@@ -266,7 +282,7 @@ export interface LedgeContract {
       response?: OkResponse;
     };
     "settings.set"?: {
-      request?: SettingsSlice;
+      request?: SettingsSetParams;
       response?: OkResponse;
     };
     "permissions.request"?: {
@@ -889,14 +905,8 @@ export interface SettingsSlice {
   onApprovalTimeout: "fallthrough" | "deny";
   units: "F" | "C";
   city?: SettingsCity;
-  /**
-   * Hidden from LAN clients (redaction), hence optional.
-   */
-  scanRoots?: string[];
-  /**
-   * Hidden from LAN clients, hence optional.
-   */
-  repoOpener?: string[];
+  scanRoots?: ScanRoots;
+  repoOpener?: RepoOpener;
   pinnedServers: PinnedServer[];
   focus: SettingsFocus;
   /**
@@ -1008,11 +1018,9 @@ export interface ModeAction {
    */
   action: string;
   /**
-   * JSONValue passed to the action
+   * JSON object passed to the action
    */
-  params: {
-    [k: string]: unknown;
-  };
+  params: {};
 }
 export interface NoteSliceEnvelope {
   rev: number;
@@ -1151,7 +1159,7 @@ export interface ClaudeInjectParams {
 }
 export interface ClaudeInjectResponse {
   ok: true;
-  data?: ClaudeInjectResult;
+  data: ClaudeInjectResult;
 }
 export interface ClaudeInjectResult {
   via: "terminal" | "clipboard";
@@ -1167,7 +1175,7 @@ export interface ClaudeInjectImageParams {
 }
 export interface ClaudeInjectImageResponse {
   ok: true;
-  data?: ClaudeInjectResult;
+  data: ClaudeInjectResult;
 }
 export interface SessionIdParams {
   sessionId: string;
@@ -1187,7 +1195,7 @@ export interface ClaudeNewSessionResult {
 export interface EmptyParams {}
 export interface ClaudeInstallPreviewResponse {
   ok: true;
-  data?: InstallPlan;
+  data: InstallPlan;
 }
 export interface InstallPlan {
   settingsPath: string;
@@ -1206,7 +1214,7 @@ export interface InstallChange {
 }
 export interface ClaudeInstallApplyResponse {
   ok: true;
-  data?: ClaudeInstallApplyResult;
+  data: ClaudeInstallApplyResult;
 }
 export interface ClaudeInstallApplyResult {
   backupPath: string;
@@ -1221,7 +1229,7 @@ export interface ServerKeyParams {
 }
 export interface ServerLogsResponse {
   ok: true;
-  data?: ServerLogsResult;
+  data: ServerLogsResult;
 }
 export interface ServerLogsResult {
   lines: string[];
@@ -1231,7 +1239,7 @@ export interface RepoPathParams {
 }
 export interface RepoPushResponse {
   ok: true;
-  data?: RepoPushResult;
+  data: RepoPushResult;
 }
 export interface RepoPushResult {
   output: string;
@@ -1285,7 +1293,7 @@ export interface AppLaunchParams {
 }
 export interface CaptureScreenResponse {
   ok: true;
-  data?: CaptureScreenResult;
+  data: CaptureScreenResult;
 }
 export interface CaptureScreenResult {
   path: string;
@@ -1296,14 +1304,14 @@ export interface CaptureScreenResult {
 }
 export interface CaptureOcrResponse {
   ok: true;
-  data?: CaptureOcrResult;
+  data: CaptureOcrResult;
 }
 export interface CaptureOcrResult {
   text: string;
 }
 export interface DictateStopResponse {
   ok: true;
-  data?: DictateStopResult;
+  data: DictateStopResult;
 }
 export interface DictateStopResult {
   text: string;
@@ -1322,7 +1330,7 @@ export interface LanPairingStartParams {
 }
 export interface LanPairingStartResponse {
   ok: true;
-  data?: LanPairingStartResult;
+  data: LanPairingStartResult;
 }
 export interface LanPairingStartResult {
   code: string;
@@ -1345,7 +1353,7 @@ export interface CanvasSaveParams {
 }
 export interface CanvasSaveResponse {
   ok: true;
-  data?: CanvasSaveResult;
+  data: CanvasSaveResult;
 }
 export interface CanvasSaveResult {
   path: string;
@@ -1355,7 +1363,7 @@ export interface ModeApplyParams {
 }
 export interface ModeApplyResponse {
   ok: true;
-  data?: ModeApplyResult;
+  data: ModeApplyResult;
 }
 export interface ModeApplyResult {
   results: ModeApplyItem[];

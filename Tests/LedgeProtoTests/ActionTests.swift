@@ -4,14 +4,20 @@ import Testing
 
 struct ActionTests {
     typealias Check = (String, Data) -> Void
-
-    static func a<P: Codable, R: Codable & Sendable>(_ p: P.Type, _ r: R.Type) -> (req: Check, res: Check) {
-        ({ path, d in FixtureRoundTripTests.roundTrip(P.self, path, d) },
-         { path, d in FixtureRoundTripTests.roundTrip(ActionSuccess<R>.self, path, d) })
+    struct Entry {
+        let req: Check, res: Check
+        let decodeReq: (Data) throws -> Void, decodeRes: (Data) throws -> Void
     }
-    static func a<P: Codable>(_ p: P.Type) -> (req: Check, res: Check) { a(p, EmptyResult.self) }
 
-    static let table: [String: (req: Check, res: Check)] = [
+    static func a<P: Codable, R: Codable & Sendable>(_ p: P.Type, _ r: R.Type) -> Entry {
+        Entry(req: { path, d in FixtureRoundTripTests.roundTrip(P.self, path, d) },
+              res: { path, d in FixtureRoundTripTests.roundTrip(ActionSuccess<R>.self, path, d) },
+              decodeReq: { _ = try JSONDecoder().decode(P.self, from: $0) },
+              decodeRes: { _ = try JSONDecoder().decode(ActionSuccess<R>.self, from: $0) })
+    }
+    static func a<P: Codable>(_ p: P.Type) -> Entry { a(p, EmptyResult.self) }
+
+    static let table: [String: Entry] = [
         "claude.decide": a(ClaudeDecideParams.self),
         "claude.inject": a(ClaudeInjectParams.self, ClaudeInjectResult.self),
         "claude.injectImage": a(ClaudeInjectImageParams.self, ClaudeInjectResult.self),
@@ -89,6 +95,53 @@ struct ActionTests {
     @Test func testSuccessEnvelopeRejectsOkFalse() {
         #expect(throws: (any Error).self) {
             _ = try JSONDecoder().decode(ActionSuccess<EmptyResult>.self, from: Data(#"{"ok":false}"#.utf8))
+        }
+    }
+
+    @Test func testNegativeActionFixturesAreRejected() throws {
+        let files = try FixtureLoader.negativeFiles("actions")
+        #expect(files.count >= 15)
+        for (path, data) in files {
+            let file = (path as NSString).lastPathComponent
+            guard let m = file.range(of: #"\.(request|response)\."#, options: .regularExpression) else { Issue.record("bad name \(path)"); continue }
+            let name = String(file[..<m.lowerBound])
+            let isReq = file[m].contains("request")
+            guard let entry = Self.table[name] else { Issue.record("no action \(name)"); continue }
+            let decode = isReq ? entry.decodeReq : entry.decodeRes
+            // claude.inject.request.multiline is a schema-level rule (no CR/LF); Swift does not enforce string patterns.
+            if file.contains("multiline") { continue }
+            #expect(throws: (any Error).self, "\(path) must be rejected") { try decode(data) }
+        }
+    }
+
+    @Test func testSuccessWithNoResultEncodesWithoutDataKey() throws {
+        let out = try JSONEncoder().encode(ActionSuccess<EmptyResult>())
+        #expect(try canonicalJSON(out) == #"{"ok":true}"#)
+        #expect(throws: (any Error).self) {
+            _ = try JSONDecoder().decode(ActionSuccess<EmptyResult>.self, from: Data(#"{"ok":true,"data":{}}"#.utf8))
+        }
+    }
+
+    @Test func testResultBearingSuccessRequiresData() throws {
+        #expect(throws: (any Error).self) {
+            _ = try JSONDecoder().decode(ActionSuccess<ClaudeInjectResult>.self, from: Data(#"{"ok":true}"#.utf8))
+        }
+        #expect(throws: (any Error).self) { _ = try JSONEncoder().encode(ActionSuccess<ClaudeInjectResult>()) }
+        // claude.newSession is the one action whose data may be absent.
+        let r = try JSONDecoder().decode(ActionSuccess<ClaudeNewSessionResult>.self, from: Data(#"{"ok":true}"#.utf8))
+        #expect(r.data == nil)
+    }
+
+    @Test func testSettingsSetRequiresLanScanRootsRepoOpener() throws {
+        let full = try JSONEncoder().encode(SettingsSlice.defaults)
+        _ = try JSONDecoder().decode(SettingsSetParams.self, from: full)
+        for key in ["lan", "scanRoots", "repoOpener"] {
+            var obj = try #require(try JSONSerialization.jsonObject(with: full) as? [String: Any])
+            obj.removeValue(forKey: key)
+            let data = try JSONSerialization.data(withJSONObject: obj)
+            #expect(throws: (any Error).self, "missing \(key)") { try JSONDecoder().decode(SettingsSetParams.self, from: data) }
+            // the slice itself stays lenient (LAN redaction)
+            _ = try JSONDecoder().decode(SettingsSlice.self, from: data)
         }
     }
 }

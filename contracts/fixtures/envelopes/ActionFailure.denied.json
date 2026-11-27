@@ -1,0 +1,7 @@
+{
+  "ok": false,
+  "error": {
+    "code": "denied",
+    "message": "View-only device"
+  }
+}

@@ -68,15 +68,20 @@
     "launchAtLogin": true,
     "notifications": true,
     "ui": {
-      "mode": "window"
+      "mode": "both"
     },
     "lan": {
       "port": 47822,
       "hostnames": [
         "ledge-mac.local"
       ],
+      "tls": {
+        "certPath": "/Users/me/.ledge/tls/ledge-mac.crt",
+        "keyPath": "/Users/me/.ledge/tls/ledge-mac.key"
+      },
       "blockedActions": [
-        "power.sleep"
+        "power.sleep",
+        "power.lock"
       ]
     }
   }

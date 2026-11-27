@@ -1,0 +1,54 @@
+{
+  "slices": {
+    "appinfo": {
+      "rev": 3,
+      "status": "ok",
+      "updatedAt": 1795694400,
+      "data": {
+        "version": "0.1.0",
+        "port": 47821,
+        "displayName": "Ledge",
+        "connectedClients": 1,
+        "client": {
+          "kind": "window"
+        }
+      }
+    },
+    "timer": {
+      "rev": 5,
+      "status": "ok",
+      "updatedAt": 1795694400,
+      "data": {
+        "durationSec": 1500,
+        "state": "idle"
+      }
+    },
+    "note": {
+      "rev": 2,
+      "status": "ok",
+      "updatedAt": 1795694400,
+      "data": {
+        "text": "hello"
+      }
+    },
+    "usage": {
+      "rev": 9,
+      "status": "ok",
+      "updatedAt": 1795694400,
+      "data": {
+        "source": "none"
+      }
+    },
+    "calendar": {
+      "rev": 0,
+      "status": "loading",
+      "updatedAt": 1795694400
+    },
+    "windows": {
+      "rev": 4,
+      "status": "denied",
+      "message": "Accessibility access was not granted",
+      "updatedAt": 1795694400
+    }
+  }
+}

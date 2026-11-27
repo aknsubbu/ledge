@@ -75,7 +75,8 @@
                       "description": "any action name from index 3.3"
                     },
                     "params": {
-                      "description": "JSONValue passed to the action"
+                      "type": "object",
+                      "description": "JSON object passed to the action"
                     }
                   }
                 }
