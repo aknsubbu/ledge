@@ -6,7 +6,7 @@ import { useCanAct, useClient } from './store'
 
 function appinfoWith(client: { kind: 'window' | 'lan'; scope?: 'control' | 'view' }) {
   const env = structuredClone(fixtures.slices.appinfo.ok)
-  env.data!.client = client
+  env.data!.client = client as typeof env.data.client
   return env
 }
 

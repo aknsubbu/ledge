@@ -39,7 +39,7 @@ function route(snapshot: unknown = { slices: { system: env(17) } }) {
 
 const sliceEvent = (name: string, e: unknown) => `event: slice\ndata: ${JSON.stringify({ name, slice: e })}\n\n`
 
-const flush = () => vi.advanceTimersByTimeAsync(0)
+const flush = () => (vi.isFakeTimers() ? vi.advanceTimersByTimeAsync(0) : new Promise((r) => setTimeout(r, 0)))
 const callsTo = (url: string) => calls.filter((c) => c.url === url)
 
 beforeEach(() => {
@@ -125,6 +125,7 @@ test('noHashMeansNoSessionCall', async () => {
 
 test('everyRequestSendsXLedgeAndSameOriginCredentials', async () => {
   stop = startStore()
+  await vi.waitFor(() => expect(callsTo('/api/events')).toHaveLength(1))
   await act('audio.setVolume', { value: 0.5 })
   expect(calls.length).toBeGreaterThan(2)
   for (const c of calls) {
