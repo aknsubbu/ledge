@@ -1,21 +1,36 @@
-import { render, screen } from '@testing-library/react'
-import { afterEach, expect, test } from 'vitest'
-import { FOCUS_KEY } from '../../lib/keys'
+import { screen } from '@testing-library/react'
+import { afterEach, expect, test, vi } from 'vitest'
+import type { RawEnvelope } from '../../store/types'
+import { renderScreen } from '../../test/harness'
 import { Component } from './index'
 
-afterEach(() => localStorage.clear())
+const NOW = 1_800_000_000
+const env = (data: unknown, status: RawEnvelope['status'] = 'ok', message?: string): RawEnvelope => ({
+  rev: 1,
+  status,
+  message,
+  updatedAt: NOW,
+  data,
+})
 
-test('focus.showsRemainingFromStorage', () => {
-  localStorage.setItem(
-    FOCUS_KEY,
-    JSON.stringify({ status: 'running', durationSec: 1500, endsAt: Date.now() + 600_000, remainingSec: 600 }),
-  )
-  render(<Component />)
+afterEach(() => vi.useRealTimers())
+
+test('focus.showsRemainingFromTimerSlice', () => {
+  renderScreen(<Component />, {
+    slices: { timer: env({ state: 'running', durationSec: 1500, endsAt: NOW + 600 }) },
+    now: NOW,
+  })
   expect(screen.getByText('10:00')).toBeTruthy()
+  expect(screen.getByText('remaining')).toBeTruthy()
 })
 
 test('focus.idleShowsTapToStart', () => {
-  render(<Component />)
+  renderScreen(<Component />, { slices: { timer: env({ state: 'idle', durationSec: 1500 }) }, now: NOW })
   expect(screen.getByText('25:00')).toBeTruthy()
   expect(screen.getByText('tap to start')).toBeTruthy()
+})
+
+test('focus.unavailableRendersGateMessage', () => {
+  renderScreen(<Component />, { slices: { timer: env(undefined, 'unavailable', 'Offline') }, now: NOW })
+  expect(screen.getByText('Offline')).toBeTruthy()
 })
