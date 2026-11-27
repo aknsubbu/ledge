@@ -2,7 +2,9 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-    <!-- Hardened runtime, NOT sandboxed. Exact set to be confirmed by spike S4. -->
+    <!-- Hardened runtime, NOT sandboxed. S4 confirmed: automation.apple-events, device.audio-input and
+         personal-information.calendars are required (tccd silently denies without them). Reminders,
+         Accessibility and Screen Recording need no entitlement. personal-information.location is untested. -->
     <key>com.apple.security.automation.apple-events</key>
     <true/>
     <key>com.apple.security.device.audio-input</key>

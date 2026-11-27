@@ -28,7 +28,7 @@ Every task's requirements implicitly include all of these.
 
 - **Platform:** macOS 15.0 deployment target; build on Xcode 27.2 / Swift 6.4 with `swiftLanguageModes: [.v5]`; arm64 only.
 - **Local only:** no telemetry, no analytics. Network egress is limited to Open-Meteo (weather); inbound LAN access exists only when the user turns it on (§3.8). No Anthropic keychain token read and no `/api/oauth/usage` call in v1.
-- **Never disturb Claude Code:** the hook shim fails open — if Ledge is not reachable within 150 ms it exits 0 with empty stdout. It must never print anything to stdout except a valid decision JSON.
+- **Never disturb Claude Code:** the hook shim fails open — if Ledge is not reachable within 150 ms it exits 0 with empty stdout; for non-decision events a listener that accepts but never answers is waited on for only **20 ms** (S5: 150 ms gives p95 178 ms), so async events may be dropped while the app is stalled — accepted. It must never print anything to stdout except a valid decision JSON.
 - **Dev safety:** no task and no test touches the real `~/.claude`. Spikes use a throwaway project dir with project-scoped `.claude/settings.json`. Installer tests use a temp `CLAUDE_CONFIG_DIR` and fixture files. The real installer runs only when the user chooses (task Q4). Build agents are themselves Claude sessions; a half-built PermissionRequest hook in the real settings would hang them.
 - **Bind & auth:** the loopback listener binds `127.0.0.1` only; every `/api/*` request needs the bearer token (header, or the `HttpOnly; SameSite=Strict` cookie it is exchanged for), `Host` must equal `127.0.0.1:<port>`, any `Origin` must equal `http://127.0.0.1:<port>`, and `POST` needs `X-Ledge: 1`. The **LAN listener exists only when `settings.ui.mode` ≠ `window`**, binds only private-range interface addresses (never `0.0.0.0` or public addresses), and requires a **paired-device cookie**, an allow-listed `Host`, same-origin `Origin`, and `X-Ledge: 1` on `POST` (§3.8). Hook ingress is a Unix socket at `~/Library/Application Support/Ledge/run/ingest.sock` (dir `0700`, socket `0600`, peer uid checked). Settings, Claude-hook install, permissions, pairing and device management are **loopback-only actions**; an iPad can never reach them.
 - **Sensitive data:** hook `tool_input`, commands and prompts are held in memory only; never written to disk or logs (log tool name + length only). Clipboard history is memory-only, max 20 items, and skips pasteboard items typed `org.nspasteboard.ConcealedType` or `org.nspasteboard.TransientType`.
@@ -44,7 +44,7 @@ Every task's requirements implicitly include all of these.
 
 The five failure modes the spec implies but no feature list exercises. Each line has its test in the owning task (task id in brackets).
 
-1. **App down / hook hangs → Claude session blocks.** Expect: shim exits 0 silently ≤ 50 ms when no socket, stale socket file, or socket accepting but never answering; PermissionRequest wait is bounded by `approvalTimeoutSec` and the hook's configured `timeout` is larger. [C1, C2]
+1. **App down / hook hangs → Claude session blocks.** Expect: shim exits 0 silently ≤ 50 ms when no socket or a stale socket file, and ≤ 50 ms p95 (20 ms reply wait) for non-decision events when the socket accepts but never answers; PermissionRequest wait is bounded by `approvalTimeoutSec` and the hook's configured `timeout` is larger. [C1, C2]
 2. **Stale click applied to the wrong request.** User answers in the terminal; Ledge's card is stale; a later click must not approve a *different* request. Decisions are keyed by `approvalId` and only valid in state `pending`. [C2, U3]
 3. **Out-of-order / lost events, crashes.** Async hooks don't guarantee order; sessions may die without `SessionEnd`. Status must not regress (`needsYou` → `working` only via resolution), and dead sessions are reaped by pid + start time. [C2, C6]
 4. **Prompt injected into a busy or wrong target.** Injection only when status is `idle`/`done` (confirm dialog otherwise), only to a tab whose tty matches the session's tty, never to non-Terminal/iTerm/tmux terminals (clipboard fallback). [C5, I3]
@@ -300,23 +300,24 @@ public actor Hub {
 ### 3.5 Ingest protocol (shim → Ledge, HTTP/1.1 over the Unix socket)
 - `POST /ingest/hook` body `{"v":1,"event":"PermissionRequest","payload":<raw stdin JSON>,"claudePid":Int?,"tty":String?,"termProgram":String?,"ts":Int /*unix ns at shim start*/}`.
   - Non-decision events: respond `204` immediately.
-  - `PermissionRequest`: response held open until decision. `200 {"decision":"allow"|"deny"|"none","message":String?}`. If the shim dies the connection closes → approval becomes `resolvedElsewhere`.
+  - `PermissionRequest`: response held open until decision. `200 {"decision":"allow"|"deny"|"none","message":String?}`. **S1/S5 findings:** if the shim dies the held connection closes (S5: detected in ~3–5 ms via `consumeWithCancellationOnInboundClose`), but answering the dialog in the terminal does NOT kill the hook (S1: it runs on to its deadline). So `resolvedElsewhere` is inferred, not signalled: the shim self-terminates at `approvalTimeoutSec`, and any later event for the same session (`PreToolUse`, `PostToolUse`, `PostToolUseFailure`, `UserPromptSubmit`, `Stop`, `SessionEnd`) sweeps that session's pending approvals to `resolvedElsewhere`. A late Ledge reply after a terminal answer is ignored by Claude.
 - `POST /ingest/statusline` body `{"v":1,"payload":<raw stdin JSON>,"claudePid":Int?,"tty":String?,"ts":Int}` → `204`.
 - Shim stdout rules: `ledge-hook PermissionRequest` prints decision JSON only for `allow`/`deny`; `ledge-hook <other>` prints nothing; `ledge-statusline` prints only what the original command printed (byte-identical), or nothing if none.
 - Hook config the installer writes (command path is stable: `~/.ledge/bin/ledge-hook`, refreshed by the app at launch):
-  `PermissionRequest` → `{"type":"command","command":"~/.ledge/bin/ledge-hook PermissionRequest","timeout": approvalTimeoutSec+20}`; `SessionStart, SessionEnd, UserPromptSubmit, PreToolUse, Notification, Stop` → same shape with `"async": true`. `statusLine.command` → `~/.ledge/bin/ledge-statusline`; the original statusLine object is saved to `~/.ledge/original-statusline.json`.
+  `PermissionRequest` → `{"type":"command","command":"~/.ledge/bin/ledge-hook PermissionRequest","timeout": approvalTimeoutSec+20}`; `SessionStart, SessionEnd, UserPromptSubmit, PreToolUse, PostToolUse, PostToolUseFailure, Notification, Stop` → same shape with `"async": true` (`PostToolUse`/`PostToolUseFailure` are the resolved-elsewhere signal; their firing is verified in the C4 live gate — if absent the sweep still works via the next `PreToolUse`/`Stop`). `statusLine.command` → `~/.ledge/bin/ledge-statusline`; the original statusLine object is saved to `~/.ledge/original-statusline.json`.
 
 ### 3.6 Session status machine (owned by C2; precedence rules)
 | event | effect |
 |---|---|
 | `SessionStart` | create session, `idle` |
 | `UserPromptSubmit` | `working`, clear `done` |
-| `PreToolUse` | `working` unless a pending approval exists; `activity` = summarized tool call |
+| `PreToolUse` | `working` unless a pending approval exists (but a `PreToolUse` for the same session whose `ts` is later than the Approval's `createdAt` sweeps it to `resolvedElsewhere`); `activity` = summarized tool call |
 | `PermissionRequest` | create Approval `pending`; session `needsYou` |
 | `Notification` `permission_prompt`/`elicitation_dialog`/`agent_needs_input` | `needsYou` (no Approval if none pending) |
 | `Notification` `idle_prompt` | `idle` unless `done` |
 | decision sent / `PostToolUse` for same tool / `Stop` | pending Approval resolved; session → `working` (decision) or `done` (`Stop`) |
 | `Stop` | `done`; `activity` = first 80 chars of `last_assistant_message` |
+| `PermissionRequest` answered `deny` with `interrupt:true` | **no `Stop` fires (S1)** — Ledge sets the session `idle` itself and resolves the Approval `denied` |
 | `SessionEnd` | remove session |
 | any event with `agent_id` | updates parent's `activity` only; never creates a card. **Exception:** a subagent `PermissionRequest` creates an Approval on the parent session (otherwise its hook would block with no reply) |
 Per-session `lastTs`: a status-changing event with `ts < lastTs` is ignored (except `SessionEnd`). Sessions with no events for 60 min and a live pid → `idle`; dead pid (pid + start time) → reaped (C6).

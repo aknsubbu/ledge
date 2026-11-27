@@ -229,6 +229,12 @@ Index: `../2026-11-26-ledge-mac-app.md` (read first); foundation: `W0-foundation
 
 ## C1 — Shims: `ledge-hook` and `ledge-statusline`
 
+> **AMENDED (S5 finding) — shim IO rules: never call `shutdown(SHUT_WR)` (it cancels a held approval instantly); always read the server reply before exiting (fire-and-forget lost 209/210 events); set `SO_NOSIGPIPE`; use ONE overall deadline across connect+write+read; non-decision events wait at most 20 ms for the reply, `PermissionRequest` waits for the decision up to the hook `timeout`. Tests: `ShimIOTests.testDoesNotHalfCloseWriteSide`, `testReadsReplyBeforeExit`, `testNonDecisionEventTimesOutAt20ms`, `testSingleDeadlineAcrossPhases`.**
+
+> **AMENDED (S4 finding) — shims run under Claude Code in the terminal, not under Ledge.app, so they inherit NO Ledge TCC grants: `ledge-hook`/`ledge-statusline` and `LedgeShimCore` must make no call that needs a macOS permission (EventKit, microphone, Apple Events, AX, screen capture, location). They only read stdin, walk the process tree, and talk over the Unix socket. Add a test that greps `Sources/LedgeShimCore` and the two executables for imports of EventKit/AVFoundation/ApplicationServices/ScreenCaptureKit/CoreLocation and fails if found.**
+
+> **AMENDED (S1 finding) — the real `claude` executable path is `.../claude/versions/<semver>`, so its `proc_pidpath` basename is a version number, not `claude`. `claudePid` discovery in `LedgeShimCore` must match on argv[0] / `ps comm` == `claude` (and, as fallback, a `proc_pidpath` containing `/claude/versions/`), never on the exe basename. Add test `ClaudePidWalkTests.testMatchesVersionedBinaryByArgv0`.**
+
 > **AMENDED — Resolution #5: ALL shim logic (UDS client, ancestor walk, original-command runner, reply parser) lives once in `Sources/LedgeShimCore/**` (target created by T0.1); each executable is a thin `main.swift`. Ignore the plan below that duplicates `ProcessTree.swift`/`ShimIO.swift` per executable and the `Tests/ledge-hookTests` targets. Widen the claude-process match per S1 Q6; send `tmux: Bool?` in the ingest.**
 **Wave** 2 · **Depends** T0.2, S5 (also reads S1 Q6, see gaps) · **Model** sonnet · **Owns** `Sources/LedgeShimCore/**`, `Sources/ledge-hook/**`, `Sources/ledge-statusline/**`, `Tests/LedgeShimCoreTests/**`
 
@@ -262,6 +268,12 @@ Index: `../2026-11-26-ledge-mac-app.md` (read first); foundation: `W0-foundation
 ---
 
 ## C2 — ClaudeService, SessionRegistry, ApprovalBroker, ToolSummarizer
+
+> **AMENDED (S1/S3 findings) — `resolvedElsewhere` is inferred, not signalled (index §3.5/§3.6): the held connection does not close when the user answers in the terminal. Implement the sweep on later same-session events, expiry at `approvalTimeoutSec` (default stays 50), and `deny`+`interrupt:true` ⇒ session `idle` with no `Stop`. Match a PermissionRequest to its tool call on `session_id + tool_name + tool_input` (identical parallel calls are an accepted edge case). `Notification permission_prompt` arrives ~6 s after the hook starts; it must not create a second Approval. Tests: `ApprovalBrokerTests.testLaterPreToolUseSweepsPendingToResolvedElsewhere`, `testDenyInterruptSetsSessionIdleWithoutStop`, `testPermissionPromptNotificationDoesNotDuplicateApproval`, `testLateDecisionAfterSweepIsHarmless`.**
+
+> **AMENDED (S5 finding) — the held `PermissionRequest` route MUST wait inside `request.body.consumeWithCancellationOnInboundClose` (or `collect()` then `withCancellationOnInboundClose`); a plain `await` is never cancelled when the shim dies (S5: 0/15 vs 25/25). On cancel, the Approval is removed within 100 ms. On shutdown, resolve all pending approvals with no-decision BEFORE stopping the server. Tests: `ApprovalBrokerTests.testShimKillCancelsPendingApproval`, `testShutdownResolvesPendingBeforeServerStop`.**
+
+> **AMENDED (security review) — fail closed: a broker timeout, socket error, malformed reply or Ledge shutdown must NEVER produce an `allow` reply; the shim prints nothing so Claude falls through to its own terminal prompt. Add tests `ApprovalBrokerTests.testTimeoutNeverAllows`, `testMalformedDecisionNeverAllows`, `testShutdownReleasesWithNoDecision`.**
 
 > **AMENDED — Resolutions #3/#6/#9: also create `Sources/LedgeClaude/ClaudeShared.swift` (shared registry/broker/metrics sink, `install(_:)` for tests); a subagent `PermissionRequest` creates an Approval on the parent; `Session.managed?` exists; `terminal` uses the ingest `tmux` flag.**
 **Wave** 2 · **Depends** C1, T0.3, S1 (S5 via T0.3) · **Model** sonnet · **Owns** `Sources/LedgeClaude/{ClaudeService,ClaudeShared,ClaudeEvent,StatusMachine,SessionRegistry,ApprovalBroker,ToolSummarizer,GitRootResolver}.swift`, `Tests/LedgeClaudeTests/Claude*`, `…/StatusMachine*`, `…/Approval*`, `…/ToolSummarizer*`, `…/SessionRegistry*`
@@ -316,6 +328,8 @@ Index: `../2026-11-26-ledge-mac-app.md` (read first); foundation: `W0-foundation
 ---
 
 ## C3 — UsageService + StatuslineStore
+
+> **AMENDED (S1/S3 findings) — real statusline shape (docs/spikes/S3-*.md): `rate_limits` appears ~5 s into a session, before any API response; `five_hour` and `seven_day` can be independently absent (a 5-hour window can vanish after its reset: show last-known with an 'as of' time, never 0%); `used_percentage` is an Int; `resets_at` is int epoch seconds; `spend_limit` optional; `context_window.used_percentage` is null for the first captures (decode null, show '—'); unknown extra keys (`remaining_percentage`, `current_usage`, `prompt_cache`, `session_name`, `effort.level`, `exceeds_200k_tokens`) are ignored. `refreshInterval` is honoured while idle (5 s), so the wrapper/installer sets `statusLine.refreshInterval: 5` only if the user's original statusLine has none.**
 **Wave** 2 · **Depends** C2, T0.3, S3 · **Model** sonnet · **Owns** `Sources/LedgeClaude/{UsageService,StatuslineStore}.swift`, `Tests/LedgeClaudeTests/{Usage,Statusline}*`
 
 **Interfaces — Consumes:** `StatuslineSink`, `SessionMetricsUpdating` (C2, via `ClaudeShared`), fixtures `contracts/fixtures/statusline/{full,no-rate-limits,null-context,spend-limit}.json` (read by `#filePath`-relative path, read-only).
@@ -345,6 +359,10 @@ Index: `../2026-11-26-ledge-mac-app.md` (read first); foundation: `W0-foundation
 ---
 
 ## C4 — InstallerService + InstallPlanner
+
+> **AMENDED (S1/S3 findings) — install plan adds async `PostToolUse` and `PostToolUseFailure` hooks per index §3.5; the live gate verifies they fire and reports if not.**
+
+> **AMENDED (S5 finding) — after copying the shim into `~/.ledge/bin`, exec it once with `--selftest` (a fresh binary's first run costs 25–80 ms and would otherwise hit the user's first hook).**
 **Wave** 2 · **Depends** C1, T0.3, S3 · **Model** sonnet · **Owns** `Sources/LedgeClaude/{InstallerService,InstallPlanner,ShimDeployer}.swift`, `Tests/LedgeClaudeTests/{Install,ShimDeployer}*`
 
 **Interfaces — Consumes:** index §3.5 hook shapes, `InstallPlan` from `contracts/schema/installplan.json` (assumed `Change{kind,path,summary}`; verify), `ConfigStore`.

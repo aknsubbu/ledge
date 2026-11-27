@@ -49,6 +49,8 @@ Order: **T0.1 → T0.2 → T0.3 → T0.4** is serial. **S1–S5 and P1–P3 run 
 
 ## T0.3 — Hub, ConfigStore, server (UI + ingest), composition root, service stubs
 
+> **AMENDED (S5 finding) — ingest server hardening from S5: reject a socket path of 104 bytes or more with a clear error (a 131-byte path made the server exit 0 with a misleading log); `chmod 0600` the socket after bind (it is created 0755); hold a single-instance lock (`flock` on `run/ledge.lock`; a second instance exits non-zero instead of stealing the path); set `maximumGracefulShutdownDuration` (2 s) as a backstop against held handlers. Tests: `IngestServerTests.testRejectsOverlongSocketPath`, `testSocketIs0600AfterBind`, `testSecondInstanceExitsNonZero`, `testShutdownBoundedWithHeldHandler`.**
+
 > **AMENDED — the listener scaffolding also defines (all frozen after this task): `Principal`, `AuthDecision`, `RequestInfo` (method, path, headers, peer, `onStreamClose`), `AnySliceEnvelope` (returned by `Hub.snapshot()`), `AuthPolicy` exactly as in index §3.8 (principal-aware `filter`/`allows`), and `ListenerRegistry.closeStreams(where:)`; `LoopbackAuth` returns `.allow(.loopback)`. Tests: `AuthPolicyTests.testRateLimitedDecisionYields429WithRetryAfter`, `ListenerRegistryTests.testCloseStreamsWherePrincipalMatches`.**
 **Wave** 0 · **Depends** T0.2 · **Model** sonnet · **Owns** `Sources/LedgeCore/**` (except `Stores/**`), `Sources/LedgeServer/**`, `Sources/LedgeApp/**`, stub service files listed below, `Tests/LedgeCoreTests/**`, `Tests/LedgeServerTests/**`
 

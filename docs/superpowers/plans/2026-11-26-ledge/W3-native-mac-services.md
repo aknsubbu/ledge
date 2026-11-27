@@ -92,6 +92,8 @@ public final class CalendarService: LedgeService { public init(); public init(st
 
 ## N2 — AudioService, DisplayService, PowerActionsService
 
+> **AMENDED (P3 findings) — DisplayServices Get/Set/CanChange symbols and login.framework `SACLockScreenImmediate` both dlopen/dlsym fine on this macOS. With the lid closed (clamshell) there is no built-in display: publish `display.builtIn=false`, omit brightness and return a typed `unavailable` error for `display.setBrightness` (external displays need DDC; `m1ddc` is not installed — untested, P2-priority). Real brightness set/restore and real screen lock were NOT exercised in P3: unit-test both behind injected `BrightnessControlling`/`ScreenLocking` fakes, and add manual opt-in checks (`LEDGE_LIVE_TESTS=1`, lid open; locking only after the user opts in). The Ctrl-Cmd-Q System Events fallback needs Accessibility (not trusted for the agent process tree).**
+
 > **AMENDED — Resolution #5: `audio.outputVolume`/`outputMuted` are optional in the contract (nil when the output has no software volume); the slice stays `ok`.**
 **Wave** 3 · **Depends** T0.3 (+ P3 for lock/brightness; S4 for the lock fallback) · **Model** sonnet (P0) · **Owns** `Sources/LedgeMac/{Audio*,Display*,PowerActions*}.swift`, `Tests/LedgeMacTests/{Audio*,Display*,PowerActions*}.swift`
 
@@ -369,6 +371,8 @@ public final class AppleScriptProvider: NowPlayingProviding { public init(script
 ---
 
 ## N6 — FocusService, DictationService
+
+> **AMENDED (P3 findings) — Focus state is NOT readable (`~/Library/DoNotDisturb/DB/Assertions.json` and `ModeConfigurations.json` → "Operation not permitted" without Full Disk Access): publish `focus.supported=false` for state and never require real state in tests. Focus toggling goes through `shortcuts run <name>` only for names listed by `shortcuts list` (10–30 ms, 5 shortcuts exist here); a missing name exits 1 in ~0.2 s with "Couldn't find shortcut" → map any non-zero exit to a typed error, wrap with a 5 s timeout. Success exit code and latency are untested: validate in the live gate with a harmless user-chosen Shortcut, never one the plan creates.**
 **Wave** 3 · **Depends** T0.3 (+ P3 for focus; S4 for dictation) · **Model** sonnet (focus P1, dictation P2) · **Owns** `Sources/LedgeMac/{Focus*,Dictation*}.swift`, `Tests/LedgeMacTests/{Focus*,Dictation*}.swift`
 
 **Files — Replace/Create:** `FocusService.swift`, `FocusAdapters.swift`, `DictationService.swift`, `DictationAdapters.swift`; tests `FocusServiceTests.swift`, `FocusFakes.swift`, `DictationServiceTests.swift`, `DictationFakes.swift`.
