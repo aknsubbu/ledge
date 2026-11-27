@@ -1,0 +1,74 @@
+/* Mac screen additions. Base layout and colours come from the wireframe CSS (#mac, .seg, .tiles, .vs, .win, .dock, .acts). */
+#mac .vs[aria-disabled='true'],
+#mac .tile:disabled,
+#mac .snap:disabled,
+#mac .dock button:disabled,
+#mac .acts button:disabled {
+  opacity: 0.45;
+}
+
+#mac .dock img {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+}
+
+#mac .rel {
+  position: relative;
+  display: inline-flex;
+}
+
+#mac .pop {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 0;
+  z-index: 5;
+  width: 360px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  background: #1c1c1e;
+  border-radius: 20px;
+  padding: 10px;
+}
+
+#mac .pop .t {
+  justify-content: flex-start;
+  text-align: left;
+}
+
+#mac .hold {
+  position: relative;
+  padding-right: 40px;
+}
+
+/* Progress ring at the right edge of the button; the fill runs for the hold time (CSS only, no rAF). */
+#mac .hold-ring {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  width: 22px;
+  height: 22px;
+  margin-top: -11px;
+  transform: rotate(-90deg);
+  pointer-events: none;
+}
+
+#mac .hold-ring circle {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 4;
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  opacity: 0.85;
+}
+
+#mac .hold.on .hold-ring circle {
+  animation: mac-hold-fill var(--ms) linear forwards;
+}
+
+@keyframes mac-hold-fill {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
