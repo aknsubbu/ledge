@@ -28,7 +28,7 @@ import LedgeCore
         let b = broker(ManualClock())
         let (a, sa) = await create(b, ts: 1)
         #expect(await b.sweep(sessionId: "s1", eventTs: 2, matchKey: nil) == 1)   // A resolved by Stop
-        #expect(await next(sa) == .none)
+        #expect(await next(sa) == ApprovalDecision.none)
         let (nb, sb) = await create(b, ts: 3)
         await #expect(throws: LedgeError.self) { try await b.decide(id: a.id, .allow) }
         #expect(await state(b, nb.id) == .pending)
