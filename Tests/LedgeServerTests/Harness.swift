@@ -72,10 +72,10 @@ struct ServerHarness {
 
     var authHeaders: [String: String] { ["Cookie": "ledge_token=\(token)", "X-Ledge": "1"] }
 
-    func get(_ path: String, headers: [String: String]? = nil) throws -> HTTPReply {
-        try httpRequest(port: port, path: path, headers: headers ?? authHeaders)
+    func get(_ path: String, headers: [String: String]? = nil) async throws -> HTTPReply {
+        try await httpRequest(port: port, path: path, headers: headers ?? authHeaders)
     }
-    func post(_ path: String, body: Data = Data("{}".utf8), headers: [String: String]? = nil) throws -> HTTPReply {
-        try httpRequest(port: port, method: "POST", path: path, headers: headers ?? authHeaders, body: body)
+    func post(_ path: String, body: Data = Data("{}".utf8), headers: [String: String]? = nil) async throws -> HTTPReply {
+        try await httpRequest(port: port, method: "POST", path: path, headers: headers ?? authHeaders, body: body)
     }
 }

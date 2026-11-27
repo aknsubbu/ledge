@@ -57,7 +57,8 @@ final class RawConnection: @unchecked Sendable {
     }
 
     /// Reads until EOF or `timeout`. `timedOut` is true when the deadline fired first.
-    func readAll(timeout: TimeInterval) -> (data: Data, timedOut: Bool) {
+    func readAll(timeout: TimeInterval) async -> (data: Data, timedOut: Bool) { await blocking { self.readAllSync(timeout: timeout) } }
+    private func readAllSync(timeout: TimeInterval) -> (data: Data, timedOut: Bool) {
         var out = Data()
         let deadline = Date().addingTimeInterval(timeout)
         while true {
@@ -70,7 +71,8 @@ final class RawConnection: @unchecked Sendable {
     }
 
     /// Accumulates text until `marker` appears; returns nil on EOF/timeout (partial text in `lastText`).
-    func read(until marker: String, timeout: TimeInterval) -> String? {
+    func read(until marker: String, timeout: TimeInterval) async -> String? { await blocking { self.readSync(until: marker, timeout: timeout) } }
+    private func readSync(until marker: String, timeout: TimeInterval) -> String? {
         let deadline = Date().addingTimeInterval(timeout)
         while !text.contains(marker) {
             switch readChunk(until: deadline) {
@@ -83,7 +85,8 @@ final class RawConnection: @unchecked Sendable {
     private(set) var text = ""
 
     /// True when the peer closed the connection within `timeout` (reads EOF or reset), ignoring leftover bytes.
-    func waitForClose(timeout: TimeInterval) -> Bool {
+    func waitForClose(timeout: TimeInterval) async -> Bool { await blocking { self.waitForCloseSync(timeout: timeout) } }
+    private func waitForCloseSync(timeout: TimeInterval) -> Bool {
         let deadline = Date().addingTimeInterval(timeout)
         while true {
             switch readChunk(until: deadline) {
@@ -161,21 +164,21 @@ private func dechunk(_ data: Data) -> Data {
 func httpRequest(
     port: Int, method: String = "GET", path: String, host: String? = nil,
     headers: [String: String] = [:], body: Data? = nil, timeout: TimeInterval = 10
-) throws -> HTTPReply {
+) async throws -> HTTPReply {
     let conn = try RawConnection.tcp(port: port)
-    return try exchange(conn, method: method, path: path, host: host ?? "127.0.0.1:\(port)", headers: headers, body: body, timeout: timeout)
+    return try await exchange(conn, method: method, path: path, host: host ?? "127.0.0.1:\(port)", headers: headers, body: body, timeout: timeout)
 }
 
 func exchange(
     _ conn: RawConnection, method: String, path: String, host: String,
     headers: [String: String], body: Data?, timeout: TimeInterval
-) throws -> HTTPReply {
+) async throws -> HTTPReply {
     let head = buildRequest(method: method, path: path, host: host, headers: headers, bodyLength: body?.count)
     DispatchQueue.global().async {
         conn.send(head)
         if let body { conn.send(body) }
     }
-    let (raw, _) = conn.readAll(timeout: timeout)
+    let (raw, _) = await conn.readAll(timeout: timeout)
     guard let reply = parseReply(raw) else { throw POSIXError(.EBADMSG) }
     return reply
 }
@@ -196,4 +199,12 @@ func eventually(timeout: TimeInterval = 5, _ cond: @escaping () async -> Bool) a
         try? await Task.sleep(for: .milliseconds(10))
     }
     return await cond()
+}
+
+/// Blocking socket reads must not run on the Swift concurrency pool: the server handlers share it, and a
+/// pool full of blocked test threads would starve them.
+func blocking<T: Sendable>(_ work: @escaping @Sendable () -> T) async -> T {
+    await withCheckedContinuation { cont in
+        DispatchQueue.global().async { cont.resume(returning: work()) }
+    }
 }

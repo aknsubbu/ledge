@@ -44,13 +44,13 @@ struct IngestHarness {
         let server = IngestServer(paths: paths, handler: handler, peerUID: peerUID ?? IngestServer.defaultPeerUID, logger: NullLogger())
         try server.acquire()
         let task = Task { try await server.run() }
-        await server.waitUntilListening()
+        try await server.waitUntilListening()
         return IngestHarness(server: server, paths: paths, task: task)
     }
 
-    func post(_ path: String, body: Data) throws -> HTTPReply {
+    func post(_ path: String, body: Data) async throws -> HTTPReply {
         let conn = try RawConnection.unix(path: socket)
-        return try exchange(conn, method: "POST", path: path, host: "ledge", headers: ["Content-Type": "application/json"], body: body, timeout: 5)
+        return try await exchange(conn, method: "POST", path: path, host: "ledge", headers: ["Content-Type": "application/json"], body: body, timeout: 5)
     }
 }
 
@@ -91,7 +91,7 @@ enum Fixture {
     @Test func testNonDecisionEventReturns204AndHandlerCalledOnce() async throws {
         let handler = RecordingHandler()
         let h = try await IngestHarness.start(handler: handler)
-        let r = try h.post("/ingest/hook", body: try Fixture.hook("PreToolUse"))
+        let r = try await h.post("/ingest/hook", body: try Fixture.hook("PreToolUse"))
         #expect(r.status == 204)
         #expect(handler.hooks.count == 1)
         #expect(handler.hooks.first?.event == "PreToolUse")
@@ -101,7 +101,7 @@ enum Fixture {
     @Test func testStatuslineReturns204() async throws {
         let handler = RecordingHandler()
         let h = try await IngestHarness.start(handler: handler)
-        let r = try h.post("/ingest/statusline", body: try Fixture.statusline("full"))
+        let r = try await h.post("/ingest/statusline", body: try Fixture.statusline("full"))
         #expect(r.status == 204)
         #expect(handler.statuslines.count == 1)
         h.server.shutdown(); _ = try? await h.task.value
@@ -109,8 +109,8 @@ enum Fixture {
 
     @Test func testBadBodyIs400AndUnknownPathIs404() async throws {
         let h = try await IngestHarness.start(handler: RecordingHandler())
-        #expect(try h.post("/ingest/hook", body: Data("{nope".utf8)).status == 400)
-        #expect(try h.post("/ingest/other", body: Data("{}".utf8)).status == 404)
+        #expect(try await h.post("/ingest/hook", body: Data("{nope".utf8)).status == 400)
+        #expect(try await h.post("/ingest/other", body: Data("{}".utf8)).status == 404)
         h.server.shutdown(); _ = try? await h.task.value
     }
 
@@ -123,9 +123,9 @@ enum Fixture {
         conn.send(body)
         #expect(await eventually { handler.holding == 1 })
         // Nothing comes back while the handler is pending.
-        #expect(conn.read(until: "HTTP/1.1", timeout: 0.4) == nil)
+        #expect(await conn.read(until: "HTTP/1.1", timeout: 0.4) == nil)
         handler.release(HookReply(decision: .allow))
-        let (raw, _) = conn.readAll(timeout: 5)
+        let (raw, _) = await conn.readAll(timeout: 5)
         let reply = try #require(parseReply(raw))
         #expect(reply.status == 200)
         #expect(try JSONDecoder().decode(HookReply.self, from: reply.body) == HookReply(decision: .allow))
@@ -153,7 +153,7 @@ enum Fixture {
         let body = try Fixture.hook("PreToolUse")
         conn.send(buildRequest(method: "POST", path: "/ingest/hook", host: "ledge", headers: [:], bodyLength: body.count))
         conn.send(body)
-        let (raw, _) = conn.readAll(timeout: 3)
+        let (raw, _) = await conn.readAll(timeout: 3)
         #expect(parseReply(raw) == nil)
         #expect(handler.hooks.isEmpty)
         h.server.shutdown(); _ = try? await h.task.value
@@ -162,7 +162,7 @@ enum Fixture {
     @Test func testRealPeerUidCheckAcceptsSameUser() async throws {
         let handler = RecordingHandler()
         let h = try await IngestHarness.start(handler: handler)   // default getter reads LOCAL_PEERCRED
-        #expect(try h.post("/ingest/hook", body: try Fixture.hook("Stop")).status == 204)
+        #expect(try await h.post("/ingest/hook", body: try Fixture.hook("Stop")).status == 204)
         h.server.shutdown(); _ = try? await h.task.value
     }
 
@@ -195,7 +195,7 @@ enum Fixture {
             #expect(e.exitCode != 0)
         }
         // The first instance still owns the path and keeps serving.
-        let r = try first.post("/ingest/hook", body: try Fixture.hook("Stop"))
+        let r = try await first.post("/ingest/hook", body: try Fixture.hook("Stop"))
         #expect(r.status == 204)
         first.server.shutdown(); _ = try? await first.task.value
         // After a clean shutdown the lock is free again.

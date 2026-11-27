@@ -13,13 +13,13 @@ import LedgeCore
             extraRoutes: { router in router.get("extra/ping") { _, _ in "pong" } }
         ))
         #expect(second != h.port)
-        let r = try httpRequest(port: second, path: "/api/snapshot")
+        let r = try await httpRequest(port: second, path: "/api/snapshot")
         #expect(r.status == 200)
         #expect(r.text.contains("shared"))
-        #expect(try httpRequest(port: second, path: "/extra/ping").text == "pong")
+        #expect(try await httpRequest(port: second, path: "/extra/ping").text == "pong")
         // The first listener has no extra route and still works.
-        #expect(try h.get("/extra/ping", headers: [:]).status == 404)
-        #expect(try h.get("/api/snapshot").status == 200)
+        #expect(try await h.get("/extra/ping", headers: [:]).status == 404)
+        #expect(try await h.get("/api/snapshot").status == 200)
     }
 
     @Test func testRemoveListenerRefusesNewConnectionsAndClosesSSE() async throws {
@@ -31,11 +31,11 @@ import LedgeCore
         let began = Date()
         await h.registry.remove("lan")
         #expect(Date().timeIntervalSince(began) < 4)
-        #expect(sse.waitForClose(timeout: 3))
+        #expect(await sse.waitForClose(timeout: 3))
         #expect(await eventually { await h.hub.connectedClients == 0 })
         #expect(throws: POSIXError.self) { _ = try RawConnection.tcp(port: port) }
         // The other listener is unaffected.
-        #expect(try h.get("/api/snapshot").status == 200)
+        #expect(try await h.get("/api/snapshot").status == 200)
     }
 
     @Test func testAuthPolicyFilterAppliedToSnapshotAndSSE() async throws {
@@ -49,14 +49,14 @@ import LedgeCore
         let h = try await ServerHarness.start(policy: policy)
         await h.hub.publish("note", status: .ok, message: nil, data: Note(text: "secret"))
 
-        let snap = try httpRequest(port: h.port, path: "/api/snapshot")
+        let snap = try await httpRequest(port: h.port, path: "/api/snapshot")
         #expect(snap.text.contains("REDACTED"))
         #expect(!snap.text.contains("secret"))
 
         let conn = try openRequest(port: h.port, path: "/api/events")
         #expect(await eventually { await h.hub.connectedClients == 1 })
         await h.hub.publish("note", status: .ok, message: nil, data: Note(text: "secret2"))
-        let text = try #require(conn.read(until: "REDACTED", timeout: 5))
+        let text = try #require(await conn.read(until: "REDACTED", timeout: 5))
         #expect(!text.contains("secret2"))
     }
 
@@ -65,7 +65,7 @@ import LedgeCore
         policy.allowsFn = { action, _ in action != "count.me" }
         let svc = CountingService()
         let h = try await ServerHarness.start(policy: policy, services: [svc])
-        let r = try httpRequest(port: h.port, method: "POST", path: "/api/actions/count.me", body: Data("{}".utf8))
+        let r = try await httpRequest(port: h.port, method: "POST", path: "/api/actions/count.me", body: Data("{}".utf8))
         #expect(r.status == 403)
         #expect((r.json?["error"] as? [String: Any])?["code"] as? String == "denied")
         #expect(svc.count == 0)
@@ -89,11 +89,11 @@ import LedgeCore
             if case .device(let id, _) = principal { return id == "d1" }
             return false
         }
-        #expect(d1.waitForClose(timeout: 3))
+        #expect(await d1.waitForClose(timeout: 3))
         #expect(await eventually { await h.hub.connectedClients == 1 })
         // d2 still receives events.
         await h.hub.publish("note", status: .ok, message: nil, data: Note(text: "still-here"))
-        #expect(d2.read(until: "still-here", timeout: 5) != nil)
+        #expect(await d2.read(until: "still-here", timeout: 5) != nil)
     }
 
     @Test func testOnStreamCloseHookFiresWhenStreamEnds() async throws {

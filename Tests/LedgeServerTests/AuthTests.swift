@@ -7,49 +7,49 @@ import LedgeCore
 @Suite struct AuthTests {
     @Test func testNoTokenIs401() async throws {
         let h = try await ServerHarness.start()
-        #expect(try h.get("/api/snapshot", headers: [:]).status == 401)
-        #expect(try h.get("/api/snapshot", headers: ["Cookie": "ledge_token=wrong", "X-Ledge": "1"]).status == 401)
+        #expect(try await h.get("/api/snapshot", headers: [:]).status == 401)
+        #expect(try await h.get("/api/snapshot", headers: ["Cookie": "ledge_token=wrong", "X-Ledge": "1"]).status == 401)
     }
 
     @Test func testWrongHostIs403() async throws {
         let h = try await ServerHarness.start()
-        let r = try httpRequest(port: h.port, path: "/api/snapshot", host: "evil.example:\(h.port)", headers: h.authHeaders)
+        let r = try await httpRequest(port: h.port, path: "/api/snapshot", host: "evil.example:\(h.port)", headers: h.authHeaders)
         #expect(r.status == 403)
-        let wrongPort = try httpRequest(port: h.port, path: "/api/snapshot", host: "127.0.0.1:1", headers: h.authHeaders)
+        let wrongPort = try await httpRequest(port: h.port, path: "/api/snapshot", host: "127.0.0.1:1", headers: h.authHeaders)
         #expect(wrongPort.status == 403)
         // Host is checked on static paths too (DNS rebinding must not even read index.html).
-        #expect(try httpRequest(port: h.port, path: "/", host: "evil.example", headers: [:]).status == 403)
+        #expect(try await httpRequest(port: h.port, path: "/", host: "evil.example", headers: [:]).status == 403)
     }
 
     @Test func testForeignOriginIs403() async throws {
         let h = try await ServerHarness.start()
         var hdr = h.authHeaders
         hdr["Origin"] = "http://evil.example"
-        #expect(try h.get("/api/snapshot", headers: hdr).status == 403)
+        #expect(try await h.get("/api/snapshot", headers: hdr).status == 403)
         hdr["Origin"] = "http://127.0.0.1:\(h.port)"
-        #expect(try h.get("/api/snapshot", headers: hdr).status == 200)
+        #expect(try await h.get("/api/snapshot", headers: hdr).status == 200)
     }
 
     @Test func testPostWithoutXLedgeIs403() async throws {
         let h = try await ServerHarness.start()
-        let r = try h.post("/api/actions/nope", headers: ["Cookie": "ledge_token=\(h.token)"])
+        let r = try await h.post("/api/actions/nope", headers: ["Cookie": "ledge_token=\(h.token)"])
         #expect(r.status == 403)
     }
 
     @Test func testCookieTokenAccepted() async throws {
         let h = try await ServerHarness.start()
-        #expect(try h.get("/api/snapshot").status == 200)
+        #expect(try await h.get("/api/snapshot").status == 200)
     }
 
     @Test func testBearerIsAcceptedOnlyOnSessionExchange() async throws {
         let h = try await ServerHarness.start()
         let bearer = ["Authorization": "Bearer \(h.token)", "X-Ledge": "1"]
-        #expect(try h.get("/api/snapshot", headers: bearer).status == 401)
+        #expect(try await h.get("/api/snapshot", headers: bearer).status == 401)
 
-        let ok = try h.post("/api/session", body: Data(), headers: bearer)
+        let ok = try await h.post("/api/session", body: Data(), headers: bearer)
         #expect(ok.status == 204)
         #expect(ok.headers["set-cookie"] == "ledge_token=\(h.token); HttpOnly; SameSite=Strict; Path=/")
-        let bad = try h.post("/api/session", body: Data(), headers: ["Authorization": "Bearer nope", "X-Ledge": "1"])
+        let bad = try await h.post("/api/session", body: Data(), headers: ["Authorization": "Bearer nope", "X-Ledge": "1"])
         #expect(bad.status == 401)
     }
 
@@ -104,7 +104,7 @@ import LedgeCore
         var policy = FakePolicy()
         policy.authorizeFn = { _ in .rateLimited(retryAfter: 7) }
         let h = try await ServerHarness.start(policy: policy)
-        let r = try h.get("/api/snapshot", headers: [:])
+        let r = try await h.get("/api/snapshot", headers: [:])
         #expect(r.status == 429)
         #expect(r.headers["retry-after"] == "7")
     }
@@ -113,7 +113,7 @@ import LedgeCore
         var policy = FakePolicy()
         policy.authorizeFn = { _ in .deny(status: 418, code: "teapot") }
         let h = try await ServerHarness.start(policy: policy)
-        let r = try h.get("/api/snapshot", headers: [:])
+        let r = try await h.get("/api/snapshot", headers: [:])
         #expect(r.status == 418)
         #expect((r.json?["error"] as? [String: Any])?["code"] as? String == "teapot")
     }
