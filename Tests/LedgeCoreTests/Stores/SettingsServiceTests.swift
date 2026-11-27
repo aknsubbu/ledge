@@ -366,4 +366,66 @@ private func snapshotState(_ h: Harness) async -> TimerState? {
         #expect(await snapshotState(again) == .done)
         await again.service.stop()
     }
+
+    // MARK: hostile input (security review)
+
+    @Test func testLayoutRejectsExtremeIntegersWithoutTrapping() async throws {
+        let h = try await startService()
+        for index in 0..<4 {
+            for extreme in [Int.max, Int.min] {
+                var rect = [0, 0, 1, 1]
+                rect[index] = extreme
+                let error = await failure { _ = try await call(h, "layout.set", ["version": 1, "placed": ["clock": rect]]) }
+                #expect(error?.code == .badRequest, "field \(index) = \(extreme) must be rejected")
+            }
+        }
+        #expect(try decodeSlice(await h.hub.snapshot(), "layout", as: LayoutSlice.self) == SettingsDefaults.layout)
+    }
+
+    @Test func testTimerDurationBoundsAreEnforced() async throws {
+        let h = try await startService()
+        for bad in [Int.max, Int.min, -1, 0, 86_401] {
+            let error = await failure { _ = try await call(h, "timer.start", ["durationSec": bad]) }
+            #expect(error?.code == .badRequest, "durationSec \(bad) must be rejected")
+        }
+        #expect(try decodeSlice(await h.hub.snapshot(), "timer", as: TimerSlice.self).state == .idle)
+        _ = try await call(h, "timer.start", ["durationSec": 86_400])
+        #expect(try decodeSlice(await h.hub.snapshot(), "timer", as: TimerSlice.self).durationSec == 86_400)
+        await h.service.stop()
+    }
+
+    @Test func testTimerDeadlineOverflowIsBadRequest() async throws {
+        // A clock this close to Int.max makes `now + 86_400` overflow.
+        let clock = ManualClock(start: Date(timeIntervalSince1970: 9.223372036854775e18))
+        let h = try await startService(clock: clock)
+        let error = await failure { _ = try await call(h, "timer.start", ["durationSec": 86_400]) }
+        #expect(error?.code == .badRequest)
+        #expect(try decodeSlice(await h.hub.snapshot(), "timer", as: TimerSlice.self).state == .idle)
+    }
+
+    @Test(arguments: [
+        TimerSlice(durationSec: 60, state: .running, endsAt: Int.max),
+        TimerSlice(durationSec: 60, state: .paused, pausedRemainingSec: Int.min),
+        TimerSlice(durationSec: Int.max, state: .idle),
+    ])
+    func testOutOfRangeTimerFileRestoresIdle(_ stored: TimerSlice) async throws {
+        let paths = try makeTestPaths()
+        try JSONEncoder().encode(stored).write(to: paths.appSupport.appendingPathComponent("timer.json"))
+        let h = try await startService(paths: paths)
+        let timer = try decodeSlice(await h.hub.snapshot(), "timer", as: TimerSlice.self)
+        #expect(timer.state == .idle)
+        #expect(timer.durationSec == SettingsDefaults.timerDurationSec)
+        #expect(timer.endsAt == nil)
+        await h.service.stop()
+    }
+
+    @Test(arguments: ["{\"version\": -9223372036854775808}", "{\"version\": 0}", "{\"version\": 1e30}", "{\"version\": \"1\"}"])
+    func testInvalidSettingsVersionIsRefusedWithoutHanging(_ body: String) async throws {
+        let paths = try makeTestPaths()
+        let url = paths.appSupport.appendingPathComponent("settings.json")
+        try Data(body.utf8).write(to: url)
+        let h = try await startService(paths: paths)
+        #expect(await h.hub.snapshot()["settings"]?.status == .error)
+        #expect(try Data(contentsOf: url) == Data(body.utf8))
+    }
 }

@@ -45,6 +45,21 @@ enum SettingsValidation {
         return nil
     }
 
+    static let timerMaxSec = 86_400
+
+    /// A timer value (request or timer.json) is usable only when every field is inside its range and the
+    /// state has exactly the fields it needs. Anything else is refused before it reaches arithmetic.
+    static func timerIsUsable(_ t: TimerSlice) -> Bool {
+        guard (1...timerMaxSec).contains(t.durationSec) else { return false }
+        if let endsAt = t.endsAt, !(0...(Int.max / 2)).contains(endsAt) { return false }
+        if let paused = t.pausedRemainingSec, !(0...timerMaxSec).contains(paused) { return false }
+        switch t.state {
+        case .running: return t.endsAt != nil && t.pausedRemainingSec == nil
+        case .paused: return t.pausedRemainingSec != nil && t.endsAt == nil
+        case .idle, .done: return t.endsAt == nil && t.pausedRemainingSec == nil
+        }
+    }
+
     /// 6 x 4 grid, `[x, y, w, h]` per widget key, no overlaps.
     static func checkLayout(_ l: LayoutSlice) -> String? {
         if l.version != 1 { return "version: must be 1" }
@@ -53,8 +68,10 @@ enum SettingsValidation {
             if key.isEmpty { return "placed: widget key must not be empty" }
             guard let r = l.placed[key], r.count == 4 else { return "placed.\(key): must be [x,y,w,h]" }
             let (x, y, w, h) = (r[0], r[1], r[2], r[3])
-            if w < 1 || h < 1 { return "placed.\(key): w and h must be at least 1" }
-            if x < 0 || y < 0 || x + w > 6 || y + h > 4 { return "placed.\(key): outside the 6 x 4 grid" }
+            // Per-field bounds first, so no sum below can overflow (x + w with Int.max would trap).
+            if !(0..<6).contains(x) || !(0..<4).contains(y) { return "placed.\(key): outside the 6 x 4 grid" }
+            if !(1...6).contains(w) || !(1...4).contains(h) { return "placed.\(key): w and h must be 1...6 and 1...4" }
+            if w > 6 - x || h > 4 - y { return "placed.\(key): outside the 6 x 4 grid" }
             for cx in x..<(x + w) {
                 for cy in y..<(y + h) {
                     if let other = owner["\(cx),\(cy)"] { return "placed.\(key): overlaps \(other)" }
