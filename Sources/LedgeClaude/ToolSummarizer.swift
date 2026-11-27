@@ -50,11 +50,19 @@ enum ToolSummarizer {
         // realpath() the longest existing ancestor (the target itself may not exist yet), then re-append the rest.
         var existing = path
         var rest: [String] = []
-        while existing.count > 1, access(existing, F_OK) != 0 {
+        var st = stat()
+        // lstat, not access: a dangling symlink "exists" as a link and must not be skipped over.
+        while existing.count > 1, lstat(existing, &st) != 0 {
             rest.insert((existing as NSString).lastPathComponent, at: 0)
             existing = (existing as NSString).deletingLastPathComponent
         }
-        guard let resolved = realpath(existing, nil) else { return path }
+        guard let resolved = realpath(existing, nil) else {
+            // The link exists but its target does not (dangling): a write would create the target. Say where it points.
+            var buf = [CChar](repeating: 0, count: Int(PATH_MAX) + 1)
+            let n = readlink(existing, &buf, buf.count - 1)
+            let target = n > 0 ? String(cString: buf) : "?"
+            return "\(existing) -> \(target) (dangling symlink)" + (rest.isEmpty ? "" : "/" + rest.joined(separator: "/"))
+        }
         defer { free(resolved) }
         return ([String(cString: resolved)] + rest).reduce("") { $0.isEmpty ? $1 : ($0 == "/" ? "/" + $1 : $0 + "/" + $1) }
     }

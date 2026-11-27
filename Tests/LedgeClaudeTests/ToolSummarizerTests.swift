@@ -77,6 +77,18 @@ import LedgeProto
         let s = ToolSummarizer.summarize(tool: "Write", input: Self.obj("file_path", cwd + "/link/x.txt"), cwd: cwd)
         #expect(try #require(s.detail).contains("resolves via symlink"))
     }
+    @Test func testDanglingSymlinkIsFlagged() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("ts-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        try FileManager.default.createSymbolicLink(at: dir.appendingPathComponent("link"), withDestinationURL: URL(fileURLWithPath: "/nonexistent-target-dir"))
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let cwd = dir.standardizedFileURL.path
+        let s = ToolSummarizer.summarize(tool: "Write", input: Self.obj("file_path", cwd + "/link/x.txt"), cwd: cwd)
+        let d = try #require(s.detail)
+        #expect(d.contains("resolves via symlink"))
+        #expect(d.contains("dangling symlink"))
+        #expect(d.contains("/nonexistent-target-dir"))
+    }
     @Test func testNilInputIsToolName() {
         #expect(ToolSummarizer.summarize(tool: "Bash", input: nil, cwd: "/p").summary == "Bash")
     }
