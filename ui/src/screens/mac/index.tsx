@@ -10,7 +10,7 @@ import './mac.css'
 // Mac screen: mode presets, tiles, volume and brightness, window map, dock and system actions.
 export default function Screen() {
   return (
-    <section id="mac" className="on">
+    <section id="mac" className="on" data-screen="mac">
       <Modes />
       <div className="mrow">
         <Tiles />

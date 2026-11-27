@@ -29,6 +29,10 @@ export function VSlider({ label, value, onCommit, disabled, title }: Props) {
     [],
   )
   useEffect(() => () => send.cancel(), [send])
+  // A slice change made outside a drag (another client, keyboard, the system) ends any local override.
+  useEffect(() => {
+    if (!dragging.current) setLocal(undefined)
+  }, [value])
 
   const off = disabled === true || value === undefined
   const shown = local && local.base === value ? local.v : value

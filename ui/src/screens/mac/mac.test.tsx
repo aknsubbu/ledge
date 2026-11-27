@@ -1,7 +1,7 @@
 import { act as rtlAct, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { fx, renderScreen } from '../../test/harness'
-import { useToast } from '../../store/store'
+import { useStore, useToast } from '../../store/store'
 import type { ActionResult, RawEnvelope, SliceName } from '../../store/types'
 import Screen from './index'
 
@@ -99,14 +99,13 @@ describe('Mac screen', () => {
     track(slider)
     fireEvent.pointerDown(slider, { clientY: 300, pointerId: 1 })
     for (let i = 1; i <= 40; i++) {
-      vi.advanceTimersByTime(25)
       fireEvent.pointerMove(slider, { clientY: 300 - i * 4, pointerId: 1 })
+      vi.advanceTimersByTime(25)
     }
-    // Sends during the one-second drag window: leading call plus one per 50 ms.
-    expect(calls(actCalls, 'audio.setVolume').length).toBeLessThanOrEqual(21)
-    // Release flushes the trailing call, which must carry the final value.
     fireEvent.pointerUp(slider, { clientY: 140, pointerId: 1 })
-    expect(calls(actCalls, 'audio.setVolume').at(-1)?.params).toEqual({ value: 0.8 })
+    const sent = calls(actCalls, 'audio.setVolume')
+    expect(sent.length).toBeLessThanOrEqual(21)
+    expect(sent.at(-1)?.params).toEqual({ value: 0.8 })
   })
 
   it('sliderAriaValuenowUpdatesImmediately', () => {
@@ -132,6 +131,23 @@ describe('Mac screen', () => {
     fireEvent.pointerUp(slider, { clientY: 100, pointerId: 1 })
     expect(slider.getAttribute('aria-valuenow')).toBe('100')
     await waitFor(() => expect(slider.getAttribute('aria-valuenow')).toBe('45'))
+  })
+
+  it('sliderStaleOverrideClearsOnSliceChange', () => {
+    renderScreen(<Screen />, { slices: base(), respond: () => ok })
+    const slider = screen.getByRole('slider', { name: 'Volume' })
+    track(slider)
+    const setSliceVolume = (value: number) => {
+      const audio = fx('audio')
+      ;(audio.data as { outputVolume: number }).outputVolume = value
+      rtlAct(() => useStore.setState((s) => ({ slices: { ...s.slices, audio } })))
+    }
+    fireEvent.pointerDown(slider, { clientY: 140, pointerId: 1 })
+    fireEvent.pointerUp(slider, { clientY: 140, pointerId: 1 })
+    expect(slider.getAttribute('aria-valuenow')).toBe('80')
+    setSliceVolume(0.8)
+    setSliceVolume(0.45) // changed back from outside: must not show the old drag value
+    expect(slider.getAttribute('aria-valuenow')).toBe('45')
   })
 
   it('brightnessHiddenWhenUndefined', () => {

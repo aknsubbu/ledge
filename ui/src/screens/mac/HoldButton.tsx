@@ -42,7 +42,9 @@ export function HoldButton({ ms = 800, onComplete, disabled, title, children }: 
       onPointerCancel={cancel}
     >
       {children}
-      <i className="hold-ring" aria-hidden="true" style={{ '--ms': `${ms}ms` } as CSSProperties} />
+      <svg className="hold-ring" viewBox="0 0 36 36" aria-hidden="true" style={{ '--ms': `${ms}ms` } as CSSProperties}>
+        <circle cx="18" cy="18" r="15.9" pathLength="100" />
+      </svg>
     </button>
   )
 }

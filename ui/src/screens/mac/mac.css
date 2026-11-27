@@ -39,24 +39,36 @@
 
 #mac .hold {
   position: relative;
-  overflow: hidden;
+  padding-right: 40px;
 }
 
+/* Progress ring at the right edge of the button; the fill runs for the hold time (CSS only, no rAF). */
 #mac .hold-ring {
   position: absolute;
-  inset: 0;
-  background: rgba(255, 255, 255, 0.25);
-  transform: scaleX(0);
-  transform-origin: left center;
+  right: 10px;
+  top: 50%;
+  width: 22px;
+  height: 22px;
+  margin-top: -11px;
+  transform: rotate(-90deg);
   pointer-events: none;
 }
 
-#mac .hold.on .hold-ring {
+#mac .hold-ring circle {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 4;
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  opacity: 0.85;
+}
+
+#mac .hold.on .hold-ring circle {
   animation: mac-hold-fill var(--ms) linear forwards;
 }
 
 @keyframes mac-hold-fill {
   to {
-    transform: scaleX(1);
+    stroke-dashoffset: 0;
   }
 }
