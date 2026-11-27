@@ -1,0 +1,5 @@
+Mac14,5
+      Model Name: MacBook Pro
+      Model Identifier: Mac14,5
+      Chip: Apple M2 Max
+0

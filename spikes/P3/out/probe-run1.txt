@@ -1,0 +1,10 @@
+online_displays=2
+display id=3 builtin=0 main=1 2560x1440
+display id=4 builtin=0 main=0 1080x1920
+builtin_present=0
+dlopen DisplayServices: OK
+dlsym GetBrightness=OK SetBrightness=OK CanChangeBrightness=OK
+SKIP brightness get/set: builtin=0 get=0x1a874e4d8
+dlopen login.framework: OK
+dlsym SACLockScreenImmediate=OK (0x198101b3c) -- NOT INVOKED (by design)
+AXIsProcessTrusted=0 (this probe binary / parent responsible process)

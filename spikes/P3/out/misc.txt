@@ -1,0 +1,8 @@
+--- built-in panel presence (read-only ioreg)
+--- clamshell
+  |   "AppleClamshellCausesSleep" = No
+  |   "AppleClamshellState" = Yes
+--- shortcuts run with nonexistent name (no user shortcut executed)
+Error: The operation couldn’t be completed. Couldn’t find shortcut
+exit=1
+elapsed_s=0.194

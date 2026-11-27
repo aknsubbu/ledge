@@ -1,0 +1,11 @@
+--- cat /Users/anandkumarnuranisubramanian/Library/DoNotDisturb/DB/Assertions.json
+-rw-r--r--  1 anandkumarnuranisubramanian  staff  4448 Nov 26 12:46 /Users/anandkumarnuranisubramanian/Library/DoNotDisturb/DB/Assertions.json
+exit=1
+head: /Users/anandkumarnuranisubramanian/Library/DoNotDisturb/DB/Assertions.json: Operation not permitted
+--- cat /Users/anandkumarnuranisubramanian/Library/DoNotDisturb/DB/ModeConfigurations.json
+-rw-r--r--  1 anandkumarnuranisubramanian  staff  8243 Nov 25 14:32 /Users/anandkumarnuranisubramanian/Library/DoNotDisturb/DB/ModeConfigurations.json
+exit=1
+head: /Users/anandkumarnuranisubramanian/Library/DoNotDisturb/DB/ModeConfigurations.json: Operation not permitted
+--- dir
+drwxr-xr-x   3 anandkumarnuranisubramanian  staff   96 Jul 17 03:22 /Users/anandkumarnuranisubramanian/Library/DoNotDisturb
+drwxr-xr-x  14 anandkumarnuranisubramanian  staff  448 Nov 26 15:17 /Users/anandkumarnuranisubramanian/Library/DoNotDisturb/DB
