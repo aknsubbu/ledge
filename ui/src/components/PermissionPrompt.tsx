@@ -1,5 +1,5 @@
 import type { PermissionKind } from '../contract'
-import { act } from '../store/store'
+import { act, useSlice } from '../store/store'
 
 export const PERMISSION_COPY: Record<PermissionKind, string> = {
   calendars: 'Grant Calendar access',
@@ -13,16 +13,25 @@ export const PERMISSION_COPY: Record<PermissionKind, string> = {
   notifications: 'Grant Notifications access',
 }
 
+// A denied TCC permission can only be fixed in System Settings; anything else gets the system request prompt.
 export function PermissionPrompt({ kind, message }: { kind?: PermissionKind; message?: string }) {
+  const perms = useSlice('permissions')
+  const state = kind ? perms.data?.items.find((i) => i.kind === kind)?.state : undefined
   return (
     <div className="m">
       {message && <div>{message}</div>}
       {kind && (
         <>
           <div>{PERMISSION_COPY[kind]}</div>
-          <button type="button" className="t" onClick={() => void act('permissions.request', { kind })}>
-            Grant access
-          </button>
+          {state === 'denied' ? (
+            <button type="button" className="t" onClick={() => void act('permissions.openSettings', { kind })}>
+              Open Settings
+            </button>
+          ) : (
+            <button type="button" className="t" onClick={() => void act('permissions.request', { kind })}>
+              Grant access
+            </button>
+          )}
         </>
       )}
     </div>
