@@ -5,3 +5,6 @@ build/
 *.app
 spikes/**/out/
 .DS_Store
+
+# agent worktrees
+.claude/
