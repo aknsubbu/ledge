@@ -1,0 +1,18 @@
+/* Home additions; everything else (.h, .rm, .rz, #ghost, #etools, #gal, .editing) is in wireframe.css. */
+
+/* iPad: a long-press must start edit mode, not show the callout or select text. */
+#home .h {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+#home .h textarea,
+#home .h input,
+#home .h [contenteditable] {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+#etools button:disabled {
+  opacity: 0.4;
+}
