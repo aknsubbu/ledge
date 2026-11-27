@@ -14,6 +14,8 @@ import argparse, json, os, re, sys, tempfile, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 HOME_RE = re.compile(r"/Users/[^/\"\s]+")
+# Claude encodes cwd as a dir name by turning "/" into "-": "-Users-<name>-Dev-..." must be scrubbed too.
+HOME_DASH_RE = re.compile(r"-Users-[^-/\"\s]+-")
 EXPECTED_ORDER = ["UserPromptSubmit", "PreToolUse", "PermissionRequest", "Notification", "Stop"]
 
 
@@ -365,7 +367,7 @@ def decision(auto):
 
 def scrub(obj):
     if isinstance(obj, str):
-        return HOME_RE.sub("/Users/me", obj)
+        return HOME_DASH_RE.sub("-Users-me-", HOME_RE.sub("/Users/me", obj))
     if isinstance(obj, list):
         return [scrub(x) for x in obj]
     if isinstance(obj, dict):

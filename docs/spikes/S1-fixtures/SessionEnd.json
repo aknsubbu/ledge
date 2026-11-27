@@ -1,0 +1,9 @@
+{
+  "cwd": "/Users/me/Dev/ledge/spikes/sandbox",
+  "hook_event_name": "SessionEnd",
+  "prompt_id": "1fb4741b-4546-41ed-9603-daf34940f171",
+  "reason": "prompt_input_exit",
+  "scratchpad_dir": "/private/tmp/claude-501/-Users-me-Dev-ledge-spikes-sandbox/98df0ca2-2f4a-4b4b-83b0-884568c0bf3d/scratchpad",
+  "session_id": "98df0ca2-2f4a-4b4b-83b0-884568c0bf3d",
+  "transcript_path": "/Users/me/.claude/projects/-Users-me-Dev-ledge-spikes-sandbox/98df0ca2-2f4a-4b4b-83b0-884568c0bf3d.jsonl"
+}

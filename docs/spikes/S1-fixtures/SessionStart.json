@@ -1,0 +1,9 @@
+{
+  "cwd": "/Users/me/Dev/ledge/spikes/sandbox",
+  "hook_event_name": "SessionStart",
+  "model": "claude-sonnet-5-5",
+  "scratchpad_dir": "/private/tmp/claude-501/-Users-me-Dev-ledge-spikes-sandbox/98df0ca2-2f4a-4b4b-83b0-884568c0bf3d/scratchpad",
+  "session_id": "98df0ca2-2f4a-4b4b-83b0-884568c0bf3d",
+  "source": "startup",
+  "transcript_path": "/Users/me/.claude/projects/-Users-me-Dev-ledge-spikes-sandbox/98df0ca2-2f4a-4b4b-83b0-884568c0bf3d.jsonl"
+}

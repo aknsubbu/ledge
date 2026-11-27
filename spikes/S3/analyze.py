@@ -186,7 +186,9 @@ HOME_RE = re.compile(r"/Users/[^/\s\"']+")
 def scrub_str(s):
     s = s.replace(REPO, "/Users/me/Dev/ledge")
     s = s.replace(os.path.expanduser("~"), "/Users/me")
-    return HOME_RE.sub("/Users/me", s)
+    s = HOME_RE.sub("/Users/me", s)
+    # Claude encodes cwd as a dir name ("/" -> "-"): scrub "-Users-<name>-" too.
+    return re.sub(r"-Users-[^-/\s\"']+-", "-Users-me-", s)
 
 
 def scrub(o, key=""):

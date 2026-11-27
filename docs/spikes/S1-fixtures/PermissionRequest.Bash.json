@@ -1,0 +1,17 @@
+{
+  "cwd": "/Users/me/Dev/ledge/spikes/sandbox",
+  "effort": {
+    "level": "medium"
+  },
+  "hook_event_name": "PermissionRequest",
+  "permission_mode": "default",
+  "prompt_id": "287ecd26-8934-4fce-8ec9-47e49f7412c0",
+  "scratchpad_dir": "/private/tmp/claude-501/-Users-me-Dev-ledge-spikes-sandbox/98df0ca2-2f4a-4b4b-83b0-884568c0bf3d/scratchpad",
+  "session_id": "98df0ca2-2f4a-4b4b-83b0-884568c0bf3d",
+  "tool_input": {
+    "command": "date > /tmp/ledge-s1.txt",
+    "description": "Write current date to file"
+  },
+  "tool_name": "Bash",
+  "transcript_path": "/Users/me/.claude/projects/-Users-me-Dev-ledge-spikes-sandbox/98df0ca2-2f4a-4b4b-83b0-884568c0bf3d.jsonl"
+}
