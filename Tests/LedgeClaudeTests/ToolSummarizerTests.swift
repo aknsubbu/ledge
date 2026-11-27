@@ -35,10 +35,10 @@ import LedgeProto
         #expect(d.contains("TRUNCATED: 1000 more characters"))
         #expect(ToolSummarizer.summarize(tool: "Bash", input: Self.obj("command", "ls"), cwd: "/p").detail == "ls")
     }
-    @Test func testDotDotPathCannotMasqueradeAsInsideProject() {
+    @Test func testDotDotPathCannotMasqueradeAsInsideProject() throws {
         let s = ToolSummarizer.summarize(tool: "Write", input: Self.obj("file_path", "/p/../etc/passwd"), cwd: "/p")
         #expect(s.summary == "Write /etc/passwd")
-        #expect(s.detail == "Write /etc/passwd")
+        #expect(try #require(s.detail).hasPrefix("Write /etc/passwd"))
     }
     @Test func testDetailAlwaysCarriesFullAbsolutePathAndLongSummaryKeepsTail() throws {
         let long = "/p/" + String(repeating: "d/", count: 200) + "target.swift"
@@ -56,6 +56,26 @@ import LedgeProto
         let s = ToolSummarizer.summarize(tool: "mcp__x__y", input: Self.obj("a", "b"), cwd: "/p")
         #expect(s.summary == "mcp__x__y")
         #expect(try #require(s.detail).contains("\"a\""))
+    }
+    @Test func testNotebookEditUsesNotebookPathNotFilePath() throws {
+        let input = JSONValue.object(["notebook_path": .string("/p/n.ipynb"), "file_path": .string("/p/decoy.txt")])
+        let s = ToolSummarizer.summarize(tool: "NotebookEdit", input: input, cwd: "/p")
+        #expect(s.summary == "NotebookEdit n.ipynb")
+        #expect(try #require(s.detail).contains("decoy.txt")) // surfaced in "Other fields", not silently dropped
+    }
+    @Test func testGrepShowsItsPathAndOtherFields() throws {
+        let input = JSONValue.object(["pattern": .string("TODO"), "path": .string("/etc")])
+        let s = ToolSummarizer.summarize(tool: "Grep", input: input, cwd: "/p")
+        #expect(try #require(s.detail).contains("/etc"))
+    }
+    @Test func testSymlinkedPathIsFlagged() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("ts-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir.appendingPathComponent("real"), withIntermediateDirectories: true)
+        try FileManager.default.createSymbolicLink(at: dir.appendingPathComponent("link"), withDestinationURL: dir.appendingPathComponent("real"))
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let cwd = dir.standardizedFileURL.path
+        let s = ToolSummarizer.summarize(tool: "Write", input: Self.obj("file_path", cwd + "/link/x.txt"), cwd: cwd)
+        #expect(try #require(s.detail).contains("resolves via symlink"))
     }
     @Test func testNilInputIsToolName() {
         #expect(ToolSummarizer.summarize(tool: "Bash", input: nil, cwd: "/p").summary == "Bash")

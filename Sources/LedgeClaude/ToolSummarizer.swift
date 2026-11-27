@@ -13,21 +13,50 @@ enum ToolSummarizer {
         switch tool {
         case "Bash":
             guard let command = str("command") else { return (tool, nil) }
-            return (clip("$ " + collapse(command)), bounded(command))
+            return (clip(sanitize("$ " + collapse(command))), bounded(command))
         case "Edit", "Write", "MultiEdit", "NotebookEdit", "Read":
-            guard let raw = str("file_path") ?? str("notebook_path") else { return (tool, nil) }
+            // Each tool acts on exactly one key; show that one, and never fall through to a different key.
+            let key = tool == "NotebookEdit" ? "notebook_path" : "file_path"
+            guard let raw = str(key) else { return (tool, nil) }
             let path = standardize(raw, cwd: cwd)
-            return (clipKeepingTail("\(tool) \(relative(path, to: cwd))"), "\(tool) \(sanitize(path))")
+            var detail = "\(tool) \(sanitize(path))"
+            let real = resolveSymlinks(path)
+            if real != path { detail += "\n⚠ resolves via symlink to \(sanitize(real))" }
+            // Show a project-relative name only when both the lexical and the real location are inside the project.
+            let inside = real == path ? relative(path, to: cwd) : path
+            return (clipKeepingTail(sanitize("\(tool) \(inside)")), detail + fullInput(input, besides: [key]))
         case "Grep", "Glob":
             guard let pattern = str("pattern") else { return (tool, nil) }
-            return (clip("\(tool) \(collapse(pattern))"), bounded(pattern))
+            return (clip(sanitize("\(tool) \(collapse(pattern))")), bounded(pattern) + fullInput(input, besides: ["pattern"]))
         default:
             // Unknown tool: show a bounded rendering of the whole input rather than only its name.
             guard let input, let data = try? JSONEncoder().encode(input), let text = String(data: data, encoding: .utf8) else {
-                return (clip(tool), nil)
+                return (clip(sanitize(tool)), nil)
             }
-            return (clip(tool), bounded(text))
+            return (clip(sanitize(tool)), bounded(text))
         }
+    }
+
+    /// Every input field not already shown (e.g. a Grep `path`, a Write `content`), bounded, so nothing is left out silently.
+    private static func fullInput(_ input: JSONValue?, besides shown: [String]) -> String {
+        guard case .object(var fields)? = input else { return "" }
+        for k in shown { fields[k] = nil }
+        guard !fields.isEmpty, let data = try? JSONEncoder().encode(JSONValue.object(fields)),
+              let text = String(data: data, encoding: .utf8) else { return "" }
+        return "\nOther fields: " + bounded(text)
+    }
+
+    private static func resolveSymlinks(_ path: String) -> String {
+        // realpath() the longest existing ancestor (the target itself may not exist yet), then re-append the rest.
+        var existing = path
+        var rest: [String] = []
+        while existing.count > 1, access(existing, F_OK) != 0 {
+            rest.insert((existing as NSString).lastPathComponent, at: 0)
+            existing = (existing as NSString).deletingLastPathComponent
+        }
+        guard let resolved = realpath(existing, nil) else { return path }
+        defer { free(resolved) }
+        return ([String(cString: resolved)] + rest).reduce("") { $0.isEmpty ? $1 : ($0 == "/" ? "/" + $1 : $0 + "/" + $1) }
     }
 
     /// Full text up to `detailLimit`, with an explicit marker when anything is cut off. Display-hostile characters are replaced.
