@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ledge P1 probe</title>
+<style>
+  :root { color-scheme: dark; --bg:#0f1115; --pn:#181b22; --ln:#2a2f3a; --tx:#e6e8ec; --mu:#8b93a3; --ok:#4cc38a; --hi:#6aa5ff; }
+  * { box-sizing: border-box; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  html, body { margin:0; height:100%; background:var(--bg); color:var(--tx); font:13px/1.4 -apple-system, system-ui, sans-serif; overflow:hidden; }
+  #app { display:grid; grid-template-columns: minmax(0,3fr) minmax(0,2fr); gap:10px; padding:10px; height:100%; }
+  .col { display:flex; flex-direction:column; gap:10px; min-height:0; min-width:0; }
+  .box { background:var(--pn); border:1px solid var(--ln); border-radius:10px; padding:8px 10px; min-height:0; }
+  h2 { margin:0 0 4px; font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:var(--mu); font-weight:600; }
+  #draw { flex:1; position:relative; padding:0; overflow:hidden; }
+  canvas { width:100%; height:100%; display:block; touch-action:none; cursor:crosshair; }
+  #drawhint { position:absolute; left:10px; top:8px; color:var(--mu); pointer-events:none; }
+  #tap { height:84px; font-size:20px; font-weight:600; border-radius:12px; border:2px solid var(--hi); background:#16233a; color:var(--tx); touch-action:manipulation; }
+  #tap:active { background:#22406e; }
+  .row { display:flex; gap:6px; flex-wrap:wrap; }
+  .row button { background:#222836; color:var(--tx); border:1px solid var(--ln); border-radius:8px; padding:8px 12px; font-size:13px; touch-action:manipulation; }
+  .row button:active { background:#2f3748; }
+  pre { margin:0; font:11px/1.35 ui-monospace, Menlo, monospace; white-space:pre-wrap; word-break:break-all; -webkit-user-select:text; user-select:text; }
+  #cur { height:auto; } #stats { overflow:auto; } #log { flex:1; overflow:auto; } #env { overflow:auto; max-height:22vh; } #scr { overflow:auto; max-height:24vh; }
+  .ok { color:var(--ok); } .mu { color:var(--mu); }
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="col">
+    <div class="box" id="draw">
+      <canvas id="cv"></canvas>
+      <div id="drawhint">Draw here with Pencil, finger, and trackpad/mouse. Line width follows the U7 rule: pen &amp;&amp; pressure&gt;0 ? 1+4p : 2.5</div>
+    </div>
+    <button id="tap">TAP ME (finger tap test): <span id="tapn">0</span> clicks</button>
+    <div class="box">
+      <h2>Window / display commands (also in the Probe menu and via notifyutil)</h2>
+      <div class="row">
+        <button data-cmd="list">List screens</button>
+        <button data-cmd="state">Log window state</button>
+        <button data-cmd="next">Next screen</button>
+        <button data-cmd="main">Primary (windowed)</button>
+        <button data-cmd="sidecar">Sidecar + fullscreen</button>
+        <button data-cmd="fullscreen">Toggle fullscreen</button>
+        <button data-cmd="windowed">Exit fullscreen</button>
+        <button id="sumbtn">Log summary now</button>
+        <button id="clrbtn">Clear canvas</button>
+      </div>
+    </div>
+    <div class="box" id="scr"><h2>NSScreen.screens (pushed from native)</h2><pre id="scrout">waiting…</pre></div>
+  </div>
+  <div class="col">
+    <div class="box" id="cur"><h2>Last pointer event</h2><pre id="curout">no pointer events yet</pre></div>
+    <div class="box" id="stats"><h2>Summary (what reached JS)</h2><pre id="statsout"></pre></div>
+    <div class="box" id="env"><h2>Environment</h2><pre id="envout"></pre></div>
+    <div class="box" id="log" style="display:flex;flex-direction:column"><h2>Event tail</h2><pre id="tail"></pre></div>
+  </div>
+</div>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const hasNative = !!(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.p1);
+function post(type, data) {
+  const msg = Object.assign({ type }, data || {});
+  if (hasNative) { try { window.webkit.messageHandlers.p1.postMessage(msg); } catch (e) {} }
+  else console.log(type, msg);
+}
+const r3 = v => (typeof v === 'number' && isFinite(v)) ? Math.round(v * 1000) / 1000 : v;
+
+// ---------- environment ----------
+function envSnapshot(tag) {
+  const mm = q => { try { return matchMedia(q).matches; } catch (e) { return null; } };
+  return {
+    tag,
+    devicePixelRatio: window.devicePixelRatio,
+    innerWidth: innerWidth, innerHeight: innerHeight,
+    outerWidth: outerWidth, outerHeight: outerHeight,
+    screenWidth: screen.width, screenHeight: screen.height,
+    availWidth: screen.availWidth, availHeight: screen.availHeight,
+    screenX: window.screenX, screenY: window.screenY,
+    colorDepth: screen.colorDepth,
+    visualViewportScale: window.visualViewport ? window.visualViewport.scale : null,
+    maxTouchPoints: navigator.maxTouchPoints,
+    hasPointerEvent: 'PointerEvent' in window,
+    hasTouchEvent: 'TouchEvent' in window,
+    ontouchstartInWindow: 'ontouchstart' in window,
+    hasWebkitForce: 'webkitForce' in MouseEvent.prototype || typeof MouseEvent.WEBKIT_FORCE_AT_MOUSE_DOWN !== 'undefined',
+    pointerFine: mm('(pointer: fine)'), pointerCoarse: mm('(pointer: coarse)'),
+    anyPointerFine: mm('(any-pointer: fine)'), anyPointerCoarse: mm('(any-pointer: coarse)'),
+    hoverHover: mm('(hover: hover)'), anyHoverNone: mm('(any-hover: none)'),
+    userAgent: navigator.userAgent,
+  };
+}
+let envJson = '';
+window.p1Env = function (tag) {
+  const e = envSnapshot(tag || 'manual');
+  post('env', e);
+  const j = JSON.stringify(e, null, 1).replace(/[{}"]/g, '');
+  $('envout').textContent = j; envJson = j;
+  armDprWatch();
+};
+let dprMq = null;
+function armDprWatch() {
+  if (dprMq) dprMq.onchange = null;
+  dprMq = matchMedia('(resolution: ' + window.devicePixelRatio + 'dppx)');
+  dprMq.onchange = () => { post('dpr-changed', { devicePixelRatio: window.devicePixelRatio }); window.p1Env('dpr-change'); };
+}
+addEventListener('resize', () => { clearTimeout(window.__rz); window.__rz = setTimeout(() => { sizeCanvas(); window.p1Env('resize'); }, 200); });
+addEventListener('orientationchange', () => window.p1Env('orientationchange'));
+document.addEventListener('visibilitychange', () => post('visibility', { state: document.visibilityState }));
+window.p1Screens = function (list) {
+  $('scrout').textContent = list.map(s =>
+    '[' + s.index + '] ' + s.name + (s.isPrimary ? ' (primary)' : '') + (s.is2518x1836 ? '  <== 2518x1836' : '') +
+    '\n    frame ' + s.frame.x + ',' + s.frame.y + ' ' + s.frame.w + 'x' + s.frame.h +
+    '  scale ' + s.backingScaleFactor + '  px ' + s.cgPixels.w + 'x' + s.cgPixels.h +
+    '  builtin ' + s.isBuiltin).join('\n');
+};
+
+// ---------- stats ----------
+const stats = {
+  counts: {},                   // "pointer:pen:pointerdown" -> n
+  pressureWhileDown: {},        // pointerType -> Set of rounded pressures seen with buttons>0
+  pressureMax: {}, tiltMax: {}, tiltSeen: {},
+  nonzeroTwist: false, altitudeSeen: false,
+  touchEvents: 0, touchTypes: {}, touchForceMax: 0,
+  webkitForceMax: 0,
+  clicks: 0, clickTypes: {}, clickPointerType: {},
+  firstPenAt: null,
+};
+let dirty = false;
+const bump = k => { stats.counts[k] = (stats.counts[k] || 0) + 1; dirty = true; };
+function summary() {
+  const pv = {};
+  for (const t in stats.pressureWhileDown) {
+    const a = Array.from(stats.pressureWhileDown[t]).sort((x, y) => x - y);
+    pv[t] = { distinct: a.length, min: a[0], max: a[a.length - 1], sample: a.slice(0, 12) };
+  }
+  const pen = pv.pen;
+  return {
+    counts: stats.counts,
+    pressureWhileDown: pv,
+    tiltSeen: stats.tiltSeen, tiltMax: stats.tiltMax,
+    altitudeSeen: stats.altitudeSeen, nonzeroTwist: stats.nonzeroTwist,
+    touchEvents: stats.touchEvents, touchTypes: stats.touchTypes, touchForceMax: stats.touchForceMax,
+    webkitForceMax: stats.webkitForceMax,
+    clicks: stats.clicks, clickPointerType: stats.clickPointerType, clickLastDownType: stats.clickTypes,
+    verdict: {
+      penPointerTypeSeen: !!pen || (stats.counts['pointer:pen:pointerdown'] || 0) > 0,
+      penPressureVaries: !!pen && pen.distinct > 2,
+      anyPressureVaries: Object.keys(pv).filter(t => pv[t].distinct > 2),
+      tiltReachesJS: Object.keys(stats.tiltSeen).filter(t => stats.tiltSeen[t]),
+      touchEventsFired: stats.touchEvents > 0,
+      fingerClickFired: stats.clicks > 0,
+    },
+  };
+}
+function renderStats() {
+  $('statsout').textContent = JSON.stringify(summary(), null, 1).replace(/[{}",]/g, '').replace(/\n\s*\n/g, '\n');
+}
+function sendSummary(tag) { post('summary', Object.assign({ tag }, summary())); dirty = false; }
+setInterval(() => { renderStats(); if (dirty) sendSummary('periodic'); }, 3000);
+
+// ---------- tail ----------
+const tailLines = [];
+function tail(s) { tailLines.push(s); if (tailLines.length > 40) tailLines.shift(); $('tail').textContent = tailLines.join('\n'); }
+
+// ---------- pointer events ----------
+const cv = $('cv'), ctx = cv.getContext('2d');
+function sizeCanvas() {
+  const r = cv.getBoundingClientRect(), d = window.devicePixelRatio || 1;
+  const img = ctx.getImageData(0, 0, cv.width || 1, cv.height || 1);
+  cv.width = Math.max(1, Math.round(r.width * d)); cv.height = Math.max(1, Math.round(r.height * d));
+  ctx.setTransform(d, 0, 0, d, 0, 0); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#9ec5ff';
+  try { ctx.putImageData(img, 0, 0); } catch (e) {}
+}
+$('clrbtn').onclick = () => ctx.clearRect(0, 0, cv.width, cv.height);
+
+function pfields(e) {
+  const f = {
+    ev: e.type, pointerType: e.pointerType, pointerId: e.pointerId, isPrimary: e.isPrimary,
+    pressure: r3(e.pressure), tangentialPressure: r3(e.tangentialPressure),
+    tiltX: r3(e.tiltX), tiltY: r3(e.tiltY), twist: r3(e.twist),
+    altitudeAngle: r3(e.altitudeAngle), azimuthAngle: r3(e.azimuthAngle),
+    width: r3(e.width), height: r3(e.height), buttons: e.buttons, button: e.button,
+    x: Math.round(e.clientX), y: Math.round(e.clientY),
+    webkitForce: r3(e.webkitForce), detail: e.detail,
+    isTrusted: e.isTrusted, ts: r3(e.timeStamp),
+  };
+  if (typeof e.getCoalescedEvents === 'function') { try { f.coalesced = e.getCoalescedEvents().length; } catch (x) {} }
+  return f;
+}
+function notePointer(e, f) {
+  const t = e.pointerType || 'unknown';
+  bump('pointer:' + t + ':' + e.type);
+  if (e.type === 'pointerdown' && t === 'pen' && !stats.firstPenAt) stats.firstPenAt = Date.now();
+  if (e.buttons > 0 || e.type === 'pointerdown') {
+    (stats.pressureWhileDown[t] = stats.pressureWhileDown[t] || new Set()).add(Math.round(e.pressure * 1000) / 1000);
+  }
+  stats.pressureMax[t] = Math.max(stats.pressureMax[t] || 0, e.pressure);
+  const tilt = Math.max(Math.abs(e.tiltX || 0), Math.abs(e.tiltY || 0));
+  stats.tiltMax[t] = Math.max(stats.tiltMax[t] || 0, tilt);
+  if (tilt > 0) stats.tiltSeen[t] = true;
+  if (e.twist) stats.nonzeroTwist = true;
+  if (e.altitudeAngle !== undefined && Math.abs(e.altitudeAngle - Math.PI / 2) > 0.01) stats.altitudeSeen = true;
+  if (e.webkitForce) stats.webkitForceMax = Math.max(stats.webkitForceMax, e.webkitForce);
+}
+let lastDownType = 'none', lastMoveSent = 0, lastDraw = null;
+const ALWAYS = ['pointerdown', 'pointerup', 'pointercancel'];
+function onPointer(e) {
+  const f = pfields(e);
+  notePointer(e, f);
+  if (e.type === 'pointerdown') lastDownType = e.pointerType;
+  $('curout').textContent = JSON.stringify(f, null, 1).replace(/[{}",]/g, '').replace(/\n\s*\n/g, '\n');
+  const now = performance.now();
+  if (ALWAYS.includes(e.type) || now - lastMoveSent > 100) {
+    if (!ALWAYS.includes(e.type)) lastMoveSent = now;
+    post('pointer', f);
+    tail(f.ev + ' ' + f.pointerType + ' p=' + f.pressure + ' tilt=' + f.tiltX + ',' + f.tiltY + (f.isTrusted ? '' : ' [synthetic]'));
+  }
+  if (e.type === 'pointerup' || e.type === 'pointercancel') { renderStats(); sendSummary(e.type); }
+}
+// Pointer events are listened for page-wide so we also see taps on buttons; drawing is on the canvas only.
+['pointerdown', 'pointerup', 'pointercancel', 'pointermove'].forEach(t => document.addEventListener(t, onPointer, true));
+['pointerenter', 'pointerleave'].forEach(t => cv.addEventListener(t, e => { bump('pointer:' + (e.pointerType || '?') + ':' + t); }));
+cv.addEventListener('pointerdown', e => { try { cv.setPointerCapture(e.pointerId); } catch (x) {} lastDraw = [e.clientX, e.clientY]; });
+cv.addEventListener('pointermove', e => {
+  if (!lastDraw || e.buttons === 0) return;
+  ctx.lineWidth = (e.pointerType === 'pen' && e.pressure > 0) ? 1 + e.pressure * 4 : 2.5;   // U7 pressureToWidth
+  ctx.beginPath(); ctx.moveTo(lastDraw[0], lastDraw[1]); ctx.lineTo(e.clientX, e.clientY); ctx.stroke();
+  lastDraw = [e.clientX, e.clientY];
+});
+['pointerup', 'pointercancel'].forEach(t => cv.addEventListener(t, () => { lastDraw = null; }));
+
+// ---------- mouse (legacy) events ----------
+const mouseTypes = ['mousedown', 'mouseup', 'click', 'dblclick', 'contextmenu', 'auxclick'];
+mouseTypes.forEach(t => document.addEventListener(t, e => {
+  bump('mouse:' + t);
+  if (e.webkitForce) stats.webkitForceMax = Math.max(stats.webkitForceMax, e.webkitForce);
+  if (t === 'click') {
+    stats.clicks++; stats.clickTypes[lastDownType] = (stats.clickTypes[lastDownType] || 0) + 1;
+    const pt = e.pointerType !== undefined ? e.pointerType : 'n/a (MouseEvent)';
+    stats.clickPointerType[pt] = (stats.clickPointerType[pt] || 0) + 1;
+    post('click', { target: (e.target && (e.target.id || e.target.tagName)) || '', lastPointerdownType: lastDownType,
+                    clickPointerType: pt, detail: e.detail, buttons: e.buttons, x: Math.round(e.clientX), y: Math.round(e.clientY),
+                    isTrusted: e.isTrusted, webkitForce: r3(e.webkitForce) });
+    tail('click on ' + ((e.target && (e.target.id || e.target.tagName)) || '?') + ' lastDown=' + lastDownType + (e.isTrusted ? '' : ' [synthetic]'));
+    sendSummary('click');
+  }
+}, true));
+let mmSent = 0;
+document.addEventListener('mousemove', e => {
+  bump('mouse:mousemove');
+  if (e.buttons > 0 && performance.now() - mmSent > 200) { mmSent = performance.now(); post('mouse', { ev: 'mousemove', buttons: e.buttons, webkitForce: r3(e.webkitForce), x: Math.round(e.clientX), y: Math.round(e.clientY) }); }
+}, true);
+$('tap').addEventListener('click', () => { $('tapn').textContent = String(+$('tapn').textContent + 1); });
+
+// ---------- touch events ----------
+let tmSent = 0;
+['touchstart', 'touchmove', 'touchend', 'touchcancel'].forEach(t => document.addEventListener(t, e => {
+  stats.touchEvents++; bump('touch:' + t);
+  const tc = (e.changedTouches && e.changedTouches[0]) || null;
+  const f = { ev: t, touches: e.touches.length, changed: e.changedTouches.length, isTrusted: e.isTrusted };
+  if (tc) {
+    Object.assign(f, { id: tc.identifier, x: Math.round(tc.clientX), y: Math.round(tc.clientY),
+      force: r3(tc.force), radiusX: r3(tc.radiusX), radiusY: r3(tc.radiusY), rotationAngle: r3(tc.rotationAngle),
+      touchType: tc.touchType, altitudeAngle: r3(tc.altitudeAngle), azimuthAngle: r3(tc.azimuthAngle) });
+    if (tc.touchType) stats.touchTypes[tc.touchType] = (stats.touchTypes[tc.touchType] || 0) + 1;
+    if (tc.force) stats.touchForceMax = Math.max(stats.touchForceMax, tc.force);
+  }
+  const now = performance.now();
+  if (t !== 'touchmove' || now - tmSent > 100) { if (t === 'touchmove') tmSent = now; post('touch', f); tail('touch ' + t + ' force=' + f.force + ' type=' + f.touchType); }
+}, { capture: true, passive: true }));
+
+// ---------- buttons ----------
+document.querySelectorAll('button[data-cmd]').forEach(b => b.addEventListener('click', () => post('cmd', { cmd: b.dataset.cmd })));
+$('sumbtn').onclick = () => { renderStats(); sendSummary('manual'); window.p1Env('manual'); };
+
+// ---------- selftest (synthetic events; isTrusted=false in the log) ----------
+window.p1SelfTest = function () {
+  const mk = (type, o) => new PointerEvent(type, Object.assign({ bubbles: true, cancelable: true, pointerId: 77, isPrimary: true, clientX: 200, clientY: 200 }, o));
+  const pen = { pointerType: 'pen', tiltX: 20, tiltY: -10 };
+  cv.dispatchEvent(mk('pointerdown', Object.assign({ pressure: 0.2, buttons: 1 }, pen)));
+  [0.35, 0.5, 0.8].forEach((p, i) => cv.dispatchEvent(mk('pointermove', Object.assign({ pressure: p, buttons: 1, clientX: 210 + i * 10, clientY: 210 }, pen))));
+  cv.dispatchEvent(mk('pointerup', Object.assign({ pressure: 0, buttons: 0 }, pen)));
+  $('tap').dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX: 50, clientY: 50 }));
+  post('selftest', { done: true });
+};
+
+sizeCanvas(); window.p1Env('load'); renderStats();
+post('hello', { hasNative });
+</script>
+</body>
+</html>
