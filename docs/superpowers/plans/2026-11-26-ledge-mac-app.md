@@ -101,7 +101,7 @@ There is no library worth adding on macOS: btop itself calls kernel interfaces. 
 | Claude session cards | hooks + statusline | — | med | P0 |
 | Review request / Allow / Deny | PermissionRequest long-poll | — | **high until S1** | P0 |
 | Run tests / Summarize / Review diff / Commit | prompt templates injected via terminal bridge | Automation → Terminal | **high until S2** | P1 |
-| Interrupt | injected Escape | Automation | high until S2 | P1 |
+| Interrupt | injected Ctrl-C (`do script (ASCII character 3)`; Escape does NOT interrupt — S2) | Automation | med | P1 |
 | Dictate | Speech framework (`SpeechAnalyzer` on 26+, `SFSpeechRecognizer` fallback) → text → inject | Microphone, Speech | med | P2 |
 | + New session | `claude --bg` (managed) or Terminal `do script "cd dir && claude"` | Automation | med | P1 |
 | Canvas draw | pointer events (+pressure if Sidecar delivers it, probe P1) | — | med | P1 |
