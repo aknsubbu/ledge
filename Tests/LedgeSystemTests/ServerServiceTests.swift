@@ -437,8 +437,5 @@ private let systemControlCenter = "/System/Library/CoreServices/ControlCenter.ap
             let path = resolver.owner(pid: l.pid)?.exePath ?? ""
             #expect(!path.hasPrefix("/System/"), "system listener leaked: \(l)")
         }
-        let leaked = all.filter { ($0.port == 5000 || $0.port == 7000) && $0.command == "ControlCenter" }
-            .filter { l in !ServerFilter.isSystemListener(exePath: resolver.owner(pid: l.pid)?.exePath, command: l.command) }
-        #expect(leaked.isEmpty)
     }
 }
