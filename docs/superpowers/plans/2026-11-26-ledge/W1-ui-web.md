@@ -64,6 +64,8 @@ CSS port rule: `styles/wireframe.css` is the wireframe `<style>` verbatim **exce
 ---
 
 ## U2 — Grid engine + Home edit mode
+
+> **AMENDED (B7 finding, orchestrator decision) — the widget ids stored in the `layout` slice (`placed` keys) are owned by the UI, NOT by the contract: the schema accepts any string key and `contracts/fixtures/slices/layout/ok.json` (limits, system, upnext, media, tasks, servers) is only an example. U2's registry ids and the default layout (`DEF`) MUST use the wireframe's own widget keys from docs/design/command-centre-v5.html; the server persists whatever it is given. Unknown ids in a stored layout are ignored on load (never crash) and widgets missing from a stored layout are appended at their default position. Add tests `layoutMerge.test.ts::unknownIdsIgnored`, `::missingWidgetsAppended`.**
 **Wave** 1 · **Depends** T0.3, T0.4, U1 · **Model** sonnet · **Owns** `ui/src/lib/grid/**`, `ui/src/screens/home/**`
 
 **Files — Create:** `lib/grid/{engine.ts,engine.test.ts,useEditMode.ts,useEditMode.test.tsx}`, `screens/home/{index.tsx (default Home),Frame.tsx,Gallery.tsx,home.css}`.
