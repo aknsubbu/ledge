@@ -1,0 +1,8 @@
+/* Media mini-player and sheet: geometry and colours come from wireframe.css (#mini, #media, #scrim). */
+img.art {
+  object-fit: cover;
+}
+#mini button:disabled,
+#media button:disabled {
+  opacity: 0.4;
+}
