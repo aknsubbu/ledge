@@ -104,6 +104,7 @@ import LedgeCore
         let allow = HostAllowList(port: port, addresses: { ["127.0.0.1"] }, hostnames: { [] })
         let auth = PairedDeviceAuth(devices: store, hosts: allow, clock: clock, tls: true)
         let registry = ListenerRegistry(hub: hub, token: nil, uiDir: ui, clock: clock, logger: NullLogger())
+        let session = URLSession(configuration: .ephemeral, delegate: TrustAllDelegate(), delegateQueue: nil)
         do {
             let boundPort = try await registry.add(ListenerSpec(
                 id: "lan-tls",
@@ -115,15 +116,15 @@ import LedgeCore
                 tls: TLSConfig(certPath: Self.fixtureURL("cert.pem").path, keyPath: Self.fixtureURL("key.pem").path)
             ))
 
-            let session = URLSession(configuration: .ephemeral, delegate: TrustAllDelegate(), delegateQueue: nil)
-            defer { session.invalidateAndCancel() }
             let url = URL(string: "https://127.0.0.1:\(boundPort)/pair")!
             let (data, resp) = try await session.data(from: url)
             let http = try #require(resp as? HTTPURLResponse)
             #expect(http.statusCode == 200)
             #expect(String(decoding: data, as: UTF8.self).contains("pair-tls"))
+            session.invalidateAndCancel()
             await registry.removeAll()
         } catch {
+            session.invalidateAndCancel()
             await registry.removeAll()
             throw error
         }

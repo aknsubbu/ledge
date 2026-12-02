@@ -4,7 +4,7 @@ import LedgeProto
 import LedgeCore
 @testable import LedgeServer
 
-@Suite struct LANAuthTests {
+@Suite(.serialized) struct LANAuthTests {
     private final class RecordingService: LedgeService, @unchecked Sendable {
         let name = "recording"
         private let lock = NSLock()
