@@ -1,0 +1,78 @@
+/* Settings screen additions. Base card (.w), row (.r), segmented (.seg), pre and chip styles come from wireframe.css. */
+#settings.on {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+#settings .set-head {
+  flex: none;
+  padding: 0 4px;
+}
+
+#settings .set-grid {
+  border: 0;
+  min-width: 0;
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  overflow-y: auto;
+  align-content: start;
+}
+
+#settings .w {
+  justify-content: flex-start;
+  overflow: visible;
+  gap: 12px;
+}
+
+#settings .w h2 {
+  font-size: 16px;
+  font-weight: 600;
+  color: #98989f;
+}
+
+#settings .fld {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+#settings input[type='text'],
+#settings input[type='number'],
+#settings select {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 14px;
+  border: 1px solid #ffffff26;
+  background: #000;
+  color: #fff;
+  font: inherit;
+}
+
+#settings .row {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 16px;
+  background: #00000055;
+}
+
+#settings .serr {
+  color: #ff453a;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+#settings button:disabled,
+#settings input:disabled,
+#settings select:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
