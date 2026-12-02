@@ -1,5 +1,6 @@
 import Foundation
 import Hummingbird
+import HummingbirdTLS
 import Logging
 import NIOCore
 import ServiceLifecycle
@@ -81,7 +82,22 @@ public actor ListenerRegistry {
     @discardableResult
     public func add(_ spec: ListenerSpec) async throws -> Int {
         guard entries[spec.id] == nil else { throw LedgeError(code: .invalidState, message: "listener \(spec.id) already exists") }
-        guard spec.tls == nil else { throw LedgeError(code: .unsupported, message: "TLS listeners are not implemented yet") }
+
+        let tlsConfig: TLSConfiguration?
+        if let tls = spec.tls {
+            do {
+                let certs = try NIOSSLCertificate.fromPEMFile(tls.certPath)
+                let key = try NIOSSLPrivateKey(file: tls.keyPath, format: .pem)
+                tlsConfig = TLSConfiguration.makeServerConfiguration(
+                    certificateChain: certs.map { .certificate($0) },
+                    privateKey: .privateKey(key)
+                )
+            } catch {
+                throw LedgeError(code: .unavailable, message: "TLS certificate unreadable")
+            }
+        } else {
+            tlsConfig = nil
+        }
 
         let router = Router(context: LedgeRequestContext.self)
         let env = RouteEnvironment(hub: hub, policy: spec.auth, token: token, uiDir: uiDir, clock: clock, listenerId: spec.id, streams: streams, logger: logger)
@@ -91,12 +107,23 @@ public actor ListenerRegistry {
         var hbLogger = Logger(label: "ledge.ui.\(spec.id)")
         hbLogger.logLevel = .warning
         let ready = ReadyLatch()
-        let app = Application(
-            router: router,
-            configuration: .init(address: spec.bind, serverName: "ledge-\(spec.id)"),
-            onServerRunning: { channel in ready.complete(.success(channel.localAddress?.port ?? 0)) },
-            logger: hbLogger
-        )
+        let app: Application<RouterResponder<LedgeRequestContext>>
+        if let tlsConfig {
+            app = try Application(
+                router: router,
+                server: .tls(.http1(), tlsConfiguration: tlsConfig),
+                configuration: .init(address: spec.bind, serverName: "ledge-\(spec.id)"),
+                onServerRunning: { channel in ready.complete(.success(channel.localAddress?.port ?? 0)) },
+                logger: hbLogger
+            )
+        } else {
+            app = Application(
+                router: router,
+                configuration: .init(address: spec.bind, serverName: "ledge-\(spec.id)"),
+                onServerRunning: { channel in ready.complete(.success(channel.localAddress?.port ?? 0)) },
+                logger: hbLogger
+            )
+        }
         var groupConfig = ServiceGroupConfiguration(services: [app], logger: hbLogger)
         groupConfig.maximumGracefulShutdownDuration = Duration.seconds(2)
         let group = ServiceGroup(configuration: groupConfig)
