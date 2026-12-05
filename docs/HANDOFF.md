@@ -1,4 +1,4 @@
-# Ledge: handoff state (updated 2026-12-04 09:50 EST, session closing; all agents stopped)
+# Ledge handoff (updated 2026-12-05)
 
 A fresh agent can pick up from here. Read this first, then the plan index.
 
@@ -13,10 +13,11 @@ It shows system stats, Claude Code sessions, usage limits and approvals, and run
 - Contract: JSON Schema in `contracts/`, tag `contract-v1` (frozen: 25 slices, 51 actions)
 
 ## Branch and gate state
-`main` (HEAD `413eed1`, plus this doc commit) is clean, tags `skeleton` and `contract-v1`. All merged work passed these gates on `main`:
-- `swift test` (all suites green on 2026-12-04: 108 system, 51 shim, 120 server, 37 contract, 52 core, plus the claude and mac suites, 209 and 187 tests)
-- `npm --prefix ui test -- --run` (292 tests, 43 files) and `npm --prefix ui run build`
+`main` has tags `skeleton` and `contract-v1`. The December 5 integration batch passed these gates:
+- `swift test` including 20 app tests and the process-runner shutdown regression
+- `npm --prefix ui test -- --run` (335 tests, 54 files) and `npm --prefix ui run build`
 - `npm run contract:check`
+- The isolated signed headless snapshot gate returned all 25 slices with zero error states. Calendar and Reminders can report `unavailable` before the first permission request. Unconfigured Focus reports `supported: false`.
 Run UI tests through `npm --prefix ui test`, not `npx vitest` from the repo root (wrong environment).
 
 ## Done and merged to `main`
@@ -24,12 +25,17 @@ T0.1 to T0.4, B1 to B7 (and B7-fix), C1 to C7, N1 to N6, L1, U1 to U10. Also the
 
 Merged by the other agent since the last handoff (all gates re-run and green by me afterwards): U10 (settings screen), C5 (terminal bridge), C7 (managed sessions via `claude --bg`), N3 (windows map/snap and app launcher), N5 (media service with adapter and AppleScript providers). Afterwards (2026-12-02) the same agent also merged N4 (capture, OCR, clipboard history, camera indicator), N6 (focus via Shortcuts, dictation) and L1 (LAN service: listener lifecycle, pairing, device auth, scopes, redaction). All gates re-run green by me on 2026-12-04. Frozen-file notes: L1 changed `Sources/LedgeServer/ListenerRegistry.swift` (a T0.3 file) to support `spec.tls` via HummingbirdTLS, documented in `docs/spikes/CHANGE-L1.md`; `Package.swift` and `contracts/` were not changed. Earlier check: no frozen files were touched (checked with `git diff --stat` on `Package.swift`, `contracts/`, `Sources/LedgeApp`).
 
-## Not done (13 build tasks)
+## Remaining work
 | Task | State |
 |---|---|
-| L2 (iPad settings and pairing UI) | Not started. Depends U1, U10, L1 (all merged) and L3's `lib/pwa/{wakeLock,credential}` signatures (mock them). Plan: `W5-ipad-network-access.md`, section L2. |
-| L3 (PWA client: Wake Lock, credential, SSE resume) | Not started. Must not lock the SSE reconnect order, the bearer token, or the keep-awake technique until the open P4 rows in `docs/spikes/P1-P4-run-analysis.md` are filled. Wake Lock API is missing on plain HTTP: ship a video fallback and have L2 recommend TLS. |
-| I1 to I6 | Not started. All N-tasks are now merged, so I1 can start. I1 is the only task allowed to edit a frozen file (`Composition.swift`, constructor injection). I3 must add `extension ClaudeService: IngestHandling {}` and register the new services (Terminal, ManagedSession, Media, Windows, Launcher, Usage, Reaper, Installer, Repos, Weather, Power, Capture, Clipboard, Camera, Focus, Dictation, LAN). Order: I1, then I2 to I5 in parallel, then Q1 to Q3, then Q4 and Q5. I6 (iPad end-to-end) needs L1 to L3 and I1, I5. I5's display name is `Sidecar Display (AirPlay)` at 1259x918 points, scale 2; place the window when the screen appears; reattach is untested. |
+| L2 (iPad settings and pairing UI) | Merged. Physical iPad verification remains with I6. |
+| L3 (PWA client) | Foundation merged with the manifest, safe areas, gesture guards, native Wake Lock, and manual reconnect. P4 still gates automatic SSE resume, any bearer fallback, and plain-HTTP keep-awake playback. |
+| I1 (app foundation) | Merged. The start audit covered all 30 services, including substituted failure-path adapters where available. An exhaustive per-service fault audit remains open. |
+| I2 (system and Dev verification) | Harness and parser checks landed. The [system verification report](qa/system-verify.md) records live results and owner follow-ups. |
+| I3 (Claude ingest and live harness) | Open. Add `extension ClaudeService: IngestHandling {}` in an I3 source file and construct it with the same `ClaudeShared` as the registered service. `Composition.Adapters.claudeShared` provides the seam. `main.swift` still passes `NullIngestHandler`. The service list is already present. |
+| I4 (Modes, Canvas, and Mac checks) | Product and test harness merged. The seven interactive Mac checks are pending. Modes apply the inbound request's authorization to each preset action. An OS driver that ignores cancellation can finish a timed-out operation. |
+| I5 (Mac app chrome) | Open. Sidecar appears as `Sidecar Display (AirPlay)` at 1259×918 points, scale 2. Place the window when the screen appears. Reattach is untested. |
+| I6 (iPad end-to-end) | Open. Requires L3 completion, I5, and live Claude ingest for the LAN approval scenario. |
 | Q1 to Q5 | Not started. Q4 is the real hook install and must be done by the user with a diff preview. |
 
 Dependency order is in `KICKOFF-PROMPTS.md` section 1 (rounds R7 to R11).
@@ -73,7 +79,6 @@ Dependency order is in `KICKOFF-PROMPTS.md` section 1 (rounds R7 to R11).
 - Known gaps and loose ends:
   - Allow stays enabled for a truncated approval. A stricter option is for the broker to return "no decision" so Claude's native prompt shows.
   - `HookReply` has no `interrupt` field, so deny-and-interrupt works only inside Ledge.
-  - I3 (composition root) must add `extension ClaudeService: IngestHandling {}`.
   - `InstallChangeKind` has no "update" kind (stale timeouts are reported as `addHook`).
   - Nothing yet runs the live check that PostToolUse and PostToolUseFailure hooks fire (belongs with Q4).
   - Real battery, audio and power adapters have live tests that are off by default (`LEDGE_LIVE_TESTS=1`); the audio and power ones change real system state, so ask the user first.
@@ -83,8 +88,8 @@ Dependency order is in `KICKOFF-PROMPTS.md` section 1 (rounds R7 to R11).
   - The Record button is hidden (no action exists).
 
 ## Suggested next steps
-1. Check `git status`, `git worktree list` and `ps aux | grep -i gemini` so you do not collide with another agent.
-2. Start I1 (needs only merged work), and L3 and L2 in parallel (at most 3 agents). Merge each into `main` and run the gates above.
-3. Then I2, I3, I4, I5 (parallel), then Q1 to Q3, then I6 and Q4/Q5. Q4 (real hook install) is the user's, with a diff preview.
-4. Human-only leftovers (agents must not do these): the P1 and P4 remainders listed above, and Q4. Do not rerun the P1/P4 rows that `docs/spikes/P1-P4-run-analysis.md` marks as answered.
-5. Do the cleanup noted above when the build is done.
+1. Check `git status` and `git worktree list` before starting more implementation.
+2. Start I3 and I5, and route the I2 verification failures to their service owners.
+3. Complete P1 and P4 on the Mac and iPad, then finish L3 and I6. The answered probe rows are recorded in `docs/spikes/P1-P4-run-analysis.md`.
+4. Run the seven I4 live Mac checks with the user, then Q1 to Q3 and Q4/Q5 in plan order. The user installs real hooks during Q4 after reviewing the diff.
+5. Clean up completed worktrees once no one needs them.
