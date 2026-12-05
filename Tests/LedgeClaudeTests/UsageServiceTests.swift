@@ -189,10 +189,14 @@ private func payload(session: String = "s1", five: (Int, Int)? = nil, seven: (In
         #expect(writes.value == 1)
         #expect(await waitUntil { rig.clock.sleeperCount >= 2 })    // tick loop + trailing flush
         rig.clock.advance(by: .seconds(5))
-        #expect(await waitUntil { writes.value == 2 })
-        let data = try Data(contentsOf: paths.appSupport.appendingPathComponent("usage.json"))
-        let file = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
-        #expect((file["fiveHour"] as? [String: Any])?["usedPct"] as? Double == 12)
+        let usageFile = paths.appSupport.appendingPathComponent("usage.json")
+        // The write counter advances before the atomic rename, so wait for the installed file.
+        #expect(await waitUntil {
+            guard let data = try? Data(contentsOf: usageFile),
+                  let file = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { return false }
+            return (file["fiveHour"] as? [String: Any])?["usedPct"] as? Double == 12
+        })
+        #expect(writes.value == 2)
         await rig.service.stop()
     }
 
