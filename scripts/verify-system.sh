@@ -19,24 +19,26 @@ trap 'exit 130' INT
 trap 'exit 143' TERM
 
 parse() { python3 "$here/lib/sysparse.py" "$@"; }
+monotonic_seconds() { /usr/bin/perl -MTime::HiRes=clock_gettime,CLOCK_MONOTONIC -e 'printf "%.6f\n", clock_gettime(CLOCK_MONOTONIC)'; }
 
 sample() {
-  local label="$1" top_pid i start elapsed cpu down up
+  local label="$1" top_pid i start end elapsed cpu down up
   top -l 11 -s 1 -n 0 > "$work/$label.top" &
   top_pid=$!
   load_pids+=("$top_pid")
+  start="$(monotonic_seconds)" || return
   netstat -ib > "$work/$label.net" || return
-  start="$(python3 -c 'import time; print(time.monotonic())')" || return
   for ((i=0; i<10; i++)); do
-    ledge_slice system | jq -ec 'select(.status == "ok").data' >> "$work/$label.jsonl" || return
     sleep 1
+    ledge_slice system | jq -ec 'select(.status == "ok").data' >> "$work/$label.jsonl" || return
   done
-  elapsed="$(python3 -c 'import sys,time; print(time.monotonic()-float(sys.argv[1]))' "$start")" || return
+  end="$(monotonic_seconds)" || return
+  elapsed="$(awk -v start="$start" -v end="$end" 'BEGIN {printf "%.6f", end-start}')" || return
   netstat -ib >> "$work/$label.net" || return
   wait "$top_pid" || return
   cpu="$(parse top-cpu --samples 10 "$work/$label.top")" || return
-  down="$(parse netstat-rates --direction down --seconds "$elapsed" "$work/$label.net")" || return
-  up="$(parse netstat-rates --direction up --seconds "$elapsed" "$work/$label.net")" || return
+  down="$(parse netstat-rates --direction down --seconds="$elapsed" "$work/$label.net")" || return
+  up="$(parse netstat-rates --direction up --seconds="$elapsed" "$work/$label.net")" || return
   python3 - "$label" "$work/$label.jsonl" "$cpu" "$down" "$up" <<'PY'
 import json
 import statistics

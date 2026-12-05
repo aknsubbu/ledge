@@ -28,7 +28,7 @@ trap 'exit 143' TERM
 
 started_at() {
   local value
-  value="$(LC_ALL=C ps -o lstart= -p "$1")" || return
+  value="$(LC_ALL=C ps -o lstart= -p "$1" | awk '{$1=$1; print}')" || return
   LC_ALL=C date -j -f '%a %b %e %T %Y' "$value" '+%s'
 }
 
@@ -48,7 +48,11 @@ denied() {
     -H 'Content-Type: application/json' --data-binary "$(terminate_params "$1" "$2" false)" \
     -o "$work/denied.json" -w '%{http_code}' \
     "http://127.0.0.1:$LEDGE_PORT/api/actions/proc.terminate")" || return
-  [[ "$status" == 403 ]] && jq -e '.ok == false and .error.code == "denied"' "$work/denied.json" >/dev/null
+  if [[ "$status" != 403 ]] || ! jq -e '.ok == false and .error.code == "denied"' "$work/denied.json" >/dev/null; then
+    printf 'PID %s guard returned HTTP %s: ' "$1" "$status" >&2
+    jq -c '{ok,error}' "$work/denied.json" >&2
+    return 1
+  fi
 }
 
 wait_exit() {
@@ -124,15 +128,13 @@ check_terminate() {
 
 check_guards() {
   local pid start
-  denied "$LEDGE_PID" 0 || return
-  kill -0 "$LEDGE_PID" || return
-  denied 1 0 || return
-  ps -p 1 -o pid= >/dev/null || return
-  pid="$(ps -axo pid=,user= | awk '$2=="root" && $1>1 {print $1; exit}')" || return
-  [[ -n "$pid" ]] || return
+  denied "$LEDGE_PID" 0 && kill -0 "$LEDGE_PID" || { echo 'Disposable Ledge PID guard failed' >&2; return 1; }
+  denied 1 0 && ps -p 1 -o pid= >/dev/null || { echo 'PID 1 guard failed' >&2; return 1; }
+  pid="$(ps -axo pid=,uid= | awk '$2==0 && $1>1 && !pid {pid=$1} END {print pid}')" || return
+  [[ -n "$pid" ]] || { echo 'No root-owned process available for the UID guard' >&2; return 1; }
   start="$(started_at "$pid")" || return
   denied "$pid" "$start" || return
-  [[ "$(started_at "$pid")" == "$start" ]]
+  [[ "$(started_at "$pid")" == "$start" ]] || { echo 'Root-owned PID changed during the guard check' >&2; return 1; }
 }
 
 git_fixture() {
