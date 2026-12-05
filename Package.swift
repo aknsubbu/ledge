@@ -45,6 +45,7 @@ let package = Package(
         .testTarget(name: "LedgeMacTests", dependencies: ["LedgeMac"]),
         .testTarget(name: "LedgeShimCoreTests", dependencies: ["LedgeShimCore"]),
         .testTarget(name: "LedgeServerTests", dependencies: ["LedgeServer"]),
+        .testTarget(name: "LedgeAppTests", dependencies: ["LedgeApp", "LedgeClaude", "LedgeCore", "LedgeMac", "LedgeProto", "LedgeSystem"]),
     ],
     swiftLanguageModes: [.v5]
 )

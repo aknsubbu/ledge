@@ -7,6 +7,12 @@ import LedgeServer
 // LEDGE_HOME (all on-disk state), LEDGE_UI_DIR (built UI), LEDGE_PORT (loopback UI port, default 47821).
 let logger = StderrLogger()
 let paths = Paths.fromEnvironment()
+do {
+    if try CLI.run(arguments: Array(CommandLine.arguments.dropFirst()), paths: paths) { exit(0) }
+} catch {
+    logger.log(.error, "cannot print paths: \(error)")
+    exit(1)
+}
 let bundledUI = Bundle.main.resourceURL?.appendingPathComponent("ui", isDirectory: true)
 let serverConfig = ServerConfig.fromEnvironment(bundledUI: bundledUI)
 let hub = Hub(paths: paths, logger: logger)
@@ -26,8 +32,42 @@ do {
 
 MainActor.assumeIsolated {
     let app = NSApplication.shared
-    app.setActivationPolicy(.regular)
-    let delegate = AppDelegate(hub: hub, server: server, services: Composition.services(), logger: logger)
-    app.delegate = delegate   // NSApplication holds it weakly; `app.run()` below never returns, so `delegate` stays alive
-    withExtendedLifetime(delegate) { app.run() }
+    let services = Composition.makeServices(adapters: .init(loopbackPort: serverConfig.port, listeners: server.registry))
+    if ProcessInfo.processInfo.environment["LEDGE_NO_WINDOW"] == "1" {
+        app.setActivationPolicy(.prohibited)
+        let startup = Task { @MainActor in
+            await hub.setServices(services)
+            for service in services {
+                if Task.isCancelled { return }
+                await service.start(hub: hub)
+            }
+            if Task.isCancelled { return }
+            do {
+                try await server.start()
+            } catch {
+                logger.log(.error, "cannot start servers: \(error)")
+                exit(1)
+            }
+        }
+        // Give the verification harness a graceful shutdown for providers with child processes.
+        signal(SIGTERM, SIG_IGN)
+        let shutdown = DispatchSource.makeSignalSource(signal: SIGTERM, queue: .main)
+        shutdown.setEventHandler {
+            guard !startup.isCancelled else { return }
+            startup.cancel()
+            Task { @MainActor in
+                await startup.value
+                for service in services.reversed() { await service.stop() }
+                await server.stop()
+                exit(0)
+            }
+        }
+        shutdown.resume()
+        withExtendedLifetime(shutdown) { app.run() }
+    } else {
+        app.setActivationPolicy(.regular)
+        let delegate = AppDelegate(hub: hub, server: server, services: services, logger: logger)
+        app.delegate = delegate
+        withExtendedLifetime(delegate) { app.run() }
+    }
 }
