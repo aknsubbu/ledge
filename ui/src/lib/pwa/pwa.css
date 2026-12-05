@@ -1,0 +1,24 @@
+.pwa-disconnect {
+  position: fixed;
+  z-index: 1000;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: max(16px, env(safe-area-inset-bottom));
+  left: max(16px, env(safe-area-inset-left));
+  width: fit-content;
+  max-width: calc(100% - env(safe-area-inset-right) - env(safe-area-inset-left) - 32px);
+  margin-inline: auto;
+  padding: 8px 10px 8px 16px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: center;
+  border: 1px solid #ffffff26;
+  background: #1c1c1e;
+  color: #fff;
+  border-radius: 16px;
+}
+
+.pwa-disconnect button {
+  min-width: 44px;
+  min-height: 44px;
+}
