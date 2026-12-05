@@ -47,8 +47,13 @@ public struct ProcessCommandRunner: CommandRunning {
             try await Task.sleep(for: .milliseconds(200))
             if process.isRunning { kill(pid, SIGKILL) }
         }
-        await withTaskCancellationHandler {
+        // Cancellation ends AsyncStream iteration. Keep the exit wait independent so that
+        // a cancelled caller still waits for Foundation to reap the child before reading its status.
+        let waitForExit = Task.detached {
             for await _ in exited.stream {}
+        }
+        await withTaskCancellationHandler {
+            await waitForExit.value
         } onCancel: {
             process.terminate()
         }

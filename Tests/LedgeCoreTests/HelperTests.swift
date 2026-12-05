@@ -85,6 +85,25 @@ import Testing
         }
     }
 
+    @Test func testCancellationWaitsForChildWithClosedPipes() async throws {
+        let marker = try makeTempDir().appendingPathComponent("started")
+        let child = Task {
+            try await ProcessCommandRunner().run(
+                "/bin/sh", ["-c", "exec >&- 2>&-; printf ready > \"$1\"; exec sleep 30", "sh", marker.path],
+                timeout: 2
+            )
+        }
+        defer { child.cancel() }
+        for _ in 0..<100 {
+            if FileManager.default.fileExists(atPath: marker.path) { break }
+            try await Task.sleep(for: .milliseconds(5))
+        }
+        try #require(FileManager.default.fileExists(atPath: marker.path))
+        child.cancel()
+        let result = try await child.value
+        #expect(result.status == SIGTERM)
+    }
+
     @Test func testFakeRunnerRecordsCallsAndReturnsScriptedResult() async throws {
         let fake = FakeCommandRunner { exe, args in
             CommandResult(status: 0, stdout: Data("\(exe) \(args.joined(separator: " "))".utf8), stderr: Data())
