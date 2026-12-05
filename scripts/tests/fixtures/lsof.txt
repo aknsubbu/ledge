@@ -1,0 +1,2 @@
+COMMAND    PID USER   FD   TYPE             DEVICE SIZE/OFF NODE NAME
+Python   61000 test    3u  IPv4 0xaabbcc0011223344      0t0  TCP 127.0.0.1:8765 (LISTEN)
