@@ -1,12 +1,14 @@
 import { StatusGate } from '../../components/StatusGate'
 import { useClient, useSlice } from '../../store/store'
 import { useSettingsDraft } from './draft'
+import { isLanClient } from './ipad/IPadAccess'
 import { sections } from './sections'
 import './settings.css'
 
 export default function Screen() {
   const settings = useSlice('settings')
-  const readOnly = useClient().kind === 'lan'
+  const lan = useSlice('lan')
+  const readOnly = useClient().kind === 'lan' || isLanClient(lan)
 
   return (
     <section id="settings" className="on" data-screen="settings">
@@ -36,18 +38,18 @@ function SettingsBody({ readOnly }: { readOnly: boolean }) {
           </button>
         </div>
       </div>
-      <fieldset className="set-grid" disabled={readOnly}>
+      <div className="set-grid">
         {sections.map(({ id, title, Component }) =>
           title ? (
-            <div key={id} className="w" data-section={id}>
+            <fieldset key={id} className="w set-card" data-section={id} disabled={readOnly}>
               <h2>{title}</h2>
               <Component d={d} />
-            </div>
+            </fieldset>
           ) : (
             <Component key={id} d={d} />
           ),
         )}
-      </fieldset>
+      </div>
     </>
   )
 }

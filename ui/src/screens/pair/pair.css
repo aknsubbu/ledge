@@ -1,0 +1,56 @@
+#pair.on {
+  display: grid;
+  min-height: 100dvh;
+  box-sizing: border-box;
+  padding: max(20px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right))
+    max(20px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
+  place-items: center;
+  overflow: auto;
+}
+
+.ledge-pair-form {
+  background: #171719;
+  border: 1px solid #ffffff26;
+  border-radius: 20px;
+  box-sizing: border-box;
+  display: grid;
+  gap: 14px;
+  max-width: 420px;
+  padding: 24px;
+  width: 100%;
+}
+
+.ledge-pair-form h1 {
+  font-size: 24px;
+}
+
+.ledge-pair-form p {
+  color: #bcbcc2;
+}
+
+.ledge-pair-form label {
+  display: grid;
+  gap: 6px;
+}
+
+.ledge-pair-form input,
+.ledge-pair-form button {
+  min-height: 44px;
+}
+
+.ledge-pair-form input {
+  background: #080809;
+  border: 1px solid #ffffff26;
+  border-radius: 12px;
+  color: #fff;
+  font: inherit;
+  padding: 0 10px;
+}
+
+.ledge-pair-form button:disabled {
+  opacity: 0.45;
+}
+
+.ledge-pair-form [role='alert'] {
+  color: #ff928c;
+}

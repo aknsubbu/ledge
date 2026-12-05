@@ -8,7 +8,7 @@ test('on /pair renders Pair without starting the store or any request', async ()
   vi.stubGlobal('fetch', fetchSpy)
   try {
     render(<Root />)
-    expect(await screen.findByTestId('pair-stub')).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: 'Pair with Ledge' })).toBeTruthy()
     expect(fetchSpy).not.toHaveBeenCalled()
   } finally {
     window.history.replaceState(null, '', '/')

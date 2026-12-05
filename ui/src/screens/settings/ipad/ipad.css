@@ -1,0 +1,91 @@
+#settings .set-card {
+  border: 0;
+  margin: 0;
+  min-width: 0;
+}
+
+#settings .ipad-access h3 {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.ipad-options {
+  border: 0;
+  margin: 0;
+  min-width: 0;
+  padding: 0;
+}
+
+.ipad-options,
+.ipad-actions,
+.ipad-device-name,
+.ipad-address,
+.ipad-offer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ipad-options,
+.ipad-actions,
+.ipad-address {
+  flex-wrap: wrap;
+}
+
+.ipad-options label,
+.ipad-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+}
+
+.ipad-address code {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+
+.ipad-offer img {
+  width: 110px;
+  height: 110px;
+  padding: 4px;
+  background: white;
+  border-radius: 8px;
+}
+
+.ipad-code {
+  font-size: 28px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+}
+
+.ipad-devices ul {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.ipad-scope {
+  border: 1px solid #ffffff26;
+  border-radius: 12px;
+  padding: 2px 8px;
+  font-size: 12px;
+}
+
+.ipad-tls-warning {
+  background: #ff9f0a20;
+  color: #ffc35e;
+  padding: 9px;
+  border-radius: 8px;
+}
+
+.ipad-tls-form {
+  display: grid;
+  gap: 8px;
+}
+
+.ipad-tls-form button {
+  justify-self: start;
+}

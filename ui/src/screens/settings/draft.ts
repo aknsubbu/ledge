@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { SettingsSlice } from '../../contract'
-import { act, toast, useSlice } from '../../store/store'
+import { act, toast, useSlice, useStore } from '../../store/store'
 import type { ActionResult } from '../../store/types'
 import { validateSettings, type ValidationError } from './validate'
 
@@ -31,6 +31,12 @@ function setIn(node: unknown, keys: string[], value: unknown): unknown {
   return obj
 }
 
+// Display mode and LAN have their own immediate-save controls. Preserve those live values
+// when the general Settings form has unsaved edits.
+function preserveIPadSettings(draft: SettingsSlice, live: SettingsSlice): SettingsSlice {
+  return { ...draft, ui: live.ui, lan: live.lan }
+}
+
 // Local edits over the live settings slice. Save sends the full value merged onto the slice data.
 export function useSettingsDraft(): SettingsDraft {
   const slice = useSlice('settings')
@@ -38,7 +44,8 @@ export function useSettingsDraft(): SettingsDraft {
   const [local, setLocal] = useState<{ value: SettingsSlice; base: SettingsSlice }>()
 
   // Local edits win while they differ from the slice they started from; otherwise follow the slice.
-  const draft = local && (!equal(local.value, local.base) || equal(local.value, base)) ? local.value : base
+  const pending = local && (!equal(local.value, local.base) || equal(local.value, base)) ? local.value : base
+  const draft = preserveIPadSettings(pending, base)
   const dirty = !equal(draft, base)
   const check = validateSettings(draft)
   const errors = check.ok ? [] : check.errors
@@ -52,10 +59,12 @@ export function useSettingsDraft(): SettingsDraft {
     if (!dirty || errors.length > 0) {
       return { ok: false, error: { code: 'badRequest', message: 'Nothing valid to save' } }
     }
-    const res = await act('settings.set', draft)
+    const latest = useStore.getState().slices.settings?.data as SettingsSlice | undefined
+    const payload = preserveIPadSettings(draft, latest ?? base)
+    const res = await act('settings.set', payload)
     if (res.ok) {
       toast('Settings saved')
-      setLocal({ value: draft, base: draft })
+      setLocal({ value: payload, base: payload })
     }
     return res
   }
