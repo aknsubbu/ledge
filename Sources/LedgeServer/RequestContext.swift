@@ -41,6 +41,14 @@ private func jsonString(_ s: String) -> String {
     (try? String(data: JSONEncoder().encode(s), encoding: .utf8)) ?? "\"\""
 }
 
+/// Carries a request policy into composite actions routed through the Hub. Calls made directly by
+/// the application have no HTTP policy and are trusted.
+public enum RequestActionAuthorization {
+    @TaskLocal public static var check: (@Sendable (String) -> Bool)?
+
+    public static func allows(_ action: String) -> Bool { check?(action) ?? true }
+}
+
 /// Runs the listener's `AuthPolicy` before every route and stores the resulting principal in the context.
 struct AuthMiddleware: RouterMiddleware {
     let policy: any AuthPolicy
@@ -69,7 +77,11 @@ struct AuthMiddleware: RouterMiddleware {
         case .allow(let principal):
             var ctx = context
             ctx.principal = principal
-            return try await next(request, ctx)
+            return try await RequestActionAuthorization.$check.withValue({ action in
+                policy.allows(action: action, principal: principal)
+            }) {
+                try await next(request, ctx)
+            }
         case .deny(let status, let code):
             return jsonError(status: .init(code: status), code: code, message: "request refused")
         case .rateLimited(let retryAfter):
