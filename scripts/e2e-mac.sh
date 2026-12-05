@@ -89,7 +89,7 @@ pass() {
 ledge_start --as-dev
 # Window collection and permission refresh run while an SSE client is connected.
 curl --fail --silent --noproxy '*' --max-time 180 --output /dev/null \
-  --header "Authorization: Bearer $LEDGE_TOKEN" "http://127.0.0.1:$LEDGE_PORT/api/events" &
+  --cookie "ledge_token=$LEDGE_TOKEN" "http://127.0.0.1:$LEDGE_PORT/api/events" &
 stream_pid=$!
 wait_for_fixture '.appinfo.data.connectedClients >= 1' 8
 wait_for_fixture 'any(.modes.data.presets[]; .id == "e2e-mac")' 3

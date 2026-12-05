@@ -146,7 +146,9 @@ ledge_wait() {
     sleep 0.2
   done
   echo "Timed out waiting for $expression" >&2
-  printf '%s\n' "$snapshot" >&2
+  if [ -n "$snapshot" ]; then
+    jq -c '.slices | map_values(.status)' <<< "$snapshot" >&2
+  fi
   return 1
 }
 
