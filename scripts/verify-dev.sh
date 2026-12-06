@@ -69,7 +69,8 @@ check_cpu() {
   pid=$!
   owned_pids+=("$pid")
   ledge_wait "any(.procs.data.rows[]?; .pid == $pid and .name == \"yes\")" 30 || return
-  reference="$(top -l 2 -pid "$pid" -stats cpu | awk '/^[[:space:]]*[0-9]+([.][0-9]+)?[[:space:]]*$/ {value=$1} END {if (value=="") exit 1; print value}')" || return
+  # Ignore top's initial samples and compare a full two-second interval, like Ledge's collector.
+  reference="$(LC_ALL=C top -l 4 -s 2 -pid "$pid" -stats cpu | awk '/^[[:space:]]*[0-9]+([.][0-9]+)?[[:space:]]*$/ {value=$1; samples++} END {if (samples!=4) exit 1; print value}')" || return
   measured="$(ledge_slice procs | jq -er --argjson pid "$pid" '.data.rows[] | select(.pid == $pid) | .cpuPct')" || return
   kill "$pid" || return
   python3 - "$measured" "$reference" <<'PY'

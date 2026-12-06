@@ -21,10 +21,15 @@ final class FakeProcessTable: ProcessTableReading, @unchecked Sendable {
     private let lock = NSLock()
     private var procs: [RawProc]
     private var cwds: [Int32: String]
+    private let restrictedOwners: [Int32: UInt32]
     private var failing = false
     private var cwdRequests: [Int32] = []
 
-    init(_ procs: [RawProc] = [], cwds: [Int32: String] = [:]) { self.procs = procs; self.cwds = cwds }
+    init(_ procs: [RawProc] = [], cwds: [Int32: String] = [:], restrictedOwners: [Int32: UInt32] = [:]) {
+        self.procs = procs
+        self.cwds = cwds
+        self.restrictedOwners = restrictedOwners
+    }
 
     func set(_ procs: [RawProc]) { lock.withLock { self.procs = procs } }
     func setFailing(_ f: Bool) { lock.withLock { failing = f } }
@@ -37,6 +42,7 @@ final class FakeProcessTable: ProcessTableReading, @unchecked Sendable {
         }
     }
     func info(pid: Int32) -> RawProc? { lock.withLock { procs.first { $0.pid == pid } } }
+    func owner(pid: Int32) -> UInt32? { restrictedOwners[pid] ?? info(pid: pid)?.uid }
     func cwd(pid: Int32) -> String? { lock.withLock { cwdRequests.append(pid); return cwds[pid] } }
 }
 

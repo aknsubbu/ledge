@@ -6,7 +6,12 @@ public protocol ProcessTableReading: Sendable {
     /// Every pid whose task info can be read (root-owned processes are omitted from the CPU ranking).
     func list() throws -> [RawProc]
     func info(pid: Int32) -> RawProc?
+    func owner(pid: Int32) -> UInt32?
     func cwd(pid: Int32) -> String?
+}
+
+public extension ProcessTableReading {
+    func owner(pid: Int32) -> UInt32? { info(pid: pid)?.uid }
 }
 
 /// Signal delivery and identity of Ledge itself.
@@ -72,6 +77,14 @@ struct LibprocTable: ProcessTableReading {
             $0.withMemoryRebound(to: CChar.self, capacity: Int(MAXPATHLEN)) { String(cString: $0) }
         }
         return path.isEmpty ? nil : path
+    }
+
+    func owner(pid: Int32) -> UInt32? {
+        // macOS permits this short identity query even when task metrics are restricted.
+        var info = proc_bsdshortinfo()
+        let size = Int32(MemoryLayout<proc_bsdshortinfo>.size)
+        guard proc_pidinfo(pid, PROC_PIDT_SHORTBSDINFO, 0, &info, size) == size else { return nil }
+        return info.pbsi_uid
     }
 
     private func path(pid: Int32) -> String? {

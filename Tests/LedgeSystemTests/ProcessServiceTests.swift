@@ -217,6 +217,16 @@ private func expectFailure(_ code: ErrorCode, _ body: () async throws -> Void) a
         #expect(control.signals.isEmpty)
     }
 
+    @Test func testTerminateDeniesForeignOwnerWhenTaskInfoIsRestricted() async throws {
+        let table = FakeProcessTable(restrictedOwners: [1001: 0])
+        let control = FakeProcessControl()
+        let (svc, _, _) = try await makeService(table, control: control)
+        await expectFailure(.denied) {
+            _ = try await svc.handle(action: "proc.terminate", params: terminateParams(pid: 1001, startedAt: 100, force: true))
+        }
+        #expect(control.signals.isEmpty)
+    }
+
     @Test func testTerminateUnknownPidNotFound() async throws {
         let control = FakeProcessControl()
         let (svc, _, _) = try await makeService(FakeProcessTable([]), control: control)

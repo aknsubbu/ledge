@@ -1,4 +1,5 @@
 import Foundation
+import Darwin
 import Testing
 import LedgeProto
 import LedgeCore
@@ -121,6 +122,76 @@ import LedgeCore
 }
 
 @Suite struct SSETests {
+    @Test(arguments: [false, true])
+    func testStalledSSEClosesWithoutInterruptingActiveClient(useWriteDeadline: Bool) async throws {
+        let clock = ManualClock()
+        let h = try await ServerHarness.start(clock: clock)
+        do {
+            let port: Int
+            let stalledHeaders: [String: String]
+            let activeHeaders: [String: String]
+            var loopback: RawConnection?
+            if useWriteDeadline {
+                port = h.port
+                stalledHeaders = h.authHeaders
+                activeHeaders = h.authHeaders
+            } else {
+                port = try reserveLoopbackPort()
+                let store = DeviceStore(file: h.parentDir.appendingPathComponent("devices.json"), clock: clock) { _ in }
+                let (_, stalledToken) = try store.add(name: "Stalled fixture", scope: .view)
+                let (_, activeToken) = try store.add(name: "Active fixture", scope: .control)
+                stalledHeaders = ["Cookie": "ledge_device=\(stalledToken)"]
+                activeHeaders = ["Cookie": "ledge_device=\(activeToken)"]
+                let hosts = HostAllowList(port: port, addresses: { ["127.0.0.1"] }, hostnames: { [] })
+                let auth = PairedDeviceAuth(devices: store, hosts: hosts, clock: clock, tls: false)
+                _ = try await h.registry.add(ListenerSpec(id: "paired-fixture", bind: .hostname("127.0.0.1", port: port), auth: auth))
+                let control = try openRequest(port: h.port, path: "/api/events", headers: h.authHeaders)
+                try #require(await control.read(until: ": connected", timeout: 2) != nil)
+                loopback = control
+            }
+            let readers = loopback == nil ? 1 : 2
+            let stalled = try RawConnection.tcp(port: port)
+            var receiveBuffer: Int32 = 4096
+            try #require(setsockopt(stalled.fd, SOL_SOCKET, SO_RCVBUF, &receiveBuffer,
+                                    socklen_t(MemoryLayout<Int32>.size)) == 0)
+            try #require(stalled.send(buildRequest(method: "GET", path: "/api/events",
+                                                   host: "127.0.0.1:\(port)", headers: stalledHeaders, bodyLength: nil)))
+            let active = try openRequest(port: port, path: "/api/events", headers: activeHeaders)
+            try #require(await active.read(until: ": connected", timeout: 2) != nil)
+            try #require(await eventually { await h.hub.connectedClients == readers + 1 && clock.sleeperCount == readers + 1 })
+
+            let padding = String(repeating: "x", count: 32 * 1024)
+            var advancedDeadline = false
+            for n in 0..<160 {
+                let marker = "fixture-\(n)-end"
+                await h.hub.publish("note", status: .ok, message: nil, data: Note(text: padding + marker))
+                try #require(await active.read(until: marker, timeout: 2) != nil)
+                if let loopback { try #require(await loopback.read(until: marker, timeout: 2) != nil) }
+                if useWriteDeadline {
+                    // The two heartbeat waits plus a write that remains suspended.
+                    try await Task.sleep(for: .milliseconds(5))
+                    if clock.sleeperCount == 3 {
+                        clock.advance(by: .seconds(30))
+                        advancedDeadline = true
+                        break
+                    }
+                } else if await h.hub.connectedClients == readers {
+                    break
+                }
+            }
+            #expect(advancedDeadline == useWriteDeadline)
+            #expect(await eventually { await h.hub.connectedClients == readers })
+            #expect(await stalled.waitForClose(timeout: 2))
+            await h.hub.publish("note", status: .ok, message: nil, data: Note(text: "active-after-stall"))
+            #expect(await active.read(until: "active-after-stall", timeout: 2) != nil)
+            if let loopback { #expect(await loopback.read(until: "active-after-stall", timeout: 2) != nil) }
+            await h.registry.removeAll()
+        } catch {
+            await h.registry.removeAll()
+            throw error
+        }
+    }
+
     @Test func testConnectedClientsTracksSSEConnections() async throws {
         let h = try await ServerHarness.start()
         #expect(await h.hub.connectedClients == 0)

@@ -109,6 +109,9 @@ public final class ProcessService: LedgeService, @unchecked Sendable {
             throw LedgeError(code: .denied, message: "this process cannot be terminated")
         }
         guard let current = table.info(pid: pid) else {
+            if let owner = table.owner(pid: pid), owner != control.currentUID {
+                throw LedgeError(code: .denied, message: "this process cannot be terminated")
+            }
             throw LedgeError(code: .notFound, message: "process no longer exists")
         }
         guard current.startedAt == req.startedAt else {

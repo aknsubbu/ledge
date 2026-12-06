@@ -10,10 +10,8 @@ final class StreamRegistry: @unchecked Sendable {
     private let lock = NSLock()
     private var entries: [UUID: Entry] = [:]
 
-    func register(listenerId: String, principal: Principal, close: @escaping @Sendable () -> Void) -> UUID {
-        let id = UUID()
+    func register(id: UUID, listenerId: String, principal: Principal, close: @escaping @Sendable () -> Void) {
         lock.withLock { entries[id] = Entry(listenerId: listenerId, principal: principal, close: close) }
-        return id
     }
     func unregister(_ id: UUID) { lock.withLock { entries[id] = nil } }
 
@@ -26,13 +24,15 @@ final class StreamRegistry: @unchecked Sendable {
 /// One SSE connection. `close()` is idempotent and can be called from any trigger: the client leaving
 /// (inbound close or failed write), `StreamRegistry`, or the registry shutting the listener down.
 private final class SSEConnection: @unchecked Sendable {
+    private let channel: any Channel
     private let lock = NSLock()
     private var closed = false
     private var producer: Task<Void, Never>?
     private let cont: AsyncStream<ByteBuffer>.Continuation
     private let cleanup: @Sendable () -> Void
 
-    init(cont: AsyncStream<ByteBuffer>.Continuation, cleanup: @escaping @Sendable () -> Void) {
+    init(channel: any Channel, cont: AsyncStream<ByteBuffer>.Continuation, cleanup: @escaping @Sendable () -> Void) {
+        self.channel = channel
         self.cont = cont
         self.cleanup = cleanup
     }
@@ -40,13 +40,26 @@ private final class SSEConnection: @unchecked Sendable {
         lock.lock()
         if closed { lock.unlock(); t.cancel() } else { producer = t; lock.unlock() }
     }
-    func close() {
+    func send(_ frame: ByteBuffer) -> Bool {
+        switch cont.yield(frame) {
+        case .enqueued: return true
+        case .dropped:
+            close(abortTransport: true)
+            return false
+        case .terminated: return false
+        @unknown default: return false
+        }
+    }
+
+    func close(abortTransport: Bool = false) {
         lock.lock()
         let already = closed
         closed = true
         let task = producer
         lock.unlock()
         if already { return }
+        // Finishing the stream alone cannot interrupt a writer suspended on socket backpressure.
+        if abortTransport { channel.close(promise: nil) }
         task?.cancel()
         cont.finish()
         cleanup()
@@ -66,38 +79,39 @@ private func sseFrame(_ name: String, _ env: AnySliceEnvelope) -> ByteBuffer? {
 /// `GET /api/events`: `event: slice` frames (filtered per principal) and a `: ping` comment every 15 s on the
 /// injected clock. Clients fetch `/api/snapshot` themselves after (re)connecting.
 func sseResponse(request: Request, context: LedgeRequestContext, env: RouteEnvironment) async -> Response {
-    let (stream, cont) = AsyncStream<ByteBuffer>.makeStream(bufferingPolicy: .unbounded)
+    // A missed update requires a fresh snapshot. Close on overflow rather than silently dropping it.
+    let (stream, cont) = AsyncStream<ByteBuffer>.makeStream(bufferingPolicy: .bufferingOldest(32))
     let principal = context.principal
     let hooks = context.streamHooks
     let hub = env.hub, policy = env.policy, clock = env.clock
     let updates = await hub.subscribe()
     await hub.clientConnected()
 
-    let registryId = LockedBox<UUID?>(nil)
+    let registryId = UUID()
     let streams = env.streams
-    let conn = SSEConnection(cont: cont) {
-        if let id = registryId.value { streams.unregister(id) }
+    let conn = SSEConnection(channel: context.channel, cont: cont) {
+        streams.unregister(registryId)
         hooks.fire()
         Task { await hub.clientDisconnected() }
     }
-    registryId.value = streams.register(listenerId: env.listenerId, principal: principal) { conn.close() }
     cont.onTermination = { _ in conn.close() }
+    streams.register(id: registryId, listenerId: env.listenerId, principal: principal) { conn.close(abortTransport: true) }
 
     conn.setProducer(Task {
         var hello = ByteBuffer(); hello.writeString(": connected\n\n")
-        cont.yield(hello)
+        guard conn.send(hello) else { return }
         await withTaskGroup(of: Void.self) { group in
             group.addTask {
                 for await update in updates {
                     let filtered = policy.filter(sliceName: update.name, update.envelope, principal: principal)
-                    if let frame = sseFrame(update.name, filtered) { cont.yield(frame) }
+                    if let frame = sseFrame(update.name, filtered), !conn.send(frame) { return }
                 }
             }
             group.addTask {
                 while !Task.isCancelled {
                     do { try await clock.sleep(for: .seconds(15)) } catch { return }
                     var ping = ByteBuffer(); ping.writeString(": ping\n\n")
-                    cont.yield(ping)
+                    guard conn.send(ping) else { return }
                 }
             }
             await group.waitForAll()
@@ -108,9 +122,20 @@ func sseResponse(request: Request, context: LedgeRequestContext, env: RouteEnvir
     headers[.contentType] = "text/event-stream"
     headers[.cacheControl] = "no-cache"
     let body = ResponseBody { writer in
+        defer { conn.close() }
         // Inbound close (client gone) ends the stream even while no event is being written.
         try await request.body.withInboundCloseHandler({
-            try await writer.write(stream)
+            for await frame in stream {
+                let deadline = Task {
+                    do {
+                        try await clock.sleep(for: .seconds(30))
+                        try Task.checkCancellation()
+                    } catch { return }
+                    conn.close(abortTransport: true)
+                }
+                defer { deadline.cancel() }
+                try await writer.write(frame)
+            }
         }, onInboundClosed: { conn.close() })
         try await writer.finish(nil)
     }
