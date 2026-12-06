@@ -1,0 +1,31 @@
+# Q4 release checklist
+
+| Check | Status |
+|---|---|
+| Headless CLI usage, fixture hook removal, statusline restoration, idempotency and failure | Passed in the Swift app tests. |
+| Signed fixture app and shims install into temporary destinations | Passed with `scripts/tests/test-install.sh` against a signed arm64 release build. |
+| Failed hook removal keeps the app and shims | Passed with a disposable failure stub. |
+| Application-support data survives noninteractive uninstall and is removed with `--yes` | Passed in the temporary fixture. |
+| Settings shows the installer diff and requires explicit review before Apply | Passed in the UI tests. |
+| Release bundle stamps the build number and reports its designated requirement | Signed builds 101 and 102 passed deep strict verification and had identical designated requirements. Permission persistence remains open. |
+| Release gate | Pending. Desktop visual parity failed and the live security, performance, and Claude reports still have open checks. |
+| Synthetic installer preview, apply, backup, and rollback | Passed through the isolated release app. The backup matched the original byte-for-byte, and CLI uninstall restored the original settings semantically. |
+| Real Claude setup and rollback | Human gate. Review the actual diff before Apply, confirm a new Claude session appears within two seconds, then verify rollback and semantic restoration of the user settings. |
+
+Run packaging fixtures with an isolated signed bundle.
+
+```sh
+LEDGE_APP_BUNDLE=/path/to/fixture/Ledge.app bash scripts/tests/test-install.sh
+bash scripts/release-gate.sh
+```
+
+When acceptance is verified, record these exact lines in the respective QA
+reports so the gate can distinguish a finished check from a pending report.
+
+- Visual report — `Visual acceptance: PASS`
+- Security report — `Security acceptance: PASS`
+- Performance report — `Performance acceptance: PASS`
+- Claude report — `Live Claude acceptance: 10/10`
+
+Keep real hooks and settings untouched until the user is ready for the
+final setup and rollback check.

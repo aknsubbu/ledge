@@ -58,3 +58,16 @@ The repeat used the debug binary from `a63dea0` and took the first Ledge sample 
 | Load transmit | 5,627 B/s | 6,237 B/s | ±50,000 B/s | PASS |
 
 The aligned System repeat passed every tolerance. The Dev runs used the earlier I1 worktree binary, before the shared cancellation fix. An additional run against a deliberately concurrent separate build has not been recorded.
+
+## December 6 B2 follow-up
+
+All Dev checks passed against a fresh isolated debug app. Ledge reported
+99.9% for the disposable `yes` process and `top` reported 100.1% after
+four samples at two-second intervals. The earlier discrepancy came from
+the startup samples in `top`; the production CPU calculation is unchanged.
+
+The foreign-owner check now returns HTTP 403 with `denied` when full
+task metrics are restricted and the short BSD identity identifies another
+owner. No signal is delivered on that path. Unknown PIDs still return
+`notFound`. The stale PID, quit and force cases, disposable HTTP server,
+and temporary Git transitions all passed.

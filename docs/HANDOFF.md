@@ -1,6 +1,6 @@
-# Ledge handoff (updated 2026-12-05)
+# Ledge handoff (updated 2026-12-06)
 
-A fresh agent can pick up from here. Read this first, then the plan index.
+For the December 9 hands-on session, start with the [Wednesday test plan](qa/wednesday-test-plan.md).
 
 ## What this is
 Ledge is a native macOS "command centre" app built from the wireframe `docs/design/command-centre-v5.html`.
@@ -13,9 +13,9 @@ It shows system stats, Claude Code sessions, usage limits and approvals, and run
 - Contract: JSON Schema in `contracts/`, tag `contract-v1` (frozen: 25 slices, 51 actions)
 
 ## Branch and gate state
-`main` has tags `skeleton` and `contract-v1`. The December 5 integration batch passed these gates:
+`main` has tags `skeleton` and `contract-v1`. The December 6 verification passed these gates:
 - `swift test` including 20 app tests and the process-runner shutdown regression
-- `npm --prefix ui test -- --run` (335 tests, 54 files) and `npm --prefix ui run build`
+- `npm --prefix ui test -- --run` (336 tests, 54 files) and `npm --prefix ui run build`
 - `npm run contract:check`
 - The isolated signed headless snapshot gate returned all 25 slices with zero error states. Calendar and Reminders can report `unavailable` before the first permission request. Unconfigured Focus reports `supported: false`.
 Run UI tests through `npm --prefix ui test`, not `npx vitest` from the repo root (wrong environment).
@@ -31,15 +31,15 @@ Merged by the other agent since the last handoff (all gates re-run and green by 
 | L2 (iPad settings and pairing UI) | Merged. Physical iPad verification remains with I6. |
 | L3 (PWA client) | Foundation merged with the manifest, safe areas, gesture guards, native Wake Lock, and manual reconnect. P4 still gates automatic SSE resume, any bearer fallback, and plain-HTTP keep-awake playback. |
 | I1 (app foundation) | Merged. The start audit covered all 30 services, including substituted failure-path adapters where available. An exhaustive per-service fault audit remains open. |
-| I2 (system and Dev verification) | Harness and parser checks merged. All 11 live System comparisons passed. B2 still owns the per-process CPU mismatch with `top` and the foreign-owned PID error response. See the [system verification report](qa/system-verify.md). |
+| I2 (system and Dev verification) | Harness and parser checks merged. All 11 live System comparisons passed. The December 6 Dev rerun passed after correcting the `top` sampling window and handling foreign-owned PIDs with restricted task metrics. See the [system verification report](qa/system-verify.md). |
 | I3 (Claude ingest and live harness) | Shared ingest wiring and fixture harness merged. Two in-process tests, seven socket-backed fixture scenarios, and the fixture installer preview passed. Owner-run Claude checks and a real driver remain open. See [I3 report](qa/e2e-claude-report.md). |
 | I4 (Modes, Canvas, and Mac checks) | Product and test harness merged. The seven interactive Mac checks are pending. Modes apply the inbound request's authorization to each preset action. An OS driver that ignores cancellation can finish a timed-out operation. |
 | I5 (Mac app chrome) | Window, mode, status menu, hotkey, notifications and login controls merged. Seven Chrome tests passed. Sidecar fullscreen, reattach, and system integrations still need the [owner checklist](qa/i5-manual-checklist.md). |
 | I6 (iPad end-to-end) | Open. Requires L3 completion, I5, and live Claude ingest for the LAN approval scenario. |
-| Q1 (visual QA) | Comparator controls and mock-server tests passed. Desktop and paired-LAN captures remain open. See [visual report](qa/visual-report.md). |
-| Q2 (defensive security QA) | Source checks and review recorded. Open High SSE queue finding with L1/T0.3. The pairing QR test passed on review rerun. Runtime and release checks remain pending. See [security report](qa/security-report.md). |
-| Q3 (performance QA) | Budget arithmetic and parser passed. Two optimized standalone missing-socket runs met the shim and statusline limits. Live CPU, RSS and LAN phases are blocked. See [performance report](qa/perf-report.md). |
-| Q4 (packaging and release) | Open. Finish install/uninstall, CLI, first-run guide, and the release gate. The user installs the real hooks after reviewing the diff. |
+| Q1 (visual QA) | All nine desktop captures were scored. Each exceeded the 2% target. Screen owners and evidence are in the report. Paired-LAN captures remain open. See [visual report](qa/visual-report.md). |
+| Q2 (defensive security QA) | SSE queue bounded with overflow and write-deadline regression coverage. Socket-backed server policy tests, pairing QR, signed app verification, isolated Claude privacy check, dependency audits, and default and weather-enabled network checks passed. Remaining checks are tracked in the [security report](qa/security-report.md). |
+| Q3 (performance QA) | Signed release shim timings and headless CPU, RSS and single-client SSE budgets passed. A stalled paired fixture was dropped while two other clients continued. Visible WebKit measurements and paired-client RSS and update rates remain open. See [performance report](qa/perf-report.md). |
+| Q4 (packaging and release) | Packaging scripts, uninstall CLI, first-run guide and fail-closed gate are on main. Temporary install/uninstall and diff confirmation passed. Full release acceptance and real hook installation remain open. See the [release checklist](qa/release-checklist.md). |
 | Q5 (user docs) | Open after Q4. Write the root README and the permissions, stuck-hook, and token-rotation runbooks. |
 
 Dependency order is in `KICKOFF-PROMPTS.md` section 1 (rounds R7 to R11).
@@ -97,14 +97,14 @@ were used. W4 manual and release checks remain open.
   - `InstallChangeKind` has no "update" kind (stale timeouts are reported as `addHook`).
   - Nothing yet runs the live check that PostToolUse and PostToolUseFailure hooks fire (belongs with Q4).
   - Real battery, audio and power adapters have live tests that are off by default (`LEDGE_LIVE_TESTS=1`); the audio and power ones change real system state, so ask the user first.
-  - U2, U3 and others have not been driven in a real browser against `scripts/mock-server.mjs`; Q1 is meant to do that.
+  - Q1 desktop mock captures failed visual parity. The visual report identifies the screens and owners.
   - "+ New session" is disabled (no directory source in the spec). Diff, Summary and Commit buttons need default prompt templates from settings.
   - `vitest-canvas-mock` was never added to the UI project; the canvas tests stub the context themselves.
   - The Record button is hidden (no action exists).
 
 ## Suggested next steps
 1. Check `git status` and `git worktree list` before starting more implementation.
-2. Fix the High-severity unbounded SSE queue, retest slow-client behavior, and route the two I2 verification failures to B2. Complete the I3 and I5 owner checks.
+2. Address the desktop parity failures and complete the remaining Q2, I3 and I5 checks.
 3. Complete P1 and P4 on the Mac and iPad, then finish L3 and I6. The answered probe rows are recorded in `docs/spikes/P1-P4-run-analysis.md`.
 4. Run the seven I4 live Mac checks with the user, finish Q1–Q3 against the integrated app, then do Q4/Q5 in plan order. The user installs real hooks during Q4 after reviewing the diff.
 5. Clean up completed worktrees once no one needs them.

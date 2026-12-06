@@ -1,21 +1,22 @@
 # Q3 performance budgets
 
-The metric library passed its synthetic checks, including percentile selection,
-strict CPU and RSS limits, and SSE duplicate detection. Those checks exercise
-the arithmetic and event parser.
+The December 6 headless run used the isolated signed SSE release build. It
+sampled Ledge every five seconds for ten minutes and read one loopback SSE
+stream for the first five minutes. Other QA commands ran on the same Mac.
+The metric library also passed its synthetic checks.
 
 | Measurement | Target | Status |
 |---|---|---|
-| Headless and visible idle CPU | < 3% of one core | Blocked on isolated app launch. The sandbox refuses local binds. |
-| App and WebKit peak RSS | < 300 MB | Blocked. Visible phase and WebKit accounting remain open. |
-| Shim p95, app up | < 30 ms after spawn baseline | Blocked on Unix socket bind. |
-| Shim p95, missing socket | < 50 ms after spawn baseline | PASS in two optimized standalone runs, 13.865 and 19.096 ms. |
-| Shim p95, stale socket | < 50 ms after spawn baseline | Blocked on Unix socket bind. |
-| Shim, accept without reply | Exit quietly within timeout | Blocked on Unix socket bind. |
-| Statusline, missing socket | < 40 ms incremental p95 | PASS in two optimized standalone runs, 39.510 and 35.169 ms. |
-| Statusline, app up | < 40 ms incremental p95 | Blocked on Unix socket bind. |
-| System SSE | ≤ 1 update/s per client, zero consecutive equal values | Synthetic parser check passed. Live single-client and paired-client checks blocked. |
-| Stalled paired client | Closes without blocking active clients | Open with L1 and T0.3. The current SSE response uses an unbounded per-connection queue. |
+| Headless idle CPU | < 3% of one core | PASS, 0.588% mean over 120 samples. Visible phase open. |
+| App and WebKit peak RSS | < 300 MB | PASS headless, 59.86 MiB peak for Ledge. Visible WebKit accounting remains open. |
+| Shim p95, app up | < 30 ms after spawn baseline | PASS, 3.392 ms on the signed release bundle. |
+| Shim p95, missing socket | < 50 ms after spawn baseline | PASS, 2.722 ms on the signed release bundle. |
+| Shim p95, stale socket | < 50 ms after spawn baseline | PASS, 2.488 ms on the signed release bundle. |
+| Shim, accept without reply | Exit quietly within timeout | PASS, 25.193 ms on the signed release bundle. |
+| Statusline, missing socket | < 40 ms incremental p95 | PASS, 6.881 ms on the signed release bundle. |
+| Statusline, app up | < 40 ms incremental p95 | PASS, 7.502 ms on the signed release bundle. |
+| System SSE | ≤ 1 update/s per client, zero consecutive equal values | PASS with one loopback client, 0.9633 updates/s and zero duplicates over five minutes. Paired-client rate checks remain open. |
+| Stalled paired client | Closes without blocking active clients | Overflow closed a stalled paired fixture while a second paired fixture and a loopback client continued receiving updates. The separate loopback write-deadline case passed. Paired-device RSS and update rates remain open. |
 
 `scripts/perf.sh` implements the headless loopback sampling phase.
 Use `LEDGE_APP_BUNDLE` to point at an isolated release bundle. The visible
@@ -29,9 +30,8 @@ baseline). Two subsequent runs used standalone shims built from this checkout
 with Swift `-O`, 200 invocations each for the hook and process baseline and
 100 each for the wrapper and original. The spawn baselines were 12.609 ms
 and 10.102 ms. The statusline result in the first run was within 0.5 ms of
-its budget. Final release-bundle measurements remain open.
+its budget. The December 6 signed release checks in the table used 200 hook and spawn samples and 100 statusline samples per mode. Spawn baselines were 2.514 ms with the app up and 2.182 ms for the socket fixtures.
 
-The headless runner also failed its WebKit process preflight here because
-the sandbox denies process enumeration. The shim runner supports
+The headless runner measures only the app PID while the window is disabled. A clean WebKit process baseline is still needed for the visible phase. The shim runner supports
 `--connected` with an isolated app bundle and `--socket-fixtures` for stale
 and silent peer cases on a host that permits Unix socket binds.

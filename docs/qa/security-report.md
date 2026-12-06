@@ -1,40 +1,38 @@
 # Q2 defensive security review
 
-**Release gate open.** The source review found an unbounded per-client SSE
-queue. Socket-backed policy validation was blocked by the sandbox. The
-checks below concern source and isolated fixtures.
+**Release gate open.** The per-client SSE queue finding is resolved.
+Socket-backed policy checks ran on temporary loopback and Unix listeners.
 
 | ID | Result | Owner | Evidence |
 |---|---|---|---|
-| S-01 | Source reviewed, HTTP check blocked | T0.3 | Host, exact Origin, POST marker and session-only bearer checks in `LoopbackAuth`. |
-| S-02 | Source reviewed, runtime permissions and peer test blocked | T0.3 | `IngestServer` and `Auth` check UID or manage private file modes. |
-| S-03 | Partial | C2, C3, N4 | Approval handling logs metadata and usage stores numbers. Isolated sentinel persistence/log check remains open. |
+| S-01 | PASS runtime fixtures | T0.3 | `AuthTests` and `LoopbackAuthTests` cover host, origin, POST marker and session-only bearer policy. The mock negative control exposed all 25 slices without authentication. The signed app returned 401 without a cookie and the complete snapshot with the fixture cookie. |
+| S-02 | PASS runtime fixtures | T0.3 | `IngestServerTests` and `AuthTests` cover peer UID and private socket, token and runtime file modes. |
+| S-03 | Partial | C2, C3, N4 | The signed app passed a Claude fixture marker scan of the temporary persisted state and app log. Clipboard and system-wide log review remain open. |
 | S-04 | Fixture coverage | C5, B4 | Terminal input validation and exact tty selection, plus the settings-owned restart command. |
 | S-05 | Fixture coverage | B2, B3 | Stop and terminate re-read the process identity and start time before dispatch. |
-| S-06 | Fixture coverage | C4 | `InstallerServiceTests` uses synthetic settings for apply, backup, edit conflicts and uninstall. The I3 route preview is blocked. |
-| S-07 | Source reviewed, HTTP check blocked | T0.3 | Static path components are decoded and validated. Resolved paths must stay inside the UI root. Asset lookup uses its provider registry. |
+| S-06 | Fixture coverage | C4 | `InstallerServiceTests` uses synthetic settings for apply, backup, edit conflicts and uninstall. The I3 socket-backed fixture preview passed during merge review. |
+| S-07 | PASS runtime fixtures | T0.3 | `AuthTests` and `UIServerTests` cover path validation, the configured static root and asset lookup. |
 | S-08 | PASS | N5 | Adapter license present and pin matches P2. |
-| S-09 | PASS source, dependency audit pending | T0.1 | All resolved Swift revisions are pinned and the UI lockfile is present. |
-| S-10 | PASS source, release signing pending | T0.1 | Exact allowlist and altered-fixture rejection. |
-| S-11 | Source reviewed, HTTP check blocked | T0.3 | Session cookie sets HttpOnly and SameSite=Strict. |
-| S-12 | Partial, live listener and outbound checks blocked | L1, T0.3 | Loopback policy and LAN interface filter reviewed. |
+| S-09 | PASS dependency audit | T0.1 | All resolved Swift revisions are pinned. December 6 npm audit reported zero advisories, and OSV returned none for the 24 pinned Swift Git revisions. |
+| S-10 | PASS local release signing | T0.1 | Fresh arm64 release signed with Ledge Dev Local. Deep strict verification passed. Hardened runtime and the exact entitlement allowlist were verified. |
+| S-11 | PASS runtime fixtures | T0.3 | The loopback session route tests verify HttpOnly and SameSite=Strict. |
+| S-12 | Default listener audit passed | L1, T0.3 | `lsof` found only the configured localhost port on the signed isolated app. The default app had only loopback endpoints. A five-minute `nettop` audit with a temporary weather city observed one non-loopback endpoint on TCP 443, matching the DNS result for `api.open-meteo.com`. The weather slice reported `ok`. Private-interface fixtures passed. The physical LAN audit remains open. |
 | S-13 | Source reviewed, GUI verification pending | I5 | WebKit navigation stays on the exact app origin. User-activated external HTTP(S) links open in the browser. |
-| S-14 | Partial | C1 | Shim fallback and statusline handling inspected. Full socket and shutdown cases remain open. |
-| LAN policies | Partial | L1, L2 | Auth gates scope, pairing consumes codes and rate-limits failures, revoke closes streams, and LAN redaction and TLS warning have fixtures. Live checks were blocked. |
+| S-14 | Partial | C1 | Shim fallback and statusline handling inspected. Socket-backed fixture timeout, disconnect, shutdown and statusline checks passed during merge review. Live Claude verification remains open. |
+| LAN policies | Partial | L1, L2 | Auth gates scope, pairing consumes codes and rate-limits failures, revoke closes streams, and LAN redaction and TLS warning have fixtures. Socket-backed LAN tests passed on local fixtures. Physical device verification remains open. |
 | LAN pairing QR | PASS on review rerun | L1 | `LANServiceTests/testPairingStartAndCancelUpdateSliceAndReturnOffer` passed with local socket access. The earlier scheduled run returned no PNG asset. |
-| LAN SSE | **Open, High** | L1, T0.3 | [SSE.swift](../../Sources/LedgeServer/SSE.swift) creates an unbounded stream per client. The producer can continue queuing frames when the response writer is blocked. No queue or write deadline was found in this response path. |
+| LAN SSE | **Fixed and verified** | L1, T0.3 | [SSE.swift](../../Sources/LedgeServer/SSE.swift) caps each outgoing queue at 32 frames. Queue overflow or a blocked write reaching 30 seconds closes that client's transport. |
 
-For the SSE finding, recheck with the W4 Q3 stalled-client case against a
-temporary paired fixture after bounding the per-client buffer. Confirm that
-the stalled connection closes, active clients continue receiving updates,
-and RSS stays below budget.
+The SSE regression uses real loopback sockets. Queue overflow dropped a
+stalled paired fixture while another paired fixture and a loopback client
+kept receiving updates. A separate loopback test verified transport closure
+at the injected 30-second write deadline. Paired-device revoke and
+listener removal also passed. The paired-client RSS measurement remains Q3
+work.
 
-The altered-entitlement negative control uses a standalone synthetic plist.
-The W4 mock-server authentication control, live peer-UID check, outbound
-inventory, dependency audit and release-signature inspection are pending.
-
-The sequential defensive Swift selection ran 122 tests. It recorded 119
-passes, two skipped opt-in live tests, and the initial QR fixture failure.
-The selected checks covered simulated process guards, installer lifecycle,
-Terminal drivers, approval reaping, auth policy helpers and LAN redaction,
-pairing and address filtering.
+All 121 server tests passed in the serial Swift suite, including the
+local HTTP and Unix socket policy fixtures. The signed release bundle also
+passed seven socket-backed Claude fixture scenarios and the installer preview,
+which left the fixture settings byte-identical. The altered-entitlement
+negative control uses a synthetic plist. The interactive clipboard and
+system-wide log review and physical LAN listener audit remain open.

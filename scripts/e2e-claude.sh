@@ -30,6 +30,9 @@ trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 ledge_start --as-dev
+listeners="$(lsof -nP -a -iTCP -sTCP:LISTEN -p "$LEDGE_PID" -Fn | awk '/^n/ {print substr($0, 2)}')"
+test "$listeners" = "127.0.0.1:$LEDGE_PORT"
+echo 'PASS S-12 isolated default HTTP listener is loopback-only'
 app="${LEDGE_APP_BUNDLE:-$repo/build/Ledge.app}"
 "$here/render-settings.sh" "$run" "$app"
 settings="$run/.claude/settings.json"
@@ -39,11 +42,14 @@ jq -e --argjson timeout "$LEDGE_E2E_APPROVAL_TIMEOUT" '
 
 session=00000000-0000-4000-8000-000000000001
 other=00000000-0000-4000-8000-000000000002
+sentinel="LEDGE_SENTINEL_$(uuidgen)"
 payload() {
-  jq --arg cwd "$run" --arg session "${2:-$session}" --arg prompt "${3:-fixture}" \
+  jq --arg cwd "$run" --arg session "${2:-$session}" --arg prompt "${3:-fixture}" --arg sentinel "$sentinel" \
     '.payload | .cwd = $cwd | .session_id = $session | .prompt_id = $prompt
       | del(.transcript_path, .scratchpad_dir)
-      | if .tool_input then .tool_input = {command:"printf fixture"} else . end' \
+      | if .tool_input then .tool_input = {command:("printf " + $sentinel)} else . end
+      | if has("prompt") then .prompt = $sentinel else . end
+      | if has("last_assistant_message") then .last_assistant_message = $sentinel else . end' \
     "$repo/contracts/fixtures/hooks/$1.json"
 }
 emit() {
@@ -71,6 +77,7 @@ approval_state() {
 
 emit SessionStart
 emit SessionStart "$other"
+emit UserPromptSubmit
 request fixture-allow
 decide allow
 join_hook
@@ -135,6 +142,14 @@ pid="$LEDGE_PID"
 kill -TERM "$pid"
 join_hook
 test ! -s "$run/reply"
+audit_status=0
+grep -RIlF -- "$sentinel" "$LEDGE_HOME" "$_ledge_owned_root/app.log" > "$run/sentinel-hits" || audit_status=$?
+if [ "$audit_status" -ne 1 ]; then
+  echo 'FAIL S-03 fixture marker check (match or scan error)' >&2
+  cat "$run/sentinel-hits" >&2
+  exit 1
+fi
+echo 'PASS S-03 Claude fixture marker absent from isolated persisted state and app log'
 ledge_stop
 if kill -0 "$pid" 2>/dev/null; then exit 1; fi
 echo 'PASS 07 headless instance shutdown releases fixture shim'

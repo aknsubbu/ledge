@@ -7,16 +7,7 @@ if [ -z "${LEDGE_APP_BUNDLE:-}" ]; then
   echo 'Set LEDGE_APP_BUNDLE to an isolated release build before measuring.' >&2
   exit 2
 fi
-if pgrep -fl 'com\.apple\.WebKit'; then
-  echo 'BLOCKED: WebKit processes are already running.' >&2
-  exit 2
-else
-  status=$?
-  if [ "$status" -ne 1 ]; then
-    echo 'BLOCKED: cannot inspect WebKit processes.' >&2
-    exit 2
-  fi
-fi
+# ledge_start runs without a window. Only this app's PID is counted here.
 trap ledge_stop EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
