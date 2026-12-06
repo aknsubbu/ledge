@@ -17,9 +17,10 @@ let bundledUI = Bundle.main.resourceURL?.appendingPathComponent("ui", isDirector
 let serverConfig = ServerConfig.fromEnvironment(bundledUI: bundledUI)
 let hub = Hub(paths: paths, logger: logger)
 
+let claude = ClaudeIngest()
 let server: LedgeServer
 do {
-    server = try LedgeServer(hub: hub, config: serverConfig, ingestHandler: Composition.ingestHandler(), logger: logger)
+    server = try LedgeServer(hub: hub, config: serverConfig, ingestHandler: claude.handler, logger: logger)
     // A second instance, or a socket path that is too long, must fail here with a clear message and a non-zero exit.
     try server.acquire()
 } catch let error as IngestError {
@@ -32,7 +33,7 @@ do {
 
 MainActor.assumeIsolated {
     let app = NSApplication.shared
-    let services = Composition.makeServices(adapters: .init(loopbackPort: serverConfig.port, listeners: server.registry))
+    let services = Composition.makeServices(adapters: .init(claudeShared: claude.shared, loopbackPort: serverConfig.port, listeners: server.registry))
     if ProcessInfo.processInfo.environment["LEDGE_NO_WINDOW"] == "1" {
         app.setActivationPolicy(.prohibited)
         let startup = Task { @MainActor in
@@ -65,8 +66,8 @@ MainActor.assumeIsolated {
         shutdown.resume()
         withExtendedLifetime(shutdown) { app.run() }
     } else {
-        app.setActivationPolicy(.regular)
-        let delegate = AppDelegate(hub: hub, server: server, services: services, logger: logger)
+        app.setActivationPolicy(.accessory)
+        let delegate = AppDelegate(hub: hub, server: server, services: services, logger: logger, paths: paths)
         app.delegate = delegate
         withExtendedLifetime(delegate) { app.run() }
     }
