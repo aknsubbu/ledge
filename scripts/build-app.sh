@@ -4,6 +4,7 @@
 #   LEDGE_SIGN_ID   signing identity, default "Ledge Dev Local" (create it with scripts/make-dev-cert.sh).
 #                   If the identity is missing the app is signed ad-hoc ("-") and macOS TCC grants
 #                   (Calendars, Accessibility, ...) will NOT persist across rebuilds.
+#   LEDGE_BUILD_NUMBER overrides the Git commit count in CFBundleVersion.
 #   LEDGE_SKIP_UI=1 reuse an existing ui/dist instead of running the UI build.
 set -euo pipefail
 
@@ -13,6 +14,11 @@ cd "$ROOT"
 SIGN_ID="${LEDGE_SIGN_ID:-Ledge Dev Local}"
 APP="$ROOT/build/Ledge.app"
 CONTENTS="$APP/Contents"
+BUILD_NUMBER="${LEDGE_BUILD_NUMBER:-$(git rev-list --count HEAD)}"
+if [[ ! "$BUILD_NUMBER" =~ ^[1-9][0-9]*$ ]]; then
+    echo 'LEDGE_BUILD_NUMBER must be a positive integer.' >&2
+    exit 64
+fi
 
 echo "==> swift build (release, arm64)"
 swift build -c release --arch arm64
@@ -32,6 +38,7 @@ cp "$BIN_DIR/LedgeApp" "$CONTENTS/MacOS/Ledge"
 cp "$BIN_DIR/ledge-hook" "$BIN_DIR/ledge-statusline" "$CONTENTS/Helpers/"
 cp -R ui/dist "$CONTENTS/Resources/ui"
 cp Resources/Info.plist "$CONTENTS/Info.plist"
+/usr/libexec/PlistBuddy -c "Set :CFBundleVersion $BUILD_NUMBER" "$CONTENTS/Info.plist"
 [ -f Resources/AppIcon.icns ] && cp Resources/AppIcon.icns "$CONTENTS/Resources/AppIcon.icns"
 
 # Vendored MediaRemote adapter (added by task N5; no-op while vendor/ is absent).
@@ -69,4 +76,5 @@ sign --entitlements Resources/Ledge.entitlements "$APP"
 echo "==> verify"
 codesign --verify --deep --strict --verbose=2 "$APP"
 codesign -dv "$APP" 2>&1 | grep -E 'Identifier=|Signature=|Authority=' || true
+codesign -d -r- "$APP"
 echo "built $APP"

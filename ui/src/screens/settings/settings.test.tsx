@@ -89,6 +89,18 @@ describe('Settings screen', () => {
     expect(saves[0]!.params).toEqual({ ...settings(), approvalTimeoutSec: 60 })
   })
 
+  it('shows the first-run steps in order', async () => {
+    const { container } = mount({ slices: slices(), respond: responder() })
+    await flush()
+    const steps = Array.from(container.querySelectorAll('[data-section="claude"] details li'))
+    expect(steps.map((step) => step.textContent)).toEqual([
+      'Review the permissions you want to grant Ledge in Settings.',
+      'Choose Connect to Claude Code and review the settings diff.',
+      'Confirm your review and select Apply.',
+      'Start a new Claude Code session and check that it appears in Ledge.',
+    ])
+  })
+
   it('claudePreviewShowsDiffVerbatimAndApplyNotCalledUntilClick', async () => {
     const { actCalls, container } = mount({ slices: slices(), respond: responder() })
     await flush()
@@ -98,7 +110,13 @@ describe('Settings screen', () => {
     await flush()
     expect(container.querySelector('pre')!.textContent).toBe(plan().diff)
     expect(names(actCalls)).not.toContain('claude.install.apply')
-    fireEvent.click(screen.getByRole('button', { name: 'Apply' }))
+    const apply = screen.getByRole('button', { name: 'Apply' }) as HTMLButtonElement
+    expect(apply.disabled).toBe(true)
+    fireEvent.click(apply)
+    expect(names(actCalls)).not.toContain('claude.install.apply')
+    fireEvent.click(screen.getByRole('checkbox', { name: 'I reviewed the diff' }))
+    expect(apply.disabled).toBe(false)
+    fireEvent.click(apply)
     await flush()
     expect(names(actCalls)).toContain('claude.install.apply')
   })
@@ -108,6 +126,7 @@ describe('Settings screen', () => {
     await flush()
     fireEvent.click(screen.getByRole('button', { name: 'Connect to Claude Code' }))
     await flush()
+    fireEvent.click(screen.getByRole('checkbox', { name: 'I reviewed the diff' }))
     fireEvent.click(screen.getByRole('button', { name: 'Apply' }))
     await waitFor(() => expect(useToast.getState().message).toBe('Backup saved to /tmp/backup.json'))
   })

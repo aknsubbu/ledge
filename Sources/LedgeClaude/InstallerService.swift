@@ -150,7 +150,7 @@ public final class InstallerService: LedgeService, @unchecked Sendable {
 
     // MARK: uninstall
 
-    func uninstall() throws {
+    public func uninstall() throws {
         let settingsPath = try target.get()
         let resolved = settingsPath.resolvingSymlinksInPath()
         let (value, stamp) = try readSettings(resolved)

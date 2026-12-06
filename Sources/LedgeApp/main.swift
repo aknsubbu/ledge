@@ -7,11 +7,8 @@ import LedgeServer
 // LEDGE_HOME (all on-disk state), LEDGE_UI_DIR (built UI), LEDGE_PORT (loopback UI port, default 47821).
 let logger = StderrLogger()
 let paths = Paths.fromEnvironment()
-do {
-    if try CLI.run(arguments: Array(CommandLine.arguments.dropFirst()), paths: paths) { exit(0) }
-} catch {
-    logger.log(.error, "cannot print paths: \(error)")
-    exit(1)
+if let status = CLI.run(arguments: Array(CommandLine.arguments.dropFirst()), paths: paths) {
+    exit(status)
 }
 let bundledUI = Bundle.main.resourceURL?.appendingPathComponent("ui", isDirectory: true)
 let serverConfig = ServerConfig.fromEnvironment(bundledUI: bundledUI)

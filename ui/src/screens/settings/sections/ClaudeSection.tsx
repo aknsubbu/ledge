@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { useConfirm } from '../../../components/ConfirmDialog'
 import type { InstallPlan } from '../../../contract'
 import { act, toast } from '../../../store/store'
+import { FirstRunGuide } from '../FirstRunGuide'
 import { useSettingsReadOnly } from './shared'
 
 // Read-only status check on mount; nothing is written until the user clicks Apply on a shown diff.
@@ -11,6 +12,7 @@ export function ClaudeSection() {
   const [status, setStatus] = useState<InstallPlan>()
   const [pending, setPending] = useState<InstallPlan>()
   const [busy, setBusy] = useState(false)
+  const [reviewed, setReviewed] = useState(false)
 
   const preview = useCallback(async () => {
     const res = await act('claude.install.preview', {}, { silent: true })
@@ -28,11 +30,15 @@ export function ClaudeSection() {
 
   const connect = async () => {
     const plan = await preview()
-    if (plan) setPending(plan)
+    if (plan) {
+      setReviewed(false)
+      setPending(plan)
+    }
     else toast("Couldn't preview the changes")
   }
 
   const apply = async () => {
+    if (!pending || !reviewed || readOnly || busy) return
     setBusy(true)
     const res = await act('claude.install.apply', {})
     setBusy(false)
@@ -58,6 +64,7 @@ export function ClaudeSection() {
 
   return (
     <>
+      {!readOnly && <FirstRunGuide />}
       <div className="m">{status ? (status.alreadyInstalled ? 'Connected' : 'Not connected') : '—'}</div>
       {pending ? (
         <>
@@ -67,11 +74,15 @@ export function ClaudeSection() {
               {w}
             </div>
           ))}
+          <label>
+            <input type="checkbox" checked={reviewed} onChange={(event) => setReviewed(event.target.checked)} />
+            I reviewed the diff
+          </label>
           <div className="r">
             <button type="button" disabled={readOnly} onClick={() => setPending(undefined)}>
               Cancel
             </button>
-            <button type="button" className="on" disabled={readOnly || busy} onClick={() => void apply()}>
+            <button type="button" className="on" disabled={readOnly || busy || !reviewed} onClick={() => void apply()}>
               Apply
             </button>
           </div>
