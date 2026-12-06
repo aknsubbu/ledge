@@ -31,22 +31,23 @@ Merged by the other agent since the last handoff (all gates re-run and green by 
 | L2 (iPad settings and pairing UI) | Merged. Physical iPad verification remains with I6. |
 | L3 (PWA client) | Foundation merged with the manifest, safe areas, gesture guards, native Wake Lock, and manual reconnect. P4 still gates automatic SSE resume, any bearer fallback, and plain-HTTP keep-awake playback. |
 | I1 (app foundation) | Merged. The start audit covered all 30 services, including substituted failure-path adapters where available. An exhaustive per-service fault audit remains open. |
-| I2 (system and Dev verification) | Harness and parser checks landed. The [system verification report](qa/system-verify.md) records live results and owner follow-ups. |
-| I3 (Claude ingest and live harness) | Shared ingest wiring and fixture harness on the review branch. Two in-process tests, seven socket-backed fixture scenarios, and the fixture installer preview passed. Owner-run Claude checks and a real driver remain open. See [I3 report](qa/e2e-claude-report.md). |
+| I2 (system and Dev verification) | Harness and parser checks merged. All 11 live System comparisons passed. B2 still owns the per-process CPU mismatch with `top` and the foreign-owned PID error response. See the [system verification report](qa/system-verify.md). |
+| I3 (Claude ingest and live harness) | Shared ingest wiring and fixture harness merged. Two in-process tests, seven socket-backed fixture scenarios, and the fixture installer preview passed. Owner-run Claude checks and a real driver remain open. See [I3 report](qa/e2e-claude-report.md). |
 | I4 (Modes, Canvas, and Mac checks) | Product and test harness merged. The seven interactive Mac checks are pending. Modes apply the inbound request's authorization to each preset action. An OS driver that ignores cancellation can finish a timed-out operation. |
-| I5 (Mac app chrome) | Window, mode, status menu, hotkey, notifications and login controls on the review branch. Seven Chrome tests passed. Sidecar fullscreen, reattach, and system integrations still need the [owner checklist](qa/i5-manual-checklist.md). |
+| I5 (Mac app chrome) | Window, mode, status menu, hotkey, notifications and login controls merged. Seven Chrome tests passed. Sidecar fullscreen, reattach, and system integrations still need the [owner checklist](qa/i5-manual-checklist.md). |
 | I6 (iPad end-to-end) | Open. Requires L3 completion, I5, and live Claude ingest for the LAN approval scenario. |
 | Q1 (visual QA) | Comparator controls and mock-server tests passed. Desktop and paired-LAN captures remain open. See [visual report](qa/visual-report.md). |
 | Q2 (defensive security QA) | Source checks and review recorded. Open High SSE queue finding with L1/T0.3. The pairing QR test passed on review rerun. Runtime and release checks remain pending. See [security report](qa/security-report.md). |
 | Q3 (performance QA) | Budget arithmetic and parser passed. Two optimized standalone missing-socket runs met the shim and statusline limits. Live CPU, RSS and LAN phases are blocked. See [performance report](qa/perf-report.md). |
-| Q4–Q5 | Pending. Q4 is the real hook install and must be done by the user with a diff preview. |
+| Q4 (packaging and release) | Open. Finish install/uninstall, CLI, first-run guide, and the release gate. The user installs the real hooks after reviewing the diff. |
+| Q5 (user docs) | Open after Q4. Write the root README and the permissions, stuck-hook, and token-rotation runbooks. |
 
 Dependency order is in `KICKOFF-PROMPTS.md` section 1 (rounds R7 to R11).
 
-### W4 merge review
+### W4 integration
 
-The scheduled changes were reviewed on `review/ledge-i3-i5-qa` from
-`24e2508`. The review branch passed `swift test --no-parallel`,
+I3 and I5 implementation and Q1–Q3 QA preparation merged into
+`main` at `07327b7`. The reviewed tree passed `swift test --no-parallel`,
 all 335 UI tests, the UI build, contract validation, and the Claude
 fixture harness with a temporary signed app. A concurrent Swift rerun
 ended early in the LAN test target. The serial run included the LAN
@@ -103,7 +104,7 @@ were used. W4 manual and release checks remain open.
 
 ## Suggested next steps
 1. Check `git status` and `git worktree list` before starting more implementation.
-2. Integrate the reviewed I3/I5 branch, complete the owner checklist, and route the I2 verification failures to their service owners.
+2. Fix the High-severity unbounded SSE queue, retest slow-client behavior, and route the two I2 verification failures to B2. Complete the I3 and I5 owner checks.
 3. Complete P1 and P4 on the Mac and iPad, then finish L3 and I6. The answered probe rows are recorded in `docs/spikes/P1-P4-run-analysis.md`.
 4. Run the seven I4 live Mac checks with the user, finish Q1–Q3 against the integrated app, then do Q4/Q5 in plan order. The user installs real hooks during Q4 after reviewing the diff.
 5. Clean up completed worktrees once no one needs them.
