@@ -2,7 +2,7 @@ import Foundation
 import LedgeCore
 import LedgeProto
 
-/// Plan usage from the statusline `rate_limits` (no other source in v1) plus per-session metrics forwarding.
+/// Plan usage from the usage API poll (`UsagePoller`, every 30 s) and the statusline `rate_limits`, plus per-session metrics forwarding.
 /// Registers itself as `ClaudeShared.statuslineSink` in `start`; `ClaudeService.statusline` forwards every ingest here.
 public final class UsageService: LedgeService, StatuslineSink, @unchecked Sendable {
     public let name = "usage"
@@ -10,14 +10,20 @@ public final class UsageService: LedgeService, StatuslineSink, @unchecked Sendab
     private let clock: LedgeClock
     private let metricsOverride: SessionMetricsUpdating?
     private let configOverride: ConfigStore?
+    private let pollerSetting: PollerSetting
 
     private let lock = NSLock()
     private var store: UsageStore?
     private var tickTask: Task<Void, Never>?
+    private var poller: UsagePoller?
+
+    /// How plan usage is polled. Tests pass `.off` or `.custom`; the app uses `.live`.
+    public enum PollerSetting { case live, off, custom(UsagePoller) }
 
     public init(shared: ClaudeShared = .shared, clock: LedgeClock = SystemClock(),
-                metrics: SessionMetricsUpdating? = nil, config: ConfigStore? = nil) {
+                metrics: SessionMetricsUpdating? = nil, config: ConfigStore? = nil, poller: PollerSetting = .live) {
         self.shared = shared; self.clock = clock; self.metricsOverride = metrics; self.configOverride = config
+        self.pollerSetting = poller
     }
 
     public func start(hub: Hub) async {
@@ -25,13 +31,24 @@ public final class UsageService: LedgeService, StatuslineSink, @unchecked Sendab
         await store.load()
         await store.setPublisher { slice in await hub.publish("usage", status: .ok, message: nil, data: slice) }
         let clock = clock
+        let poller: UsagePoller? = switch pollerSetting {
+        case .live: UsagePoller.live(logger: shared.logger)
+        case .off: nil
+        case .custom(let p): p
+        }
         let task = Task {
+            var first = true
             while !Task.isCancelled {
-                do { try await clock.sleep(for: .seconds(30)) } catch { return }
-                await store.tick()
+                if first { first = false } else {
+                    do { try await clock.sleep(for: .seconds(30)) } catch { return }
+                    await store.tick()
+                }
+                if let poller, let r = await poller.poll() {
+                    await store.ingest(fiveHour: r.five, sevenDay: r.seven, asOf: r.asOf)
+                }
             }
         }
-        lock.withLock { self.store = store; self.tickTask = task }
+        lock.withLock { self.store = store; self.tickTask = task; self.poller = poller }
         shared.statuslineSink = self
     }
 
@@ -49,12 +66,16 @@ public final class UsageService: LedgeService, StatuslineSink, @unchecked Sendab
     public func handle(action: String, params: Data) async throws -> Data? { nil }
 
     public func statusline(_ ingest: StatuslineIngest) async {
-        guard let store = lock.withLock({ self.store }) else { return }
+        guard let (store, poller) = lock.withLock({ self.store.map { ($0, self.poller) } }) else { return }
         let snap = StatuslineParser.parse(ingest)
         let now = Int(clock.now().timeIntervalSince1970)
         // `ts` is unix ns at shim start; never trust a value from the future (it would pin a window as "freshest").
         let asOf = ingest.ts > 0 ? min(ingest.ts / 1_000_000_000, now) : now
-        await store.ingest(fiveHour: snap.fiveHour, sevenDay: snap.sevenDay, asOf: asOf)
+        // While the usage API answers, its numbers are account-wide and current; a session's statusline can only
+        // repeat what that session last saw, so it must not overwrite them.
+        if await poller?.isFresh != true {
+            await store.ingest(fiveHour: snap.fiveHour, sevenDay: snap.sevenDay, asOf: asOf)
+        }
         guard let sessionId = snap.sessionId else { return }
         await (metricsOverride ?? shared.registry).update(MetricsUpdate(
             sessionId: sessionId, cwd: snap.cwd, claudePid: ingest.claudePid, tty: ingest.tty,

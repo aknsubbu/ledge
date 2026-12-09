@@ -30,13 +30,14 @@ private struct Rig {
 }
 
 private func makeRig(paths: Paths? = nil, advance: Duration = .zero, metrics: SessionMetricsUpdating? = nil,
-                     config: ConfigStore? = nil) async throws -> Rig {
+                     config: ConfigStore? = nil,
+                     poller: UsageService.PollerSetting = .off) async throws -> Rig {
     let paths = try paths ?? makeTestPaths()
     let clock = ManualClock()
     clock.advance(by: advance)
     let shared = ClaudeShared(clock: clock)
     let hub = Hub(paths: paths, clock: clock)
-    let service = UsageService(shared: shared, clock: clock, metrics: metrics, config: config)
+    let service = UsageService(shared: shared, clock: clock, metrics: metrics, config: config, poller: poller)
     await service.start(hub: hub)
     return Rig(hub: hub, clock: clock, shared: shared, service: service, paths: paths)
 }
