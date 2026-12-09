@@ -1,5 +1,8 @@
-/* Window-level additions. The logical stage is 1152x792 (the wireframe #pad interior without its bezel). */
+/* Window-level additions. The logical stage is at least 1152x792 (the wireframe #pad interior without its bezel);
+   FitStage grows it to fill the window. */
 body {
+  /* Shows only behind the title bar and safe areas, so it matches the stage. */
+  background: #000;
   height: 100vh;
   overflow: hidden;
   display: grid;
@@ -9,4 +12,27 @@ body {
 #pad {
   width: 1152px;
   height: 792px;
+}
+
+/* The wireframe lifts the sidebar on Home; keep it in one place on every screen. */
+.onhome nav {
+  top: 50%;
+}
+
+/* Keep the drawing canvas's 1004x570 shape inside whatever room the stage gives it. */
+.cv-box {
+  flex: 1;
+  min-height: 0;
+  container-type: size;
+  display: grid;
+  place-items: center;
+}
+
+.cv-box canvas {
+  width: min(100cqw, calc(100cqh * 1004 / 570));
+}
+
+/* Live process, server and repo lists can be longer than their cards. */
+#dev .two .w {
+  overflow-y: auto;
 }

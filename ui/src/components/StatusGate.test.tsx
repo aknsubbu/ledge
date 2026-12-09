@@ -24,6 +24,18 @@ test('denied renders the permission copy and Grant access sends permissions.requ
   await vi.waitFor(() => expect(actCalls).toEqual([{ name: 'permissions.request', params: { kind: 'calendars' } }]))
 })
 
+// CalendarService reports a not-yet-requested permission as unavailable "Grant access", not denied.
+test('unavailable "Grant access" renders a button that sends permissions.request', async () => {
+  const { actCalls } = renderScreen(
+    <StatusGate slice={{ ...base, status: 'unavailable', message: 'Grant access' } as SliceState<'calendar'>} kind="calendars">
+      {() => 'X'}
+    </StatusGate>,
+  )
+  expect(screen.getByText('Grant Calendar access')).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'Grant access' }))
+  await vi.waitFor(() => expect(actCalls).toEqual([{ name: 'permissions.request', params: { kind: 'calendars' } }]))
+})
+
 test('unavailable and error render the message, falling back to Unavailable', () => {
   renderScreen(
     <>

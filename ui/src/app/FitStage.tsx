@@ -1,20 +1,19 @@
 import type { ReactNode } from 'react'
 import { useStageViewport } from '../lib/pwa/viewport'
 import { useUi } from '../store/ui'
+import { stageSize } from './fit'
 
-const DESIGN_W = 1152
-const DESIGN_H = 792
-
-// Scales the 1152x792 logical stage to the viewport (wireframe fit(), generalised).
+// Scales the logical stage (at least 1152x792) to the viewport (wireframe fit(), generalised).
 export function Fit({ children }: { children: ReactNode }) {
-  const { scale } = useStageViewport()
+  const viewport = useStageViewport()
+  const stage = stageSize(viewport.width, viewport.height)
   const screen = useUi((s) => s.screen)
   return (
-    <div id="fit" style={{ width: DESIGN_W * scale, height: DESIGN_H * scale }}>
+    <div id="fit" style={{ width: stage.width * stage.scale, height: stage.height * stage.scale }}>
       <div
         id="pad"
         className={screen === 'home' ? 'onhome' : undefined}
-        style={{ transform: `scale(${scale})` }}
+        style={{ width: stage.width, height: stage.height, transform: `scale(${stage.scale})` }}
       >
         {children}
       </div>

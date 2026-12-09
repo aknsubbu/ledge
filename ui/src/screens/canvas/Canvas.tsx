@@ -168,16 +168,18 @@ export default function Canvas() {
             )}
           </StatusGate>
         </div>
-        <canvas
-          id="cv"
-          ref={ref}
-          width={W}
-          height={H}
-          onPointerDown={down}
-          onPointerMove={move}
-          onPointerUp={up}
-          onPointerCancel={up}
-        />
+        <div className="cv-box">
+          <canvas
+            id="cv"
+            ref={ref}
+            width={W}
+            height={H}
+            onPointerDown={down}
+            onPointerMove={move}
+            onPointerUp={up}
+            onPointerCancel={up}
+          />
+        </div>
       </div>
     </section>
   )

@@ -17,6 +17,8 @@
   min-height: 0;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  /* .w has min-height: 0, so auto rows would shrink to share the screen height and cards would overlap. */
+  grid-auto-rows: max-content;
   gap: 14px;
   overflow-y: auto;
   align-content: start;
