@@ -55,6 +55,7 @@ struct ClaudeIngestTests {
         defer { try? FileManager.default.removeItem(at: root) }
         let hub = Hub(paths: Paths(appSupport: root, dotLedge: root.appendingPathComponent("dot")))
         let ingest = ClaudeIngest(shared: ClaudeShared())
+        setenv("LEDGE_USAGE_POLL", "0", 1)      // the composed service would otherwise read the real Keychain and call the network
         let usage = try #require(Composition.makeServices(adapters: .init(claudeShared: ingest.shared))
             .compactMap { $0 as? UsageService }.first)
         await usage.start(hub: hub)

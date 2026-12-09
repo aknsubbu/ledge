@@ -88,7 +88,7 @@ PY
   fi
 
   # Never point the app installer at the user's live Claude settings.
-  CLAUDE_CONFIG_DIR="$_ledge_owned_root/claude" LEDGE_NO_WINDOW=1 "$executable" >"$_ledge_owned_root/app.log" 2>&1 &
+  CLAUDE_CONFIG_DIR="$_ledge_owned_root/claude" LEDGE_NO_WINDOW=1 LEDGE_USAGE_POLL=0 "$executable" >"$_ledge_owned_root/app.log" 2>&1 &
   _ledge_owned_pid=$!
   export LEDGE_PID="$_ledge_owned_pid"
   local deadline=$((SECONDS + 10))
