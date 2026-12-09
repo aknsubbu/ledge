@@ -30,6 +30,8 @@ export function StatusGate<K extends SliceName>({ slice, kind, label, children }
       return <PermissionPrompt kind={kind} message={slice.message} />
     case 'unavailable':
     case 'error':
+      // Calendar and Reminders report a permission never asked for as unavailable "Grant access".
+      if (kind && slice.message === 'Grant access') return <PermissionPrompt kind={kind} />
       return <div className="m">{slice.message ?? 'Unavailable'}</div>
     case 'ok':
       if (slice.data === undefined) return <div className="mid">—</div>
