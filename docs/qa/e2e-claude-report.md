@@ -15,6 +15,18 @@ with generated settings and synthetic stdin.
 | 06 process reaping, 09 injection and 10 interruption from the live harness | Pending. Existing reaper and terminal fixture suites cover the underlying service logic. |
 | User settings copy and real hook install | Owner-only. The dry-run script seeds and compares a synthetic settings file. |
 
+## December 8 owner run with real Claude
+
+Claude Code 2.1.340 in Terminal.app, build 102 on a temporary profile, with
+hooks written by `render-settings.sh` into a throwaway project. This was a
+manual run, so the scripted timing assertions were not measured.
+
+| Scenario | Result |
+|---|---|
+| 01 allow | PASS. The owner saw the request in Ledge and allowed it. The marker file was created and the session reached `done`. |
+| 08 statusline | PASS. `usage.source` was `statusline` with five-hour and weekly values, the session reported `contextPct`, and the owner confirmed the figures match `/usage`. |
+| 02–07, 09, 10 | Pending with real Claude. |
+
 The plan's `spikes/**/run/` ignore rule is absent. The fixture harness uses a
 private temporary directory and traps exit for cleanup. On a Mac that permits
 local binds, supply an isolated fresh app bundle via `LEDGE_APP_BUNDLE` and run
