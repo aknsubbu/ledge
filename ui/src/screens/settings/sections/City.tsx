@@ -1,15 +1,45 @@
-import { NumberField, TextField, type SectionProps, useSettingsReadOnly } from './shared'
+import { useState } from 'react'
+import { CITIES, DEFAULT_CITY, findCity } from './cities'
+import { FieldError, NumberField, TextField, type SectionProps, useSettingsReadOnly } from './shared'
+
+const OTHER = 'other'
+const SAVED = 'saved'
 
 export function City({ d }: SectionProps) {
   const readOnly = useSettingsReadOnly()
   const city = d.draft.city
+  const listed = findCity(city ?? DEFAULT_CITY)
+  const [other, setOther] = useState(false)
+
+  const pick = (value: string) => {
+    setOther(value === OTHER)
+    const next = CITIES.find((c) => c.label === value)
+    if (next) d.set('/city', { ...next })
+  }
+
   return (
     <>
-      <TextField d={d} path="/city/label" label="City label" value={city?.label} />
-      <div className="r">
-        <NumberField d={d} path="/city/lat" label="Latitude" value={city?.lat} />
-        <NumberField d={d} path="/city/lon" label="Longitude" value={city?.lon} />
+      <div className="fld">
+        <select aria-label="Weather city" disabled={readOnly} value={other ? OTHER : (listed?.label ?? SAVED)} onChange={(e) => pick(e.target.value)}>
+          {!listed && <option value={SAVED}>{city?.label || 'Custom city'}</option>}
+          {CITIES.map((c) => (
+            <option key={c.label} value={c.label}>
+              {c.label}
+            </option>
+          ))}
+          <option value={OTHER}>Other city…</option>
+        </select>
+        {!other && <FieldError d={d} path="/city" />}
       </div>
+      {other && (
+        <>
+          <TextField d={d} path="/city/label" label="City label" value={city?.label} />
+          <div className="r">
+            <NumberField d={d} path="/city/lat" label="Latitude" value={city?.lat} />
+            <NumberField d={d} path="/city/lon" label="Longitude" value={city?.lon} />
+          </div>
+        </>
+      )}
       <div className="seg" role="group" aria-label="Units">
         {(['C', 'F'] as const).map((u) => (
           <button
@@ -24,13 +54,6 @@ export function City({ d }: SectionProps) {
           </button>
         ))}
       </div>
-      {city && (
-        <div className="r">
-          <button type="button" disabled={readOnly} onClick={() => d.set('/city', undefined)}>
-            Clear city
-          </button>
-        </div>
-      )}
     </>
   )
 }

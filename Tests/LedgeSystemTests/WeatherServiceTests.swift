@@ -98,17 +98,18 @@ struct WeatherServiceTests {
         #expect(throws: LedgeError.self) { try WeatherParser.parse(WeatherFixtures.missingTemperature) }
     }
 
-    @Test func testNoCityIsUnavailable() async throws {
+    @Test func testNoCityShowsNewYork() async throws {
         let clock = ManualClock()
         let hub = makeWeatherHub(clock: clock)
-        let fake = FakeHTTPFetcher([])
+        let fake = FakeHTTPFetcher([.ok(WeatherFixtures.overcast, 200)])
         let service = WeatherService(http: fake, clock: clock)
         await service.attach(hub: hub)
         _ = await service.refresh()
         let env = await hub.snapshot()["weather"]
-        #expect(env?.status == .unavailable)
-        #expect(env?.message == "Set a city in Settings")
-        #expect(await fake.requested.isEmpty)
+        #expect(env?.status == .ok)
+        #expect(try decodeWeather(env)?.city == "New York")
+        let url = await fake.requested.first?.absoluteString ?? ""
+        #expect(url.contains("latitude=40.7128") && url.contains("longitude=-74.0060"))
     }
 
     @Test func testSuccessPublishesConvertedSlice() async throws {
@@ -173,10 +174,11 @@ struct WeatherServiceTests {
     @Test func testCityChangeRefetchesImmediately() async {
         let clock = ManualClock()
         let hub = makeWeatherHub(clock: clock)
-        let fake = FakeHTTPFetcher([.ok(WeatherFixtures.overcast, 200)])
+        let fake = FakeHTTPFetcher([.ok(WeatherFixtures.overcast, 200), .ok(WeatherFixtures.overcast, 200)])
         let service = WeatherService(http: fake, clock: clock)
         await service.attach(hub: hub)
-        _ = await service.refresh()
+        // Still no saved city: the default is unchanged, so nothing is fetched.
+        await service.applyCity(nil)
         #expect(await fake.requested.isEmpty)
         await service.applyCity(sanFrancisco)
         #expect(await fake.requested.count == 1)

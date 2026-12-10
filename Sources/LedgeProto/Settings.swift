@@ -13,6 +13,9 @@ public enum UIMode: String, Codable, Sendable, Equatable, CaseIterable {
 public struct SettingsCity: Codable, Sendable, Equatable {
     public var label: String; public var lat: Double; public var lon: Double
     public init(label: String, lat: Double, lon: Double) { self.label = label; self.lat = lat; self.lon = lon }
+
+    /// The weather city when none is saved. The UI's city list carries the same entry.
+    public static let newYork = SettingsCity(label: "New York", lat: 40.7128, lon: -74.006)
 }
 public struct PinnedServer: Codable, Sendable, Equatable {
     public var key: String; public var label: String; public var port: Int

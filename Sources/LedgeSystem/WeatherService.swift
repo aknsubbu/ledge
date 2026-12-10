@@ -10,14 +10,13 @@ public actor WeatherService: LedgeService {
     static let successInterval: Duration = .seconds(15 * 60)
     static let retryInterval: Duration = .seconds(2 * 60)
     static let requestTimeout: Duration = .seconds(10)
-    static let noCityMessage = "Set a city in Settings"
     static let staleMessage = "Weather unavailable — showing last update"
     static let failedMessage = "Weather unavailable"
 
     private let http: HTTPFetching
     private let clock: LedgeClock
     private var hub: Hub?
-    private var city: SettingsCity?
+    private var city = SettingsCity.newYork
     private var lastData: WeatherSlice?
     private var tasks: [Task<Void, Never>] = []
 
@@ -54,23 +53,20 @@ public actor WeatherService: LedgeService {
 
     func attach(hub: Hub) async {
         self.hub = hub
-        city = await hub.settings().city
+        city = await hub.settings().city ?? .newYork
     }
 
     /// Stores a city from Settings; a change refetches immediately.
-    func applyCity(_ newCity: SettingsCity?) async {
-        guard newCity != city else { return }
-        city = newCity
+    func applyCity(_ saved: SettingsCity?) async {
+        let next = saved ?? .newYork
+        guard next != city else { return }
+        city = next
         _ = await refresh()
     }
 
     /// Fetches once and publishes. Returns how long to wait before the next attempt.
     @discardableResult
     func refresh() async -> Duration {
-        guard let city else {
-            await hub?.publish(name, status: .unavailable, message: Self.noCityMessage, data: WeatherSlice?.none)
-            return Self.successInterval
-        }
         do {
             let url = WeatherURL.build(lat: city.lat, lon: city.lon)
             let (data, status) = try await http.get(url, timeout: Self.requestTimeout)

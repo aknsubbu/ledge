@@ -59,7 +59,7 @@ describe('Settings screen', () => {
     ]) {
       expect(screen.getByRole('heading', { name: h })).toBeTruthy()
     }
-    expect((screen.getByLabelText('City label') as HTMLInputElement).value).toBe('Amsterdam')
+    expect((screen.getByLabelText('Weather city') as HTMLSelectElement).value).toBe('Amsterdam')
     expect((screen.getByLabelText('Pinned server 1 label') as HTMLInputElement).value).toBe('Vite dev')
     expect((screen.getByLabelText('Approval timeout (seconds)') as HTMLInputElement).value).toBe('50')
     expect((screen.getByLabelText('Template 2 label') as HTMLInputElement).value).toBe('Review diff')
@@ -192,19 +192,50 @@ describe('Settings screen', () => {
     expect((screen.getByLabelText('When the timeout passes') as HTMLSelectElement).disabled).toBe(true)
     expect((screen.getByRole('button', { name: 'Save' }) as HTMLButtonElement).disabled).toBe(true)
     expect((screen.getByRole('button', { name: 'Connect to Claude Code' }) as HTMLButtonElement).disabled).toBe(true)
-    expect((screen.getByRole('button', { name: 'Clear city' }) as HTMLButtonElement).disabled).toBe(true)
+    expect((screen.getByLabelText('Weather city') as HTMLSelectElement).disabled).toBe(true)
     expect((within(screen.getByTestId('perm-accessibility')).getByRole('button', { name: 'Open Settings' }) as HTMLButtonElement).disabled).toBe(true)
   })
 
-  it('clearCityOmitsCityOnSave', async () => {
+  const picker = () => screen.getByLabelText('Weather city') as HTMLSelectElement
+  const settingsWithCity = (city: { label: string; lat: number; lon: number } | undefined) => {
+    const env = fx('settings')
+    const data = env.data as { city?: unknown }
+    if (city) data.city = city
+    else delete data.city
+    return env
+  }
+
+  it('pickingACitySavesItsCoordinates', async () => {
     const { actCalls } = mount({ slices: slices(), respond: responder() })
     await flush()
-    fireEvent.click(screen.getByRole('button', { name: 'Clear city' }))
+    fireEvent.change(picker(), { target: { value: 'New York' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
     await flush()
     const saves = actCalls.filter((c) => c.name === 'settings.set')
-    expect(saves).toHaveLength(1)
-    expect('city' in (saves[0]!.params as Record<string, unknown>)).toBe(false)
+    expect((saves[0]!.params as { city: unknown }).city).toEqual({ label: 'New York', lat: 40.7128, lon: -74.006 })
+  })
+
+  it('noSavedCityShowsNewYorkWithoutManualFields', async () => {
+    mount({ slices: slices({ settings: settingsWithCity(undefined) }), respond: responder() })
+    await flush()
+    expect(picker().value).toBe('New York')
+    expect(screen.queryByLabelText('Latitude')).toBeNull()
+    expect((screen.getByRole('button', { name: 'Save' }) as HTMLButtonElement).disabled).toBe(true)
+  })
+
+  it('aSavedCityThatIsNotInTheListStaysSelected', async () => {
+    mount({ slices: slices({ settings: settingsWithCity({ label: 'Reykjavík', lat: 64.15, lon: -21.94 }) }), respond: responder() })
+    await flush()
+    expect(picker().selectedOptions[0]!.textContent).toBe('Reykjavík')
+  })
+
+  it('otherCityShowsTheManualFields', async () => {
+    mount({ slices: slices(), respond: responder() })
+    await flush()
+    fireEvent.change(picker(), { target: { value: 'other' } })
+    expect((screen.getByLabelText('City label') as HTMLInputElement).value).toBe('Amsterdam')
+    expect(screen.getByLabelText('Latitude')).toBeTruthy()
+    expect(screen.getByLabelText('Longitude')).toBeTruthy()
   })
 
   it('hasDataScreenAndIncludesIpadSection', async () => {
