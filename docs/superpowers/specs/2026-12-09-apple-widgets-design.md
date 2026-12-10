@@ -1,6 +1,6 @@
 # Apple-style widgets: design
 
-Date: 2026-12-09. Status: awaiting owner approval.
+Date: 2026-12-09. Status: approved by the owner on 2026-12-09.
 
 ## Intent
 
@@ -62,7 +62,7 @@ The work has failed if any of these happen, even if it looks like the mockups:
 | Time format | Stay 24-hour. The mockups' "4:12 PM" and "5PM" become "16:12" and "17" | Proposed to owner, who did not ask to switch |
 | Temperature units | Follow `settings.units` | Existing behaviour |
 | Default Home layout | Add System at `[2,3,2,1]` and Countdown at `[4,3,2,1]`. Saved layouts are not changed | Proposed to owner |
-| New Home controls | Focus gets start, pause and reset. Tasks rows get tappable round checkboxes. Both use existing actions (`timer.*`, `reminders.toggle`) | From the mockups; **needs owner's OK** |
+| New Home controls | Focus gets start, pause and reset. Tasks rows get tappable round checkboxes. Both use existing actions (`timer.*`, `reminders.toggle`) | From the mockups; approved by owner |
 | Night filter | Extend it to `#media`, `#ap`, `#etools`, `#gal`, which stay full colour today | Builder-side call |
 | Media sheet tint | Sampled from the artwork in the browser, falling back to `#2c2c2e`. No contract change | Builder-side call |
 
