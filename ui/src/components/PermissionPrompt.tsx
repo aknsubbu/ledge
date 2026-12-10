@@ -18,11 +18,11 @@ export function PermissionPrompt({ kind, message }: { kind?: PermissionKind; mes
   const perms = useSlice('permissions')
   const state = kind ? perms.data?.items.find((i) => i.kind === kind)?.state : undefined
   return (
-    <div className="m">
+    <div className="m perm" data-kind={kind}>
       {message && <div>{message}</div>}
       {kind && (
         <>
-          <div>{PERMISSION_COPY[kind]}</div>
+          <div className="perm-t">{PERMISSION_COPY[kind]}</div>
           {state === 'denied' ? (
             <button type="button" className="t" onClick={() => void act('permissions.openSettings', { kind })}>
               Open Settings
