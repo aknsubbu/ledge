@@ -1,0 +1,129 @@
+.wg-claude {
+  position: absolute;
+  inset: 0;
+  padding: 16px;
+  flex-direction: row;
+  align-items: center;
+  gap: 16px;
+  background: linear-gradient(160deg, #2c211c 0%, #1d1816 70%);
+}
+.cl-rings {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+}
+.cl-rings .gauge {
+  width: clamp(84px, 78cqh, 120px);
+}
+.cl-rings b {
+  font-family: var(--sfr);
+  font-size: 23px;
+  font-weight: 700;
+}
+.cl-rings span {
+  font-size: 9.5px;
+  font-weight: 600;
+  color: var(--label2);
+}
+.cl-rings .cl-week {
+  position: absolute;
+  width: 74%;
+}
+.cl-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.cl-brand {
+  color: var(--claude);
+  font-size: 13px;
+  font-weight: 700;
+}
+.cl-head {
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.15;
+}
+.cl-head.waiting {
+  color: var(--orange);
+}
+.cl-activity {
+  padding: 4px 7px;
+  border-radius: 7px;
+  background: #0000004d;
+  font: 12px/1.3 var(--mono);
+  color: #ffffffcc;
+}
+.cl-meta {
+  font-size: 13px;
+  color: var(--label2);
+}
+.cl-list {
+  flex: none;
+  width: 36%;
+  min-width: 0;
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 7px;
+  padding-left: 14px;
+  border-left: 1px solid #ffffff1a;
+  overflow: hidden;
+}
+.cl-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: 14px;
+}
+.cl-row b {
+  flex: 1;
+  font-weight: 600;
+}
+.cl-row span {
+  font-size: 13px;
+  color: var(--label2);
+  white-space: nowrap;
+}
+.cl-dot {
+  width: 9px;
+  height: 9px;
+  flex: none;
+  border-radius: 50%;
+  background: #8e8e93;
+}
+.cl-dot[data-status='needsYou'] {
+  background: var(--orange);
+}
+.cl-dot[data-status='working'] {
+  background: var(--blue);
+}
+.cl-dot[data-status='done'] {
+  background: var(--green);
+}
+
+/* Two rows tall: ring and headline on top, sessions underneath. */
+.wg-claude[data-size='l'],
+.wg-claude[data-size='xl'] {
+  flex-wrap: wrap;
+  align-content: flex-start;
+}
+.wg-claude[data-size='l'] .cl-rings .gauge,
+.wg-claude[data-size='xl'] .cl-rings > .gauge:first-child {
+  width: clamp(96px, 38cqh, 140px);
+}
+.wg-claude[data-size='l'] .cl-list,
+.wg-claude[data-size='xl'] .cl-list {
+  flex: 1 0 100%;
+  width: auto;
+  align-self: auto;
+  justify-content: flex-start;
+  padding: 12px 0 0;
+  border-left: 0;
+  border-top: 1px solid #ffffff1a;
+}

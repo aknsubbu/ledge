@@ -31,7 +31,7 @@ test('claude.waitingCountAndAllQuiet', () => {
     },
     now: NOW,
   })
-  expect(screen.getByText('2 waiting')).toBeTruthy()
+  expect(screen.getByText('2 need you')).toBeTruthy()
 })
 
 test('claude.allQuietWhenNothingWaiting', () => {
@@ -44,7 +44,9 @@ test('claude.limitDashWhenMissing', () => {
     slices: { claude: env({ sessions: [], approvals: [] }), usage: env({ source: 'none' }) },
     now: NOW,
   })
-  expect(screen.getByText('5-hour limit —')).toBeTruthy()
+  expect(screen.getByText('—')).toBeTruthy()
+  expect(screen.getByText('5-hour limit')).toBeTruthy()
+  expect(screen.getByText('not reported')).toBeTruthy()
 })
 
 test('claude.limitShowsPercentWhenReported', () => {
@@ -55,10 +57,34 @@ test('claude.limitShowsPercentWhenReported', () => {
     },
     now: NOW,
   })
-  expect(screen.getByText('5-hour limit 38% used')).toBeTruthy()
+  expect(screen.getByText('38%')).toBeTruthy()
+  expect(screen.getByText('5-hour limit')).toBeTruthy()
 })
 
 test('claude.unavailableRendersGateMessage', () => {
   renderScreen(<Component />, { slices: { claude: env(undefined, 'unavailable', 'Offline') }, now: NOW })
   expect(screen.getByText('Offline')).toBeTruthy()
+})
+
+test('an expired window shows a dash, not the old percent', () => {
+  renderScreen(<Component />, {
+    slices: {
+      claude: env({ sessions: [], approvals: [] }),
+      usage: env({ source: 'statusline', fiveHour: { usedPct: 38, resetsAt: NOW - 1 } }),
+    },
+    now: NOW,
+  })
+  expect(screen.queryByText('38%')).toBeNull()
+  expect(screen.getByText('—')).toBeTruthy()
+})
+
+test('wide layout lists sessions with status words', () => {
+  renderScreen(<Component rect={[0, 0, 3, 1]} />, {
+    slices: {
+      claude: env({ sessions: [session('a', 'needsYou'), session('b', 'needsYou'), session('c', 'working')], approvals: [] }),
+    },
+    now: NOW,
+  })
+  expect(screen.getAllByText('Needs you')).toHaveLength(2)
+  expect(screen.getByText('Working')).toBeTruthy()
 })
