@@ -1,0 +1,203 @@
+.wg-weather {
+  position: absolute;
+  inset: 0;
+  padding: 14px 16px;
+  color: #fff;
+}
+.wx-off {
+  background: linear-gradient(180deg, #3a3f47, #4b515a);
+  justify-content: center;
+  gap: 4px;
+}
+.wx-off .wx-t {
+  color: #ffffffb3;
+}
+.wx-note {
+  font-size: 13px;
+  font-weight: 600;
+}
+.wx-note.dim {
+  color: #ffffffb3;
+  font-weight: 500;
+}
+
+.wx-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.wx-main {
+  min-width: 0;
+}
+.wx-city {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.wx-t {
+  font-size: 44px;
+  font-weight: 300;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  margin-top: 2px;
+}
+.wx-cond {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  text-align: right;
+  gap: 1px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.wx-cond .wi {
+  width: 22px;
+  height: 22px;
+  margin-bottom: 2px;
+}
+.wx-hl,
+.wx-sun {
+  font-weight: 500;
+}
+.wi {
+  width: 28px;
+  height: 28px;
+  flex: none;
+  display: block;
+}
+
+.wx-strip {
+  display: flex;
+  justify-content: space-between;
+  margin-top: auto;
+}
+.wx-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.1;
+}
+.wx-slot small {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #ffffffd9;
+  white-space: nowrap;
+}
+.wx-slot .wi {
+  width: 24px;
+  height: 24px;
+}
+
+.wx-days {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  border-top: 1px solid #ffffff33;
+  padding-top: 8px;
+  margin-top: 10px;
+}
+.wx-day {
+  display: grid;
+  grid-template-columns: 48px 24px 32px 1fr 32px;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.wx-day .wi {
+  width: 22px;
+  height: 22px;
+}
+.wx-day .lo {
+  color: #ffffffa6;
+  text-align: right;
+}
+.wx-day .hi {
+  text-align: right;
+}
+.rng {
+  position: relative;
+  height: 5px;
+  border-radius: 3px;
+  background: #0000002e;
+}
+.rng i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 3px;
+  background: linear-gradient(90deg, #64d2ff, #ffd60a);
+}
+
+/* 1x1: stacked, condition at the bottom. */
+.wg-weather[data-size='s'] .wx-top,
+.wg-weather[data-size='t'] .wx-top {
+  flex-direction: column;
+  justify-content: flex-start;
+}
+.wg-weather[data-size='s'] .wx-top {
+  flex: 1;
+}
+.wg-weather[data-size='s'] .wx-cond,
+.wg-weather[data-size='t'] .wx-cond {
+  align-items: flex-start;
+  text-align: left;
+}
+.wg-weather[data-size='s'] .wx-cond {
+  margin-top: auto;
+}
+
+/* 1x2: day rows without the range bar. */
+.wg-weather[data-size='t'] .wx-days {
+  margin-top: auto;
+}
+.wg-weather[data-size='t'] .wx-day {
+  grid-template-columns: 1fr 24px 32px;
+}
+.wg-weather[data-size='t'] .wx-day .lo,
+.wg-weather[data-size='t'] .wx-day .rng {
+  display: none;
+}
+
+.wg-weather[data-size='l'] .wx-strip {
+  margin-top: 12px;
+}
+.wg-weather[data-size='l'] .wx-days {
+  margin-top: auto;
+}
+
+/* 3x2: hourly on the left, days on the right. */
+.wg-weather[data-size='xl'] {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  column-gap: 20px;
+}
+.wg-weather[data-size='xl'] .wx-top {
+  grid-column: 1;
+}
+.wg-weather[data-size='xl'] .wx-t {
+  font-size: clamp(56px, 22cqh, 84px);
+}
+.wg-weather[data-size='xl'] .wx-strip {
+  grid-column: 1;
+  align-self: end;
+}
+.wg-weather[data-size='xl'] .wx-days {
+  grid-column: 2;
+  grid-row: 1 / 3;
+  margin: 0;
+  padding: 0 0 0 16px;
+  border-top: 0;
+  border-left: 1px solid #ffffff33;
+  justify-content: space-around;
+}
+.wg-weather[data-size='xl'] .wx-day {
+  grid-template-columns: 44px 24px 30px 1fr 30px;
+}
