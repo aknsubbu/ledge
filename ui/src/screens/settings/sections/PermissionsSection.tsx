@@ -15,6 +15,9 @@ const NAMES: Record<PermissionKind, string> = {
   notifications: 'Notifications',
 }
 
+// macOS cannot say whether these were refused or never asked, so an ungranted one reads "unknown".
+const UNKNOWN_MEANS_NOT_GRANTED: PermissionKind[] = ['accessibility', 'screenRecording']
+
 export function PermissionsSection() {
   const perms = useSlice('permissions')
   const readOnly = useSettingsReadOnly()
@@ -31,7 +34,7 @@ export function PermissionsSection() {
                   Request
                 </button>
               )}
-              {p.state === 'denied' && (
+              {(p.state === 'denied' || (p.state === 'unknown' && UNKNOWN_MEANS_NOT_GRANTED.includes(p.kind))) && (
                 <button type="button" disabled={readOnly} onClick={() => void act('permissions.openSettings', { kind: p.kind })}>
                   Open Settings
                 </button>

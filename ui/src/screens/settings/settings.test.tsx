@@ -238,6 +238,18 @@ describe('Settings screen', () => {
     expect(screen.getByLabelText('Longitude')).toBeTruthy()
   })
 
+  // macOS cannot say whether Screen Recording or Accessibility was refused or never asked: both read "unknown".
+  it('anUnknownPermissionCanStillBeOpenedInSystemSettings', async () => {
+    const permissions = fx('permissions')
+    const items = (permissions.data as { items: { kind: string; state: string }[] }).items
+    items.find((i) => i.kind === 'screenRecording')!.state = 'unknown'
+    const { actCalls } = mount({ slices: slices({ permissions }), respond: responder() })
+    await flush()
+    fireEvent.click(within(screen.getByTestId('perm-screenRecording')).getByRole('button', { name: 'Open Settings' }))
+    await flush()
+    expect(actCalls).toContainEqual({ name: 'permissions.openSettings', params: { kind: 'screenRecording' } })
+  })
+
   it('hasDataScreenAndIncludesIpadSection', async () => {
     const { container } = mount({ slices: slices(), respond: responder() })
     await flush()
