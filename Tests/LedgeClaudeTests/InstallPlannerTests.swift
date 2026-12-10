@@ -66,6 +66,15 @@ func groups(_ v: JSONValue, _ event: String) -> [JSONValue] { v["hooks"]?[event]
         #expect(p.newSettings["statusLine"]?["padding"]?.intValue == 2)
     }
 
+    @Test func customCommandsSurviveInstallAndUninstall() throws {
+        let original = try parseJSON(#"{"hooks":{"Stop":[{"hooks":[{"type":"command","command":"~/.ledge/bin/ledge-hook-metrics Stop"},{"type":"command","command":"~/.ledge/bin/ledge-hook Stop && notify"}]}]},"statusLine":{"type":"command","command":"~/.ledge/bin/ledge-statusline-custom"}}"#)
+        let installed = try InstallPlanner.planned(settings: original, shim: testShim, cfg: InstallConfig())
+        #expect(groups(installed.newSettings, "Stop").first == groups(original, "Stop").first)
+        let restored = try InstallPlanner.uninstalled(settings: installed.newSettings, shim: testShim, savedStatusLine: original["statusLine"])
+        #expect(restored.settings == original)
+        #expect(try !InstallPlanner.uninstalled(settings: original, shim: testShim, savedStatusLine: nil).changed)
+    }
+
     @Test func testIdempotent() throws {
         let first = try planned(#"{"statusLine":{"type":"command","command":"x.sh"}}"#)
         let again = try InstallPlanner.planned(settings: first.newSettings, shim: testShim, cfg: InstallConfig())

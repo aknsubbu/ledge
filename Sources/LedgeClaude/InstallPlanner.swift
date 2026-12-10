@@ -28,8 +28,6 @@ public struct PlannedInstall: Sendable, Equatable {
 
 /// Pure merge/unmerge of Ledge's hook and statusLine entries into a Claude `settings.json` value.
 public enum InstallPlanner {
-    /// A hook or statusLine command containing this is ours.
-    public static let marker = "/.ledge/bin/ledge-"
     /// Index 3.5 order: the one blocking event first, then the async ones.
     public static let hookEvents = [
         "PermissionRequest", "SessionStart", "SessionEnd", "UserPromptSubmit", "PreToolUse",
@@ -38,10 +36,21 @@ public enum InstallPlanner {
     /// Written when the user's statusLine has no refresh interval, so usage keeps updating while idle (S3).
     public static let refreshIntervalSec = 5
 
-    public static func isOurs(_ command: String, shim: ShimPaths) -> Bool {
-        command.contains(marker)
-            || (!shim.hook.isEmpty && command.hasPrefix(shim.hook))
-            || (!shim.statusline.isEmpty && command.hasPrefix(shim.statusline))
+    // The GUI can emit a home-relative path and the CLI uses its absolute spelling.
+    // Match only whole commands emitted by the installer, including the event argument.
+    static func matchesShim(_ command: String, path: String) -> Bool {
+        guard !path.isEmpty else { return false }
+        if command == path { return true }
+        let home = NSHomeDirectory() + "/"
+        if path.hasPrefix("~/") { return command == home + path.dropFirst(2) }
+        if path.hasPrefix(home) { return command == "~/" + path.dropFirst(home.count) }
+        return false
+    }
+
+    private static func ownsHook(_ entry: JSONValue, event: String, shim: ShimPaths) -> Bool {
+        guard hookEvents.contains(event), entry["type"]?.stringValue == "command",
+              let command = entry["command"]?.stringValue else { return false }
+        return matchesShim(command, path: "\(shim.hook) \(event)")
     }
 
     public static func plan(settings: JSONValue, shim: ShimPaths, cfg: InstallConfig) throws -> InstallPlan {
@@ -75,7 +84,7 @@ public enum InstallPlanner {
                 guard var group = groups[gi].objectValue, var entries = group["hooks"]?.arrayValue else { continue }
                 var groupChanged = false
                 for hi in entries.indices {
-                    guard let cmd = entries[hi]["command"]?.stringValue, isOurs(cmd, shim: shim) else {
+                    guard ownsHook(entries[hi], event: event, shim: shim) else {
                         foreign = true
                         continue
                     }
@@ -143,7 +152,7 @@ public enum InstallPlanner {
             return
         }
         let current = sl["command"]?.stringValue
-        if let current, isOurs(current, shim: shim) {
+        if let current, matchesShim(current, path: shim.statusline) {
             guard current != shim.statusline else { return }
             sl["command"] = .string(shim.statusline)
             root["statusLine"] = .object(sl)
@@ -178,8 +187,7 @@ public enum InstallPlanner {
                 for group in groups {
                     guard var g = group.objectValue, let entries = g["hooks"]?.arrayValue else { kept.append(group); continue }
                     let remaining = entries.filter { entry in
-                        guard let cmd = entry["command"]?.stringValue else { return true }
-                        return !isOurs(cmd, shim: shim)
+                        !ownsHook(entry, event: event, shim: shim)
                     }
                     if remaining.count == entries.count { kept.append(group); continue }
                     groupsChanged = true
@@ -198,7 +206,7 @@ public enum InstallPlanner {
             }
         }
 
-        if let sl = root["statusLine"], let cmd = sl["command"]?.stringValue, isOurs(cmd, shim: shim) {
+        if let sl = root["statusLine"], let cmd = sl["command"]?.stringValue, sl["type"]?.stringValue == "command", matchesShim(cmd, path: shim.statusline) {
             root["statusLine"] = savedStatusLine
             changed = true
         }

@@ -67,6 +67,17 @@ test('snapshotLoadPopulatesSlices', async () => {
   await vi.waitFor(() => expect(useStore.getState().slices.system?.rev).toBe(17))
 })
 
+test('an edit published during the snapshot fetch is replayed on top of the snapshot', async () => {
+  handler = async (url) => {
+    if (url === '/api/events') return sse.res
+    expect(callsTo('/api/events')).toHaveLength(1)
+    sse.push(sliceEvent('system', env(18)))
+    return json({ slices: { system: env(17) } })
+  }
+  stop = startStore()
+  await vi.waitFor(() => expect(useStore.getState().slices.system?.rev).toBe(18))
+})
+
 test('sliceEventAppliedOnlyWhenRevNewer', async () => {
   stop = startStore()
   await vi.waitFor(() => expect(useStore.getState().slices.system?.rev).toBe(17))

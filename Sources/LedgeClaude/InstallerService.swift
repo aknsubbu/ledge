@@ -113,7 +113,7 @@ public final class InstallerService: LedgeService, @unchecked Sendable {
         var saved: JSONValue?
         var clearSaved = false
         if let sl = value["statusLine"] {
-            if sl["type"]?.stringValue == "command", !(sl["command"]?.stringValue.map { InstallPlanner.isOurs($0, shim: shim) } ?? false) {
+            if sl["type"]?.stringValue == "command", !(sl["command"]?.stringValue.map { InstallPlanner.matchesShim($0, path: shim.statusline) } ?? false) {
                 saved = sl
             }
         } else {

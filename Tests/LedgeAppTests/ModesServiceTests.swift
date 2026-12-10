@@ -6,7 +6,7 @@ import Testing
 @testable import LedgeApp
 
 @Suite struct ModesServiceTests {
-    @Test func runsActionsInOrderAndPublishesActiveAfterPartialFailure() async throws {
+    @Test func runsActionsInOrderAndClearsActiveAfterPartialFailure() async throws {
         let rig = try await Rig(actions: ["first", "failure", "last"])
         defer { rig.removeFiles() }
 
@@ -17,7 +17,7 @@ import Testing
 
         let raw = try #require(await rig.hub.snapshot()["modes"]?.data)
         let persisted = try JSONDecoder().decode(ModesSlice.self, from: JSONEncoder().encode(raw))
-        #expect(persisted.active == "test")
+        #expect(persisted.active == nil)
         #expect(persisted.presets == rig.preset.presets)
     }
 
@@ -75,6 +75,7 @@ import Testing
             // Direct, in-process application still has permission to run the full preset.
             #expect(try await rig.apply().results.allSatisfy(\.ok))
             #expect(await rig.actions.calls == ["last", "restricted", "last"])
+            #expect(await rig.hub.snapshot()["modes"]?.data?["active"]?.stringValue == "test")
         } catch {
             session.invalidateAndCancel()
             await listeners.remove("test")
@@ -102,7 +103,7 @@ import Testing
             let root = FileManager.default.temporaryDirectory.appendingPathComponent("ledge-modes-\(UUID())")
             hub = Hub(paths: Paths(appSupport: root, dotLedge: root.appendingPathComponent("dot")))
             service = ModesService(actionTimeout: timeout)
-            preset = ModesSlice(presets: [
+            preset = ModesSlice(active: "test", presets: [
                 ModePreset(id: "test", name: "Test", actions: names.map { ModeAction(action: $0, params: .object([:])) })
             ])
             try hub.config.write(preset, to: "modes.json")

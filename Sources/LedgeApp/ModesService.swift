@@ -43,7 +43,8 @@ public actor ModesService: LedgeService {
 
         try Task.checkCancellation()
         guard self.hub === hub else { throw LedgeError(code: .unavailable, message: "modes are unavailable") }
-        let active = try JSONEncoder().encode(ModesSetActiveParams(id: preset.id))
+        let activeID = results.allSatisfy(\.ok) ? preset.id : nil
+        let active = try JSONEncoder().encode(ModesSetActiveParams(id: activeID))
         _ = try await hub.perform(action: "modes.setActive", params: active)
         return try JSONEncoder().encode(ModeApplyResult(results: results))
     }

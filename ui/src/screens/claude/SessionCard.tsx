@@ -9,16 +9,20 @@ type Props = {
   canAct: boolean
   onSelect: () => void
   onReview: () => void
-  onInject: (label: string) => void
+  onInject: (templateId: string, defaultLabel: string) => void
   onInterrupt: () => void
 }
 
-const INJECT_LABEL: Record<string, string> = { Diff: 'Review diff', Summary: 'Summarize', Commit: 'Commit' }
+const SHORTCUTS: Record<string, [id: string, defaultLabel: string]> = {
+  Diff: ['review-diff', 'Review diff'],
+  Summary: ['summarize', 'Summarize'],
+  Commit: ['commit', 'Commit'],
+}
 
 export function SessionCard({ session: s, selected, now, canAct, onSelect, onReview, onInject, onInterrupt }: Props) {
   const chip = CHIP[s.status]
   const tokens = s.tokensIn === undefined && s.tokensOut === undefined ? '—' : `${Math.round(((s.tokensIn ?? 0) + (s.tokensOut ?? 0)) / 1000)}k tokens`
-  const run = (label: string) => (label === 'Review request' ? onReview() : label === 'Interrupt' ? onInterrupt() : onInject(INJECT_LABEL[label]!))
+  const run = (label: string) => (label === 'Review request' ? onReview() : label === 'Interrupt' ? onInterrupt() : onInject(...SHORTCUTS[label]!))
   const gate = canAct ? {} : { disabled: true, title: 'View-only device' }
   return (
     <div className={`w s${selected ? ' sel' : ''}`} data-status={s.status} onClick={onSelect}>

@@ -6,6 +6,8 @@ import { fx, renderScreen } from '../../test/harness'
 import { useToast } from '../../store/store'
 import type { RawEnvelope } from '../../store/types'
 import Canvas from './Canvas'
+import App from '../../app/App'
+import * as store from '../../store/store'
 
 const NOW = 1795694400 // fixture updatedAt
 const W = 1004
@@ -201,4 +203,25 @@ test('viewOnlyDisablesGrabAndSend', () => {
   expect(grab.title).toBe('View-only device')
   expect((sendButtons()[0] as HTMLButtonElement).disabled).toBe(true)
   expect(sendButtons()[0]!.title).toBe('View-only device')
+})
+
+test('navigating away and back preserves the drawn canvas and its undo history', async () => {
+  vi.spyOn(store, 'startStore').mockReturnValue(() => {})
+  renderScreen(<App />, { slices: { claude: fx('claude') } })
+  fireEvent.click(screen.getByRole('button', { name: 'Canvas' }))
+  await screen.findByRole('button', { name: 'Grab Mac screen' })
+  const drawing = canvasEl()
+  fireEvent.pointerDown(drawing, { clientX: 5, clientY: 5 })
+  fireEvent.pointerMove(drawing, { clientX: 10, clientY: 10 })
+  fireEvent.pointerUp(drawing)
+  const beforeStroke = ctx.getImageData.mock.results[0]!.value
+
+  fireEvent.click(screen.getByRole('button', { name: 'Claude' }))
+  await waitFor(() => expect(screen.queryByRole('button', { name: 'Grab Mac screen' })).toBeNull())
+  fireEvent.click(screen.getByRole('button', { name: 'Canvas' }))
+  await screen.findByRole('button', { name: 'Grab Mac screen' })
+  expect(canvasEl()).toBe(drawing)
+  expect(ctx.clearRect).not.toHaveBeenCalled()
+  fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+  expect(ctx.putImageData).toHaveBeenCalledWith(beforeStroke, 0, 0)
 })
