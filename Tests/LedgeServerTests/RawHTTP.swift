@@ -5,7 +5,9 @@ import Darwin
 /// normalises paths, cannot set `Host`, cannot speak UDS and cannot close a connection mid-hold.
 final class RawConnection: @unchecked Sendable {
     let fd: Int32
-    private init(fd: Int32) {
+    private let closeLock = NSLock()
+    private var isClosed = false
+    init(fd: Int32) {
         self.fd = fd
         var on: Int32 = 1
         setsockopt(fd, SOL_SOCKET, SO_NOSIGPIPE, &on, socklen_t(MemoryLayout<Int32>.size))
@@ -111,7 +113,13 @@ final class RawConnection: @unchecked Sendable {
         return .eof
     }
 
-    func close() { if fd >= 0 { Darwin.close(fd) } }
+    /// Closes once. The system reuses the number at once, so a second close would hit someone else's socket.
+    func close() {
+        closeLock.lock(); defer { closeLock.unlock() }
+        guard !isClosed, fd >= 0 else { return }
+        isClosed = true
+        Darwin.close(fd)
+    }
 }
 
 struct HTTPReply {

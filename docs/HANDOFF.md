@@ -30,6 +30,7 @@ The UI was restyled to look like iOS Home Screen widgets, with a weather forecas
 - Accessibility was never requested, so Ledge might not be listed in System Settings. "Open Settings" for Accessibility or Screen Recording now asks first.
 - While charging, the battery widget now says "to full" instead of "left".
 - An iPad page left open across a Ledge restart could keep the old album art: the artwork version restarted at 1. It is now derived from the image itself.
+- Flaky tests, both explained. The server tests could crash or fail at random because the test HTTP client closed its socket twice and the second close hit a server socket. The hook's 250 ms test was also timing macOS's one-off check of a newly built program.
 
 ## Branch and gate state
 `main` has tags `skeleton` and `contract-v1`. The December 6 verification passed these gates:
