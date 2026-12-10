@@ -19,7 +19,8 @@ export function Component({ rect = defaultRect }: Partial<WidgetProps>) {
       {(d) => {
         const src = d.source === 'ac' ? 'AC' : 'Battery'
         const m = d.minutesRemaining
-        const sub = m === undefined ? src : `${src} · ${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')} left`
+        const until = d.charging ? 'to full' : 'left'
+        const sub = m === undefined ? src : `${src} · ${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')} ${until}`
         const low = d.percent !== undefined && d.percent <= 20 && !d.charging
         const percent = <div className="bt-pct">{fmtPct(d.percent)}</div>
         return (
