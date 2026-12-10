@@ -128,21 +128,21 @@ public final class AppleScriptProvider: NowPlayingProviding, @unchecked Sendable
         case musicBundleId:
             return """
             tell application "Music"
-                set st to player state as string
-                if st is "stopped" then return "stopped"
+                set playState to player state as string
+                if playState is "stopped" then return "stopped"
                 set sep to ASCII character 31
                 set tr to current track
-                return st & sep & (name of tr) & sep & (artist of tr) & sep & (album of tr) & sep & (player position as string) & sep & (duration of tr as string) & sep & (shuffle enabled as string) & sep & (song repeat as string)
+                return playState & sep & (name of tr) & sep & (artist of tr) & sep & (album of tr) & sep & (player position as string) & sep & (duration of tr as string) & sep & (shuffle enabled as string) & sep & (song repeat as string)
             end tell
             """
         case spotifyBundleId:
             return """
             tell application "Spotify"
-                set st to player state as string
-                if st is "stopped" then return "stopped"
+                set playState to player state as string
+                if playState is "stopped" then return "stopped"
                 set sep to ASCII character 31
                 set tr to current track
-                return st & sep & (name of tr) & sep & (artist of tr) & sep & (album of tr) & sep & (player position as string) & sep & (duration of tr as string) & sep & (shuffling as string) & sep & (repeating as string)
+                return playState & sep & (name of tr) & sep & (artist of tr) & sep & (album of tr) & sep & (player position as string) & sep & (duration of tr as string) & sep & (shuffling as string) & sep & (repeating as string)
             end tell
             """
         default:

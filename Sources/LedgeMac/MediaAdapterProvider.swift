@@ -470,24 +470,26 @@ private actor AdapterEngine {
         let frameworkPath = dir.appendingPathComponent("MediaRemoteAdapter.framework").path
         let testClientPath = dir.appendingPathComponent("MediaRemoteAdapterTestClient").path
 
-        // Probe MediaRemote entitlement at startup; non-zero falls back to AppleScript.
-        do {
-            let testResult = try await runner.run(
+        // Probe MediaRemote entitlement; while it fails, AppleScript serves. The probe can fail once and
+        // pass a moment later, so keep asking instead of giving up until the next launch.
+        var probeBackoff = Backoff()
+        while true {
+            let result = try? await runner.run(
                 "/usr/bin/perl",
                 [scriptPath, frameworkPath, testClientPath, "test"],
                 timeout: 10
             )
-            if testResult.status != 0 {
-                availableFlag.set(false)
-                continuation.yield(nil)
-                return
-            }
-        } catch {
             if Task.isCancelled || !running { return }
+            if result?.status == 0 { break }
             availableFlag.set(false)
             continuation.yield(nil)
-            return
+            do {
+                try await clock.sleep(for: .seconds(probeBackoff.next()))
+            } catch {
+                return
+            }
         }
+        availableFlag.set(true)
 
         var backoff = Backoff()
         let streamArgs = [scriptPath, frameworkPath, "stream", "--no-artwork", "--no-diff"]

@@ -164,6 +164,35 @@ import LedgeProto
 
     // MARK: AppleScript provider
 
+    // The other tests treat the scripts as text, so compile them for real. Compiling sends nothing to the player.
+    @Test(arguments: [AppleScriptProvider.musicBundleId, AppleScriptProvider.spotifyBundleId])
+    func testPlayerScriptsCompile(bundleId: String) throws {
+        let commands: [MediaCommand] = [.toggle, .next, .prev, .shuffle, .repeat]
+        var sources = commands.compactMap { AppleScriptProvider.commandScript(for: bundleId, command: $0) }
+        sources.append(try #require(AppleScriptProvider.queryScript(for: bundleId)))
+        let spotifyMissing = !FileManager.default.fileExists(atPath: "/Applications/Spotify.app")
+        if bundleId == AppleScriptProvider.spotifyBundleId && spotifyMissing {
+            // Without Spotify its words are unknown. Compiled against Music they read as plain variables,
+            // which still catches a script that AppleScript cannot parse.
+            sources = [sources.last!.replacingOccurrences(of: #""Spotify""#, with: #""Music""#)]
+        }
+
+        let output = FileManager.default.temporaryDirectory.appendingPathComponent("ledge-\(UUID().uuidString).scpt")
+        defer { try? FileManager.default.removeItem(at: output) }
+        for source in sources {
+            let compiler = Process()
+            compiler.executableURL = URL(fileURLWithPath: "/usr/bin/osacompile")
+            compiler.arguments = ["-o", output.path, "-e", source]
+            let errors = Pipe()
+            compiler.standardError = errors
+            try compiler.run()
+            let message = String(decoding: errors.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
+            compiler.waitUntilExit()
+            #expect(compiler.terminationStatus == 0, "\(message)\n\(source)")
+        }
+    }
+
+
     @Test func testAppleScriptOutputParsingWithCommasQuotesAndUnicode() throws {
         let title = #"He said "hi", ok — 東京, vol. 2"#
         let artist = #"A, "B" — C"#
@@ -293,6 +322,37 @@ import LedgeProto
 
         await h.service.stop()
     }
+
+    // The self-test can fail once (seen at launch) and pass a moment later.
+    @Test func testAdapterTestIsRetriedAfterAFailure() async throws {
+        let clock = ManualClock()
+        let streamer = MediaLineStreamFake()
+        let probes = MediaProbeCounter()
+        let runner = FakeCommandRunner { _, args in
+            if args.contains("test") { return CommandResult(status: probes.next() == 1 ? 1 : 0) }
+            return CommandResult(status: 0)
+        }
+        let provider = AdapterProvider(adapterDir: Self.fakeAdapterDir, streamer: streamer, runner: runner, clock: clock)
+        let stream = streamer.enqueueStream()
+
+        await provider.start()
+        #expect(await macWaitCondition { clock.sleeperCount > 0 })
+        #expect(streamer.startCount == 0)
+        #expect(!provider.isAvailable)
+
+        clock.advance(by: .seconds(1))
+        #expect(await macWaitCondition { streamer.startCount == 1 })
+        #expect(provider.isAvailable)
+
+        stream.finish()
+        await provider.stop()
+    }
+}
+
+private final class MediaProbeCounter: @unchecked Sendable {
+    private let lock = NSLock()
+    private var count = 0
+    func next() -> Int { lock.withLock { count += 1; return count } }
 }
 
 private func macWaitCondition(_ condition: @Sendable () -> Bool) async -> Bool {
