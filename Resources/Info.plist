@@ -33,7 +33,7 @@
     <key>NSRemindersFullAccessUsageDescription</key>
     <string>Ledge shows today's reminders and lets you check them off.</string>
     <key>NSAppleEventsUsageDescription</key>
-    <string>Ledge sends prompts to your Claude Code terminal tabs and focuses them.</string>
+    <string>Ledge shows and controls what Music or Spotify is playing, and sends prompts to your Claude Code terminal tabs.</string>
     <key>NSMicrophoneUsageDescription</key>
     <string>Ledge can mute your microphone and dictate prompts.</string>
     <key>NSSpeechRecognitionUsageDescription</key>

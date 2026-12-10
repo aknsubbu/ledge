@@ -477,8 +477,10 @@ private actor AdapterEngine {
         let testClientPath = dir.appendingPathComponent("MediaRemoteAdapterTestClient").path
 
         // Probe MediaRemote entitlement; while it fails, AppleScript serves. The probe can fail once and
-        // pass a moment later, so keep asking instead of giving up until the next launch.
+        // pass a moment later, so ask a few more times. Not forever: each probe briefly registers a fake
+        // player with macOS.
         var probeBackoff = Backoff()
+        var retriesLeft = 5
         while true {
             let result = try? await runner.run(
                 "/usr/bin/perl",
@@ -489,6 +491,8 @@ private actor AdapterEngine {
             if result?.status == 0 { break }
             availableFlag.set(false)
             continuation.yield(nil)
+            if retriesLeft == 0 { return }
+            retriesLeft -= 1
             do {
                 try await clock.sleep(for: .seconds(probeBackoff.next()))
             } catch {

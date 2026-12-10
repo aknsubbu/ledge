@@ -21,6 +21,11 @@ The UI was restyled to look like iOS Home Screen widgets, with a weather forecas
 - Verified on the branch: `swift test --no-parallel` (821 tests), `npm --prefix ui test` (405 tests), UI build, `contract:check`, `contract:selftest`. Screens were checked in a headless browser against the mock server, not yet in the real app.
 - The server network tests fail intermittently when run in parallel on a busy Mac, on `main` too. Use `--no-parallel`.
 
+## Fixes from hands-on use (December 10, same branch)
+- Screen capture: asks for Screen Recording and shows why it was refused. Settings → Permissions offers "Open Settings".
+- Music not shown: the AppleScript fallback never compiled (`st` is a reserved word), and one failed adapter self-test disabled the adapter until relaunch. The self-test is now retried five times. `testPlayerScriptsCompile` compiles the scripts for real.
+- Album art stuck after a song change: artwork is published about 0.3 s after the title. A miss is now retried for a few seconds.
+
 ## Branch and gate state
 `main` has tags `skeleton` and `contract-v1`. The December 6 verification passed these gates:
 - `swift test` including 20 app tests and the process-runner shutdown regression

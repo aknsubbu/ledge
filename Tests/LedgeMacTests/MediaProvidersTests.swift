@@ -380,6 +380,27 @@ import LedgeProto
         await h.service.stop()
     }
 
+    // Each self-test briefly registers a fake player with macOS, so a helper that never works is not retried forever.
+    @Test func testAdapterTestIsNotRetriedForever() async throws {
+        let clock = ManualClock()
+        let probes = MediaProbeCounter()
+        let runner = FakeCommandRunner { _, args in
+            if args.contains("test") { _ = probes.next() }
+            return CommandResult(status: 1)
+        }
+        let provider = AdapterProvider(adapterDir: Self.fakeAdapterDir, streamer: MediaLineStreamFake(), runner: runner, clock: clock)
+        await provider.start()
+
+        for _ in 0..<12 {
+            guard await macWaitCondition({ clock.sleeperCount > 0 }, within: 0.3) else { break }
+            clock.advance(by: .seconds(30))
+        }
+        #expect(probes.value == 6)   // at launch, then after 1, 2, 4, 8 and 16 seconds
+        #expect(!provider.isAvailable)
+
+        await provider.stop()
+    }
+
     // The self-test can fail once (seen at launch) and pass a moment later.
     @Test func testAdapterTestIsRetriedAfterAFailure() async throws {
         let clock = ManualClock()
