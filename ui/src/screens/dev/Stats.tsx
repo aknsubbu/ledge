@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { fmtBytes, fmtPct } from '../../lib/format'
 import { useSlice } from '../../store/store'
+import { Gauge } from '../../widgets/shared/Gauge'
 import { netBarPct, pressureLabel } from './logic'
 
 const DASH = '—'
@@ -9,14 +10,12 @@ const GB = 1024 ** 3
 function Tile({ label, color, value, sub, pct }: { label: string; color: string; value: ReactNode; sub: ReactNode; pct: number | null }) {
   return (
     <div className="w st">
-      <div className="l">{label}</div>
-      <div className="mid">{value}</div>
-      {pct !== null && (
-        <div className="bar">
-          <i style={{ width: `${Math.min(100, Math.max(0, pct))}%`, background: color }} />
-        </div>
-      )}
-      <div className="m">{sub}</div>
+      <div className="st-text">
+        <div className="l">{label}</div>
+        <div className="mid">{value}</div>
+        <div className="m">{sub}</div>
+      </div>
+      {pct !== null && <Gauge pct={pct} color={color} stroke={13} />}
     </div>
   )
 }
@@ -38,28 +37,28 @@ export default function Stats() {
     <div className="four">
       <Tile
         label="CPU"
-        color="#30d158"
+        color="var(--green)"
         value={fmtPct(cpu)}
         sub={d ? `${d.cores} cores` : DASH}
         pct={cpu ?? null}
       />
       <Tile
         label="Memory"
-        color="#ff9f0a"
+        color="var(--orange)"
         value={fmtBytes(used)}
         sub={d && memTotal !== undefined ? `of ${Math.round(memTotal / GB)} · pressure ${pressureLabel(d.mem.pressure)}` : DASH}
         pct={used !== undefined && memTotal ? (used / memTotal) * 100 : null}
       />
       <Tile
         label="Disk"
-        color="#0a84ff"
+        color="var(--blue)"
         value={fmtBytes(free)}
         sub={diskTotal !== undefined ? `free of ${Math.round(diskTotal / GB)}` : DASH}
         pct={free !== undefined && diskTotal ? (1 - free / diskTotal) * 100 : null}
       />
       <Tile
         label="Network"
-        color="#bf5af2"
+        color="var(--purple)"
         value={down === undefined ? DASH : `${fmtBytes(down)}/s`}
         sub={down === undefined || up === undefined ? DASH : `down · ${fmtBytes(up)} up`}
         pct={down === undefined ? null : netBarPct(down)}

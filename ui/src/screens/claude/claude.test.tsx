@@ -158,3 +158,9 @@ test('Claude.deniedStatusRendersGate', () => {
   renderScreen(<Claude />, { slices: slices({ claude: { ...fx('claude'), status: 'denied', data: undefined, message: 'No access' } }), now: NOW })
   expect(screen.getByText('No access')).toBeTruthy()
 })
+
+test('Claude.limitCardCountsSessionsByStatus', () => {
+  const sessions = (['needsYou', 'working', 'working', 'done'] as const).map((status, i) => ({ ...byStatus('working'), id: `s${i}`, status }))
+  renderScreen(<Claude />, { slices: slices({ claude: { ...fx('claude'), data: { sessions, approvals: [] } } }), now: NOW })
+  expect(screen.getByText('1 needs you · 2 working · 1 done')).toBeTruthy()
+})

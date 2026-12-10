@@ -26,27 +26,29 @@ export default function Servers() {
         {(d) => (
           <>
             {d.rows.map((r) => (
-              <div className="li" key={r.key}>
+              <div className="li srv" key={r.key}>
                 <div className="grow0">
                   <b>{r.label}</b>
                   <div className="m">{r.state === 'up' ? `up ${fmtDuration(r.upSec)}` : 'down'}</div>
                 </div>
-                <button type="button" className="t" disabled={!canAct || !r.canOpen} title={denied} onClick={() => void act('server.open', { key: r.key })}>
-                  Open
-                </button>
-                <button type="button" className="t" disabled={!canAct || !r.canStop} title={denied} onClick={() => void act('server.stop', { key: r.key })}>
-                  Stop
-                </button>
-                {r.canLogs && (
-                  <button type="button" className="t" disabled={!canAct} title={denied} onClick={() => void showLogs(r.label, r.key)}>
-                    Logs
+                <div className="srv-buttons">
+                  <button type="button" className="t" disabled={!canAct || !r.canOpen} title={denied} onClick={() => void act('server.open', { key: r.key })}>
+                    Open
                   </button>
-                )}
-                {r.canRestart && (
-                  <button type="button" className="t" disabled={!canAct} title={denied} onClick={() => void act('server.restart', { key: r.key })}>
-                    Restart
+                  <button type="button" className="t" disabled={!canAct || !r.canStop} title={denied} onClick={() => void act('server.stop', { key: r.key })}>
+                    Stop
                   </button>
-                )}
+                  {r.canLogs && (
+                    <button type="button" className="t" disabled={!canAct} title={denied} onClick={() => void showLogs(r.label, r.key)}>
+                      Logs
+                    </button>
+                  )}
+                  {r.canRestart && (
+                    <button type="button" className="t" disabled={!canAct} title={denied} onClick={() => void act('server.restart', { key: r.key })}>
+                      Restart
+                    </button>
+                  )}
+                </div>
               </div>
             ))}
             {logs && <LogsModal title={logs.title} lines={logs.lines} onClose={() => setLogs(null)} />}

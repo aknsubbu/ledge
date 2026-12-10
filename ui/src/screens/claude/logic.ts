@@ -48,3 +48,17 @@ export const BUTTONS: Record<Session['status'], string[]> = {
   done: ['Summary', 'Commit'],
   idle: [],
 }
+
+// "1 needs you · 2 working · 1 done"; statuses with no sessions are left out.
+export function countSummary(sessions: Session[]): string {
+  const count = (status: Session['status']) => sessions.filter((s) => s.status === status).length
+  const waiting = count('needsYou')
+  return [
+    waiting > 0 && `${waiting} ${waiting === 1 ? 'needs' : 'need'} you`,
+    count('working') > 0 && `${count('working')} working`,
+    count('done') > 0 && `${count('done')} done`,
+    count('idle') > 0 && `${count('idle')} idle`,
+  ]
+    .filter(Boolean)
+    .join(' · ')
+}
