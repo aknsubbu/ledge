@@ -78,7 +78,18 @@ enum ShimProcess {
         return (p, out, err)
     }
 
+    /// macOS checks a freshly built program the first time it runs (100–200 ms, more on a busy Mac).
+    /// Each shim runs once before anything is timed, so the bounds measure the shim and not that check.
+    private static let warmedUp: Void = {
+        for name in ["ledge-hook", "ledge-statusline"] {
+            let home = TempDir()
+            defer { home.cleanup() }
+            if let (p, _, _) = try? start(name, env: env(home: home), stdin: nil) { p.waitUntilExit() }
+        }
+    }()
+
     static func run(_ name: String, args: [String] = [], env: [String: String], stdin: Data? = nil, stdinHandle: FileHandle? = nil) throws -> ShimResult {
+        _ = warmedUp
         let t0 = DispatchTime.now().uptimeNanoseconds
         let (p, out, err) = try start(name, args: args, env: env, stdin: stdin, stdinHandle: stdinHandle)
         var errData = Data()
