@@ -51,6 +51,7 @@ private actor MediaEngine {
     private var tasks: [Task<Void, Never>] = []
     private var latestByProvider: [Int: NowPlaying?] = [:]
     private var activeProviderIndex: Int?
+    private var fallbacksResting = false
     private var lastPublishedNowPlaying: NowPlaying?
     private var lastPublishedKind: PublishedKind = .loading
 
@@ -101,6 +102,7 @@ private actor MediaEngine {
         }
         latestByProvider.removeAll()
         activeProviderIndex = nil
+        fallbacksResting = false
         lastPublishedNowPlaying = nil
         lastPublishedKind = .loading
         clearArtwork()
@@ -130,6 +132,18 @@ private actor MediaEngine {
         guard running else { return }
         latestByProvider[index] = item
         await recomputeAndPublish()
+        await restFallbacksWhileAdapterServes()
+    }
+
+    /// Called after publishing, so the suspension here cannot let an older update overwrite a newer one.
+    private func restFallbacksWhileAdapterServes() async {
+        guard running else { return }
+        let adapterServes = lastPublishedNowPlaying?.source == .adapter
+        guard adapterServes != fallbacksResting else { return }
+        fallbacksResting = adapterServes
+        for (index, provider) in providers.enumerated() where !(adapterServes && index == activeProviderIndex) {
+            await provider.setStandby(adapterServes)
+        }
     }
 
     private func recomputeAndPublish() async {

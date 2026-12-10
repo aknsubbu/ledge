@@ -244,6 +244,40 @@ import LedgeProto
         await provider.stop()
     }
 
+    // Each poll talks to the player on the main thread, so rest while the adapter already has the song.
+    @Test func testAppleScriptRestsWhileTheAdapterHasASong() async throws {
+        let clock = ManualClock()
+        let streamer = MediaLineStreamFake()
+        let adapter = AdapterProvider(adapterDir: Self.fakeAdapterDir, streamer: streamer, runner: FakeCommandRunner(), clock: clock)
+        let scripts = MediaAppleScriptFake { _ in "stopped" }
+        let scriptProvider = AppleScriptProvider(scripts: scripts, apps: MediaRunningAppFake(running: ["com.apple.Music"]), clock: clock)
+        let stream = streamer.enqueueStream()
+        let h = try MediaHarness(providers: [adapter, scriptProvider])
+        await h.start()
+        #expect(await macWaitCondition { !scripts.calls.isEmpty })
+
+        stream.yield(Data(#"{"type":"data","diff":false,"payload":{"title":"Song","playing":true}}"#.utf8))
+        _ = try #require(await h.media { $0.status == .ok && $0.decoded(MediaSlice.self)?.title == "Song" })
+        try await Task.sleep(for: .milliseconds(50))
+        let before = scripts.calls.count
+        for _ in 0..<5 {
+            _ = await macWaitCondition({ clock.sleeperCount > 0 }, within: 0.2)
+            clock.advance(by: .seconds(1))
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        #expect(scripts.calls.count == before)
+
+        // The adapter stops reporting a song: the fallback takes over again.
+        stream.yield(Data(#"{"type":"data","diff":false,"payload":{}}"#.utf8))
+        #expect(await macWaitCondition {
+            clock.advance(by: .seconds(1))
+            return scripts.calls.count > before
+        })
+
+        stream.finish()
+        await h.service.stop()
+    }
+
     @Test func testAppleScriptDeniedMapsToDeniedWhileAdapterStillServes() async throws {
         let clock = ManualClock()
         let streamer = MediaLineStreamFake()
