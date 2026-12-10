@@ -1,0 +1,57 @@
+.wg-battery {
+  flex-direction: row;
+  align-items: center;
+  gap: 16px;
+}
+.wg-battery .gauge {
+  width: min(100cqh, 40cqw, 130px);
+}
+.bt-glyph {
+  font-size: 28px;
+}
+.bt-body {
+  min-width: 0;
+}
+.bt-pct {
+  font-family: var(--sfr);
+  font-size: 44px;
+  font-weight: 600;
+  line-height: 1;
+}
+.wg-battery .m {
+  margin-top: 6px;
+  font-size: 13px;
+  color: var(--label2);
+}
+.wg-battery[data-size='s'],
+.wg-battery[data-size='t'],
+.wg-battery[data-size='l'] {
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+  text-align: center;
+}
+.wg-battery[data-size='s'] .gauge {
+  width: min(74cqh, 100cqw);
+}
+.wg-battery[data-size='t'] .gauge,
+.wg-battery[data-size='l'] .gauge {
+  width: min(66cqh, 100cqw);
+}
+.wg-battery[data-size='s'] .bt-pct {
+  font-size: 24px;
+}
+.wg-battery[data-size='t'] .bt-pct {
+  font-size: 28px;
+}
+.wg-battery[data-size='s'] .m {
+  margin: 0;
+  font-size: 11px;
+  white-space: nowrap;
+}
+.wg-battery[data-size='xl'] .gauge {
+  width: min(90cqh, 42cqw);
+}
+.wg-battery[data-size='xl'] .bt-pct {
+  font-size: 72px;
+}

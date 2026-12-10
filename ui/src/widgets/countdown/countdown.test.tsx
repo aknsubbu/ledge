@@ -24,20 +24,26 @@ function isoOffset(n: number): string {
 afterEach(() => vi.useRealTimers())
 
 test.each([
-  [12, '12 days'],
-  [1, '1 day'],
-  [0, 'Today'],
-  [-1, '—'],
-])('countdown.daysAndEdgeCases(%i)', (n, text) => {
+  [12, ['12', 'days']],
+  [1, ['1', 'day']],
+  [0, ['Today']],
+  [-1, ['—']],
+])('countdown.daysAndEdgeCases(%i)', (n, texts) => {
   renderScreen(<Component />, {
     slices: { settings: env({ units: 'F', countdown: { label: 'Launch', date: isoOffset(n) } }) },
     now: NOW,
   })
-  expect(screen.getByText(text)).toBeTruthy()
+  for (const text of texts) expect(screen.getByText(text)).toBeTruthy()
   expect(screen.getByText('Launch')).toBeTruthy()
 })
 
 test('countdown.unavailableRendersGateMessage', () => {
   renderScreen(<Component />, { slices: { settings: env(undefined, 'unavailable', 'Offline') }, now: NOW })
   expect(screen.getByText('Offline')).toBeTruthy()
+})
+
+test('with no countdown configured it says where to set one', () => {
+  renderScreen(<Component />, { slices: { settings: env({ units: 'F' }) }, now: NOW })
+  expect(screen.getByText('—')).toBeTruthy()
+  expect(screen.getByText('Set a countdown in Settings')).toBeTruthy()
 })

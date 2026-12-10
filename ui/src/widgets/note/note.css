@@ -1,0 +1,24 @@
+.wg-note {
+  position: absolute;
+  inset: 0;
+}
+.nt-head {
+  flex: none;
+  padding: 10px 16px 9px;
+  background: var(--yellow);
+  color: #3a2c00;
+  font-weight: 700;
+}
+.wg-note textarea {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  padding: 10px 16px 12px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--label);
+  font: 15px/1.45 var(--sf);
+  resize: none;
+  outline-offset: -3px;
+}
