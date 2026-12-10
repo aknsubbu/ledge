@@ -75,7 +75,16 @@ export function VSlider({ label, value, onCommit, disabled, title }: Props) {
       onPointerCancel={onUp}
     >
       <b>{pct === undefined ? '—' : `${pct}%`}</b>
-      <span>{label}</span>
+      <div className="vs-foot">
+        <span>{label}</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          {label === 'Volume' ? (
+            <path d="M4 9h4l5-4v14l-5-4H4zM16.5 9a4 4 0 010 6M19 6.5a8 8 0 010 11" />
+          ) : (
+            <path d="M12 8a4 4 0 100 8 4 4 0 000-8zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2" />
+          )}
+        </svg>
+      </div>
     </div>
   )
 }

@@ -18,7 +18,7 @@ export function Dock() {
           onClick={() => void act('app.launch', { bundleId: id })}
         >
           <img src={`/api/assets/icon/${id}`} alt="" />
-          {appLabel(id)}
+          <span className="app-name">{appLabel(id)}</span>
         </button>
       ))}
     </div>

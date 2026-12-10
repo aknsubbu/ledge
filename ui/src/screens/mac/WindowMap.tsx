@@ -33,13 +33,19 @@ function Body({ data }: { data: SliceData<'windows'> }) {
             type="button"
             className={w.id === selected ? 'wn on' : 'wn'}
             style={rectToStyle(w, data.screen)}
+            aria-label={w.app}
             onClick={() => setPicked(w.id)}
           >
-            {w.app}
+            <span className="tb" aria-hidden="true">
+              <i />
+              <i />
+              <i />
+            </span>
+            <span className="wn-name">{w.app}</span>
           </button>
         ))}
       </div>
-      <div className="g">
+      <div className="g snaps">
         {SNAPS.map((s) => (
           <button
             key={s.label}
@@ -51,6 +57,9 @@ function Body({ data }: { data: SliceData<'windows'> }) {
               if (selected !== undefined) void act('windows.snap', { id: selected, rect: s.rect })
             }}
           >
+            <i className="ms" aria-hidden="true">
+              <i style={rectToStyle(s.rect, { w: 1, h: 1 })} />
+            </i>
             {s.label}
           </button>
         ))}

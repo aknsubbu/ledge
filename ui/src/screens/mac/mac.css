@@ -7,12 +7,6 @@
   opacity: 0.45;
 }
 
-#mac .dock img {
-  width: 28px;
-  height: 28px;
-  border-radius: 7px;
-}
-
 #mac .rel {
   position: relative;
   display: inline-flex;
@@ -71,4 +65,233 @@
   to {
     stroke-dashoffset: 0;
   }
+}
+
+/* Segmented control for the modes. */
+#mac .seg {
+  height: 52px;
+  padding: 4px;
+  background: var(--bg1);
+  box-shadow: var(--card-shadow);
+}
+#mac .seg button {
+  min-height: 44px;
+  border-radius: 99px;
+  color: var(--label2);
+  font-size: 16px;
+}
+#mac .seg button.on {
+  background: #5a5a5f;
+  color: #fff;
+  box-shadow: 0 2px 8px #0006;
+}
+
+/* Control Center tiles: a round glyph that fills with colour when on, then the name. */
+#mac .tiles {
+  grid-template-columns: 140px 140px;
+}
+#mac .tile,
+#mac .tile.on {
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 16px;
+  border-radius: 26px;
+  background: var(--bg1);
+  box-shadow: var(--card-shadow);
+  color: var(--label);
+  font-size: 15px;
+  font-weight: 600;
+  text-align: left;
+}
+#mac .tile .cir {
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background: rgba(120, 120, 128, 0.32);
+}
+#mac .tile .cir svg {
+  width: 28px;
+  height: 28px;
+}
+#mac .tile.on[data-tint='mic'] .cir {
+  background: var(--red);
+}
+#mac .tile.on[data-tint='camera'] .cir {
+  background: var(--green);
+  color: #000;
+}
+#mac .tile.on[data-tint='focus'] .cir {
+  background: var(--indigo);
+}
+#mac .tile.on[data-tint='awake'] .cir {
+  background: var(--orange);
+  color: #000;
+}
+
+/* Tall fill sliders; text and glyph invert over the fill. */
+#mac .vs {
+  box-shadow: var(--card-shadow);
+}
+#mac .vs-foot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+#mac .vs svg {
+  width: 30px;
+  height: 30px;
+  fill: none;
+  stroke: #fff;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  mix-blend-mode: difference;
+}
+
+/* Window map: small windows with traffic-light title bars. */
+#mac .w.win {
+  gap: 12px;
+  padding: 16px;
+}
+#mac .screen {
+  overflow: hidden;
+  border: 0;
+  background: linear-gradient(160deg, #20263a, #2b2238);
+  box-shadow: inset 0 0 0 1.5px #ffffff1f;
+}
+#mac .wn,
+#mac .wn.on {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 9px;
+  background: #3a3a3c;
+  color: #fff;
+}
+#mac .wn {
+  box-shadow: 0 6px 18px #0008, inset 0 0 0 1px #ffffff1a;
+}
+#mac .wn.on {
+  z-index: 1;
+  box-shadow: 0 0 0 3px var(--blue), 0 8px 24px #000a;
+}
+#mac .wn .tb {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  width: 100%;
+  height: 18px;
+  padding: 0 7px;
+  background: #48484a;
+}
+#mac .wn.on .tb {
+  background: #1a5fb4;
+}
+#mac .wn .tb i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #ff5f57;
+}
+#mac .wn .tb i:nth-child(2) {
+  background: #febc2e;
+}
+#mac .wn .tb i:nth-child(3) {
+  background: #28c840;
+}
+#mac .wn-name {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: 0;
+  overflow: hidden;
+  padding: 0 6px;
+  font-size: 14px;
+}
+
+#mac .snaps {
+  flex-wrap: nowrap;
+}
+#mac .snap {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 58px;
+  padding: 0;
+  border-radius: 16px;
+  font-size: 12.5px;
+}
+#mac .snap .ms {
+  position: relative;
+  width: 34px;
+  height: 22px;
+  overflow: hidden;
+  border: 1.6px solid #ffffffb3;
+  border-radius: 4px;
+}
+#mac .snap .ms i {
+  position: absolute;
+  background: var(--blue);
+}
+
+/* Dock. */
+#mac .dock {
+  display: flex;
+  justify-content: center;
+  align-self: center;
+  gap: 18px;
+  padding: 10px 22px 8px;
+  background: rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 0 0 0.5px #ffffff26, 0 10px 30px #0006;
+}
+#mac .dock:empty {
+  display: none;
+}
+#mac .dock .app {
+  gap: 4px;
+  width: 76px;
+  height: auto;
+  min-height: 0;
+  padding: 0;
+  background: none;
+  color: var(--label2);
+}
+#mac .dock img {
+  width: 52px;
+  height: 52px;
+  border-radius: 13px;
+  background: var(--fill2);
+}
+#mac .dock .app-name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+/* Action capsules. */
+#mac .acts button {
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 99px;
+}
+#mac .acts button.hold {
+  padding-right: 46px;
+}
+#mac .acts .pop button {
+  border-radius: 12px;
 }
