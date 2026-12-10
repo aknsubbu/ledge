@@ -16,7 +16,7 @@ const ROWS: Record<Size, number> = { s: 2, m: 3, w: 4, t: 5, l: 5, xl: 10 }
 export function Component({ rect = defaultRect }: Partial<WidgetProps>) {
   const reminders = useSlice('reminders')
   const canAct = useCanAct()
-  const { isDone, toggle } = useReminderToggle()
+  const { isDone, toggle } = useReminderToggle(reminders.data?.today)
   const size = sizeOf(rect)
   const showDone = size === 'l' || size === 'xl'
   return (

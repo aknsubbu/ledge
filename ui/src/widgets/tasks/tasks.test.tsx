@@ -1,5 +1,6 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import { expect, test } from 'vitest'
+import { useStore } from '../../store/store'
 import type { RawEnvelope } from '../../store/types'
 import { fx, renderScreen } from '../../test/harness'
 import { Component } from './index'
@@ -60,4 +61,19 @@ test('only the tall sizes list finished reminders', () => {
   small.unmount()
   renderScreen(<Component rect={[0, 0, 2, 2]} />, { slices })
   expect(screen.getAllByRole('checkbox').map((b) => b.getAttribute('aria-label'))).toEqual(['Water plants', 'Renew domain'])
+})
+
+test('after the server confirms a tick, a later change made elsewhere shows', async () => {
+  renderScreen(<Component />, { slices: { reminders: env({ openCount: 1, today: [item] }) } })
+  const serverSays = (done: boolean, rev: number) =>
+    act(() => {
+      useStore.setState({ slices: { reminders: { ...env({ openCount: done ? 0 : 1, today: [{ ...item, done }] }), rev } } })
+    })
+  fireEvent.click(row())
+  // Confirmed: the finished row leaves the small list.
+  await serverSays(true, 2)
+  expect(screen.queryByRole('checkbox', { name: 'Water plants' })).toBeNull()
+  // Unticked on the phone.
+  await serverSays(false, 3)
+  expect(row().getAttribute('aria-checked')).toBe('false')
 })

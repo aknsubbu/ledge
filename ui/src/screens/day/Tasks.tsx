@@ -6,7 +6,7 @@ import { useCanAct, useSlice } from '../../store/store'
 export function Tasks() {
   const rem = useSlice('reminders')
   const canAct = useCanAct()
-  const { isDone, toggle } = useReminderToggle()
+  const { isDone, toggle } = useReminderToggle(rem.data?.today)
 
   return (
     <div className="w rem">
