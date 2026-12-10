@@ -18,7 +18,7 @@ The UI was restyled to look like iOS Home Screen widgets, with a weather forecas
 - The visual reference is now `docs/design/apple-widgets/mockups.html`, not the wireframe. The 2% pixel gate against the wireframe (Q1) is retired.
 - The weather slice moved past `contract-v1`: it now carries hourly and daily forecasts, sunrise, sunset and the city's UTC offset. All new fields are optional. The rest of the contract is unchanged.
 - `.night` styles exist but nothing turns night mode on.
-- Verified on the branch: `swift test --no-parallel` (821 tests), `npm --prefix ui test` (404 tests), UI build, `contract:check`, `contract:selftest`. Screens were checked in a headless browser against the mock server, not yet in the real app.
+- Verified on the branch: `swift test --no-parallel` (821 tests), `npm --prefix ui test` (405 tests), UI build, `contract:check`, `contract:selftest`. Screens were checked in a headless browser against the mock server, not yet in the real app.
 - The server network tests fail intermittently when run in parallel on a busy Mac, on `main` too. Use `--no-parallel`.
 
 ## Branch and gate state
