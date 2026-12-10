@@ -56,3 +56,85 @@
     animation: none;
   }
 }
+
+/* Edit mode, as on iOS: no outline, a round remove badge with a 44px hit area, a bright resize arc. */
+.editing #home .h {
+  outline: none;
+}
+#home .h > .rm {
+  left: -12px;
+  top: -12px;
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle, #5a5a5e 0 14px, transparent 14.5px);
+  color: #fff;
+  font-size: 24px;
+  line-height: 1;
+}
+#home .rz::after {
+  filter: drop-shadow(0 1px 3px #0009);
+}
+#ghost {
+  border-radius: 24px;
+}
+
+/* Gallery of widgets that are not on Home. */
+#gal {
+  left: 100px;
+  bottom: 92px;
+  width: 400px;
+  max-height: calc(100% - 120px);
+  overflow-y: auto;
+  gap: 10px;
+  padding: 14px;
+  border: 0;
+  border-radius: 28px;
+  background: #2c2c2e;
+  box-shadow: 0 20px 60px #000c, inset 0 0 0 0.5px #ffffff26;
+  z-index: 6;
+}
+.gcard {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-shrink: 0;
+  min-height: 90px;
+  padding: 8px;
+  border-radius: 18px;
+  background: rgba(120, 120, 128, 0.16);
+}
+.gprev {
+  position: relative;
+  flex: none;
+  width: 132px;
+  height: 74px;
+  overflow: hidden;
+}
+.gface {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  display: flex;
+  flex-direction: column;
+  padding: 16px;
+  border-radius: 24px;
+  background: var(--bg1);
+  overflow: hidden;
+  container-type: size;
+  transform-origin: 0 0;
+}
+.gname {
+  flex: 1;
+  min-width: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+.gcard button {
+  flex: none;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 99px;
+}

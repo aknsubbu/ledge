@@ -12,6 +12,15 @@ It shows system stats, Claude Code sessions, usage limits and approvals, and run
 - Spike findings: `docs/spikes/` (S1 to S5, P2, P3 done and applied to the plan). P1 and P4 were run on 2026-12-01 and are partial. Read `docs/spikes/P1-P4-run-analysis.md` before L1–L3 or I5. Do not rerun the rows that file marks as answered.
 - Contract: JSON Schema in `contracts/`, tag `contract-v1` (frozen: 25 slices, 51 actions)
 
+## Apple-style widgets (December 10, branch `feat/apple-widgets`)
+The UI was restyled to look like iOS Home Screen widgets, with a weather forecast. Spec: `docs/superpowers/specs/2026-12-09-apple-widgets-design.md`. Plan: `docs/superpowers/plans/2026-12-09-apple-widgets.md`.
+
+- The visual reference is now `docs/design/apple-widgets/mockups.html`, not the wireframe. The 2% pixel gate against the wireframe (Q1) is retired.
+- The weather slice moved past `contract-v1`: it now carries hourly and daily forecasts, sunrise, sunset and the city's UTC offset. All new fields are optional. The rest of the contract is unchanged.
+- `.night` styles exist but nothing turns night mode on.
+- Verified on the branch: `swift test --no-parallel` (821 tests), `npm --prefix ui test` (404 tests), UI build, `contract:check`, `contract:selftest`. Screens were checked in a headless browser against the mock server, not yet in the real app.
+- The server network tests fail intermittently when run in parallel on a busy Mac, on `main` too. Use `--no-parallel`.
+
 ## Branch and gate state
 `main` has tags `skeleton` and `contract-v1`. The December 6 verification passed these gates:
 - `swift test` including 20 app tests and the process-runner shutdown regression

@@ -94,3 +94,10 @@ nav svg {
   background: rgba(30, 30, 32, 0.86);
   box-shadow: 0 0 0 0.5px #ffffff1f;
 }
+
+/* Canvas toolbar: one line per label, compact enough for a Send button per session. */
+#canvas .r button {
+  white-space: nowrap;
+  padding: 0 14px;
+  font-size: 14px;
+}

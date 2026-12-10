@@ -132,3 +132,9 @@
 .wg-tasks[data-size='xl'] .tk-list {
   align-content: start;
 }
+/* In two columns every row gets the same rule underneath, so the columns line up. */
+.wg-tasks[data-size='w'] .tk-row,
+.wg-tasks[data-size='xl'] .tk-row {
+  border-top: 0;
+  border-bottom: 0.5px solid var(--sep);
+}

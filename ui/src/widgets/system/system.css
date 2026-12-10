@@ -52,6 +52,9 @@
 .wg-system[data-size='t'] .gauge {
   width: min(21cqh, 80cqw);
 }
+.wg-system[data-size='l'] .sy-rings {
+  flex: 1;
+}
 .wg-system[data-size='l'] .gauge {
   width: min(44cqh, 27cqw);
 }

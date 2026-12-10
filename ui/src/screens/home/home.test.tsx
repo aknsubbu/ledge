@@ -1,4 +1,4 @@
-import { fireEvent, screen, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { expect, test } from 'vitest'
 import { Fit } from '../../app/FitStage'
 import { DEF } from '../../lib/grid/engine'
@@ -90,4 +90,14 @@ test.each([
   fireEvent.pointerDown(control)
   fireEvent.pointerUp(window)
   expect(useUi.getState().screen).toBe('home')
+})
+
+test('gallery shows a preview that is hidden from assistive tech beside each Add button', async () => {
+  renderScreen(<Home />)
+  fireEvent.click(screen.getByRole('button', { name: 'Edit Home' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Remove Weather' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Add widget' }))
+  const gal = document.getElementById('gal')!
+  await waitFor(() => expect(gal.querySelector('.gprev[aria-hidden="true"]')).toBeTruthy())
+  expect(within(gal).getByRole('button', { name: 'Weather' })).toBeTruthy()
 })
