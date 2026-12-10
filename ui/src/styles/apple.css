@@ -101,3 +101,6 @@ nav svg {
   padding: 0 14px;
   font-size: 14px;
 }
+
+/* Messages: wide enough to read a full sentence, above everything else. */
+#toast { width: max-content; max-width: 70%; text-align: center; border-radius: 22px; z-index: 50; }

@@ -145,7 +145,9 @@ let toastTimer: ReturnType<typeof setTimeout> | undefined
 export function toast(msg: string): void {
   useToast.setState({ message: msg })
   clearTimeout(toastTimer)
-  toastTimer = setTimeout(() => useToast.setState({ message: undefined }), 1300)
+  // Long messages say what to do next, so they stay long enough to read.
+  const ms = Math.min(9000, Math.max(1300, msg.length * 60))
+  toastTimer = setTimeout(() => useToast.setState({ message: undefined }), ms)
 }
 
 export async function act(name: string, params?: unknown, opts?: { silent?: boolean }): Promise<ActionResult> {

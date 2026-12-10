@@ -3,6 +3,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import type { Session } from '../../contract'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { fx, renderScreen } from '../../test/harness'
+import { useToast } from '../../store/store'
 import type { RawEnvelope } from '../../store/types'
 import Canvas from './Canvas'
 
@@ -78,6 +79,24 @@ test('undoRestoresPreviousImageData', () => {
   fireEvent.pointerUp(cv, { pointerType: 'mouse', clientX: 5, clientY: 5 })
   fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
   expect(ctx.putImageData).toHaveBeenCalledWith(expect.objectContaining({ id: 1 }), 0, 0)
+})
+
+test('a grab whose picture cannot be loaded says so', async () => {
+  class BrokenImage {
+    onerror: (() => void) | null = null
+    set src(_v: string) {
+      queueMicrotask(() => this.onerror?.())
+    }
+  }
+  vi.stubGlobal('Image', BrokenImage)
+  renderScreen(<Canvas />, {
+    slices: { claude: fx('claude') },
+    now: NOW,
+    respond: () => ({ ok: true, data: { path: '/c/x.png', url: '/api/assets/capture/x.png' } }),
+  })
+  fireEvent.click(screen.getByRole('button', { name: 'Grab Mac screen' }))
+  await waitFor(() => expect(useToast.getState().message).toBe("Couldn't load the screenshot"))
+  expect(ctx.drawImage).not.toHaveBeenCalled()
 })
 
 test('grabCallsCaptureThenDrawsImage', async () => {

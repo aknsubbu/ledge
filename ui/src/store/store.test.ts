@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { fixtures } from '../contract'
-import { act, refreshSnapshot, resync, startStore, useStore, useToast } from './store'
+import { act, refreshSnapshot, resync, startStore, toast, useStore, useToast } from './store'
 
 const enc = new TextEncoder()
 type Call = { url: string; init: RequestInit }
@@ -183,6 +183,24 @@ test('a 403 denied on a device with control shows why', async () => {
   const r = await act('capture.screen', {})
   expect(useToast.getState().message).toBe(message)
   expect(r).toEqual({ ok: false, error: { code: 'denied', message } })
+})
+
+test('a short message goes away quickly and a long one stays long enough to read', () => {
+  vi.useFakeTimers()
+  try {
+    toast('Saved')
+    vi.advanceTimersByTime(1300)
+    expect(useToast.getState().message).toBeUndefined()
+
+    const long = 'Screen Recording access denied — enable Ledge in System Settings, then reopen Ledge'
+    toast(long)
+    vi.advanceTimersByTime(4000)
+    expect(useToast.getState().message).toBe(long)
+    vi.advanceTimersByTime(5000)
+    expect(useToast.getState().message).toBeUndefined()
+  } finally {
+    vi.useRealTimers()
+  }
 })
 
 test('resyncReopensTheStreamAndSnapshot', async () => {

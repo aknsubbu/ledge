@@ -26,6 +26,7 @@ The UI was restyled to look like iOS Home Screen widgets, with a weather forecas
 - Music not shown: the AppleScript fallback never compiled (`st` is a reserved word), and one failed adapter self-test disabled the adapter until relaunch. The self-test is now retried five times. `testPlayerScriptsCompile` compiles the scripts for real.
 - Album art stuck after a song change: artwork is published about 0.3 s after the title. A miss is now retried for a few seconds.
 - The AppleScript media poll (main thread, every second) rests while the adapter has a song.
+- Pop-up messages stay longer the longer they are (they all vanished after 1.3 s). A screen grab that fails to load now says so. The page title is "Ledge", not "ui".
 
 ## Branch and gate state
 `main` has tags `skeleton` and `contract-v1`. The December 6 verification passed these gates:
