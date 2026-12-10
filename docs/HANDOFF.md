@@ -27,6 +27,7 @@ The UI was restyled to look like iOS Home Screen widgets, with a weather forecas
 - Album art stuck after a song change: artwork is published about 0.3 s after the title. A miss is now retried for a few seconds.
 - The AppleScript media poll (main thread, every second) rests while the adapter has a song.
 - Pop-up messages stay longer the longer they are (they all vanished after 1.3 s). A screen grab that fails to load now says so. The page title is "Ledge", not "ui".
+- Accessibility was never requested, so Ledge might not be listed in System Settings. "Open Settings" for Accessibility or Screen Recording now asks first.
 
 ## Branch and gate state
 `main` has tags `skeleton` and `contract-v1`. The December 6 verification passed these gates:
