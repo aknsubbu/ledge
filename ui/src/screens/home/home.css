@@ -16,3 +16,43 @@
 #etools button:disabled {
   opacity: 0.4;
 }
+
+/* The frame is only the grid cell; the face is the card. The frame stays overflow:visible for the remove badge. */
+#home .h {
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  border-radius: 24px;
+}
+#home .h > .face {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 16px;
+  border-radius: 24px;
+  background: var(--bg1);
+  box-shadow: var(--card-shadow);
+  overflow: hidden;
+  container-type: size;
+}
+
+/* Jiggle the face, never the frame: the frame's inline translate moves it while dragging. */
+@keyframes jig {
+  0%, 100% { transform: rotate(-0.6deg); }
+  50% { transform: rotate(0.6deg); }
+}
+.editing #home .h > .face {
+  animation: jig 0.32s ease-in-out infinite;
+}
+.editing #home .h:nth-child(2n) > .face {
+  animation-delay: -0.16s;
+}
+.editing #home .h.drag > .face {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .editing #home .h > .face {
+    animation: none;
+  }
+}

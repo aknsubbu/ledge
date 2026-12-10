@@ -71,3 +71,10 @@ test('the native context menu (iPad long-press callout) is suppressed on widgets
   const clock = document.querySelector('[data-k=clock]')!
   expect(fireEvent.contextMenu(clock)).toBe(false) // false = preventDefault was called
 })
+
+test('frames carry their span and wrap the widget in a face', () => {
+  renderScreen(<Home />)
+  const clock = document.querySelector<HTMLElement>('[data-k=clock]')!
+  expect([clock.dataset.w, clock.dataset.h]).toEqual(['3', '2'])
+  expect(clock.querySelector(':scope > .face')).toBeTruthy()
+})
