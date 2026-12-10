@@ -26,7 +26,7 @@ The UI was restyled to look like iOS Home Screen widgets, with a weather forecas
 - Music not shown: the AppleScript fallback never compiled (`st` is a reserved word), and one failed adapter self-test disabled the adapter until relaunch. The self-test is now retried five times. `testPlayerScriptsCompile` compiles the scripts for real.
 - Album art stuck after a song change: artwork is published about 0.3 s after the title. A miss is now retried for a few seconds.
 - The AppleScript media poll (main thread, every second) rests while the adapter has a song.
-- Pop-up messages stay longer the longer they are (they all vanished after 1.3 s). A screen grab that fails to load now says so. The page title is "Ledge", not "ui".
+- Pop-up messages stay longer the longer they are (they all vanished after 1.3 s). Taps pass through them. A screen grab that fails to load now says so. The page title is "Ledge", not "ui".
 - Accessibility was never requested, so Ledge might not be listed in System Settings. "Open Settings" for Accessibility or Screen Recording now asks first.
 - While charging, the battery widget now says "to full" instead of "left".
 - An iPad page left open across a Ledge restart could keep the old album art: the artwork version restarted at 1. It is now derived from the image itself.
