@@ -6,3 +6,72 @@ img.art {
 #media button:disabled {
   opacity: 0.4;
 }
+
+.mi {
+  width: 26px;
+  height: 26px;
+  fill: currentColor;
+  stroke: none;
+}
+.mi.line {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+#mini {
+  height: 64px;
+  border-radius: 22px;
+  background: rgba(30, 30, 32, 0.9);
+  box-shadow: 0 0 0 0.5px #ffffff1f, 0 10px 30px #0008;
+  gap: 12px;
+  padding: 0 10px;
+}
+#mini .grip {
+  width: 36px;
+  margin-left: -18px;
+  background: #ffffff40;
+}
+#mini .art {
+  border-radius: 9px;
+}
+#mini .mini-t {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.25;
+}
+#mini .mini-t b {
+  display: block;
+  font-size: 15px;
+  font-weight: 600;
+}
+#mini .mini-t .m {
+  font-size: 13px;
+}
+#mini .prog {
+  position: absolute;
+  left: 78px;
+  right: 190px;
+  bottom: 7px;
+  height: 3px;
+  border-radius: 2px;
+  background: #ffffff1f;
+  overflow: hidden;
+}
+#mini .prog i {
+  display: block;
+  height: 100%;
+  background: #ffffffb3;
+}
+#mini button {
+  width: 52px;
+  height: 52px;
+  flex: none;
+  padding: 0;
+  border-radius: 50%;
+  background: none;
+  display: grid;
+  place-items: center;
+}

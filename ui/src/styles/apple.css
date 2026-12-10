@@ -70,3 +70,27 @@ pre {
 .night #gal {
   filter: grayscale(1) sepia(1) hue-rotate(-50deg) saturate(7) brightness(0.6);
 }
+
+/* Sidebar: a floating pill; the current screen is a filled circle. */
+nav {
+  background: rgba(30, 30, 32, 0.86);
+  border: 0;
+  box-shadow: 0 0 0 0.5px #ffffff1f, 0 10px 30px #0008;
+}
+nav button {
+  color: rgba(235, 235, 245, 0.6);
+}
+nav button.on {
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+}
+nav svg {
+  width: 25px;
+  height: 25px;
+}
+
+#etools button {
+  border-radius: 22px;
+  background: rgba(30, 30, 32, 0.86);
+  box-shadow: 0 0 0 0.5px #ffffff1f;
+}

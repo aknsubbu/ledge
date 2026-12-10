@@ -18,14 +18,14 @@ export function controlDisabled(m: MediaSlice, canAct: boolean, key: Control): b
   return false
 }
 
-// Wall-clock seconds, refreshed every 250 ms while enabled (media elapsed is interpolated from it).
-export function useNowSec(enabled: boolean): number {
+// Wall-clock seconds, refreshed every `ms` while enabled (media elapsed is interpolated from it).
+export function useNowSec(enabled: boolean, ms = 250): number {
   const [now, setNow] = useState(() => Date.now() / 1000)
   useEffect(() => {
     if (!enabled) return
     setNow(Date.now() / 1000)
-    const t = setInterval(() => setNow(Date.now() / 1000), 250)
+    const t = setInterval(() => setNow(Date.now() / 1000), ms)
     return () => clearInterval(t)
-  }, [enabled])
+  }, [enabled, ms])
   return now
 }

@@ -2,9 +2,11 @@ import { useRef, type PointerEvent } from 'react'
 import type { MediaSlice } from '../../contract'
 import { act, useCanAct, useSlice } from '../../store/store'
 import { StatusGate } from '../StatusGate'
-import { classifyGesture } from './logic'
+import { MediaIcon, type MediaIconName } from './icons'
+import { classifyGesture, interpolateElapsed } from './logic'
 import { useMediaStore } from './mediaStore'
-import { artUrl, controlDisabled, noPlayer, type Control } from './shared'
+import { artUrl, controlDisabled, noPlayer, useNowSec, type Control } from './shared'
+import './media.css'
 
 // Collapsed #mini bar: tap or swipe up opens the sheet; its transport buttons send media commands.
 export function MiniBar() {
@@ -12,6 +14,8 @@ export function MiniBar() {
   const canAct = useCanAct()
   const set = useMediaStore((s) => s.set)
   const startY = useRef<number | null>(null)
+  // The progress line only needs to move once a second, and only while something plays.
+  const nowSec = useNowSec(media.data?.state === 'playing', 1000)
   const viewOnly = canAct ? undefined : 'View-only device'
 
   const onDown = (e: PointerEvent<HTMLDivElement>) => {
@@ -29,7 +33,7 @@ export function MiniBar() {
     if (classifyGesture('mini', dy) === 'open') set(true)
   }
 
-  const transport = (m: MediaSlice, key: Control, label: string, glyph: string, cmd: string) => (
+  const transport = (m: MediaSlice, key: Control, label: string, icon: MediaIconName, cmd: string) => (
     <button
       className="t"
       aria-label={label}
@@ -37,7 +41,7 @@ export function MiniBar() {
       disabled={controlDisabled(m, canAct, key)}
       onClick={() => void act('media.command', { cmd })}
     >
-      {glyph}
+      <MediaIcon name={icon} />
     </button>
   )
 
@@ -45,19 +49,27 @@ export function MiniBar() {
     <div id="mini" onPointerDown={onDown} onPointerUp={onUp}>
       <span className="grip" />
       <StatusGate slice={media} label="Media">
-        {(m) => (
-          <>
-            {m.artworkRev ? <img className="art" src={artUrl(m.artworkRev)} alt="" /> : <span className="art" />}
-            <div>
-              <b>{noPlayer(m) ? 'No supported player' : (m.title ?? '—')}</b>
-              <div className="m">{m.artist ?? ''}</div>
-            </div>
-            <span style={{ flex: 1 }} />
-            {transport(m, 'prev', 'Previous', '⏮', 'prev')}
-            {transport(m, 'toggle', 'Play or pause', '⏯', 'toggle')}
-            {transport(m, 'next', 'Next', '⏭', 'next')}
-          </>
-        )}
+        {(m) => {
+          const elapsed = media.updatedAt === undefined ? m.elapsed : interpolateElapsed(m, media.updatedAt, nowSec)
+          const pct = elapsed !== undefined && m.duration ? Math.min(100, (elapsed / m.duration) * 100) : undefined
+          return (
+            <>
+              {m.artworkRev ? <img className="art" src={artUrl(m.artworkRev)} alt="" /> : <span className="art" />}
+              <div className="mini-t">
+                <b className="ell">{noPlayer(m) ? 'No supported player' : (m.title ?? '—')}</b>
+                <div className="m ell">{m.artist ?? ''}</div>
+              </div>
+              {pct !== undefined && (
+                <span className="prog">
+                  <i style={{ width: `${pct}%` }} />
+                </span>
+              )}
+              {transport(m, 'prev', 'Previous', 'prev', 'prev')}
+              {transport(m, 'toggle', 'Play or pause', m.state === 'playing' ? 'pause' : 'play', 'toggle')}
+              {transport(m, 'next', 'Next', 'next', 'next')}
+            </>
+          )
+        }}
       </StatusGate>
     </div>
   )
