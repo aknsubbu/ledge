@@ -1,0 +1,72 @@
+/* Apple-style skin (direction A). Loads after wireframe.css and app.css and overrides them. */
+body {
+  font: 15px/1.35 var(--sf);
+  -webkit-font-smoothing: antialiased;
+  font-variant-numeric: tabular-nums;
+}
+
+#wall {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(900px 520px at 8% -10%, #1d2a48 0%, transparent 62%),
+    radial-gradient(800px 600px at 105% 108%, #2e1a3c 0%, transparent 60%),
+    radial-gradient(600px 400px at 60% 40%, #0f1626 0%, transparent 70%), #06070b;
+}
+
+.w {
+  background: var(--bg1);
+  border-radius: 24px;
+  padding: 18px;
+  box-shadow: var(--card-shadow);
+}
+
+.l {
+  color: var(--label2);
+  font-size: 15px;
+}
+.m {
+  color: var(--label2);
+}
+.mid {
+  font-family: var(--sfr);
+  font-weight: 600;
+}
+.big {
+  font-family: var(--sfr);
+  font-weight: 600;
+}
+
+button {
+  background: var(--fill2);
+  font-size: 15px;
+  font-weight: 600;
+}
+button:disabled {
+  opacity: 0.38;
+  cursor: default;
+}
+button:focus-visible,
+input:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+
+pre {
+  border-radius: 12px;
+  font-family: var(--mono);
+}
+
+/* Night mode. Nothing sets .night yet; the sheet, alert and edit tools are covered for when something does. */
+.night #wall,
+.night section,
+.night nav,
+.night #mini,
+.night #media,
+.night #ap,
+.night #etools,
+.night #gal {
+  filter: grayscale(1) sepia(1) hue-rotate(-50deg) saturate(7) brightness(0.6);
+}

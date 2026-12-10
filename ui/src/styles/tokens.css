@@ -9,4 +9,26 @@
   --ok: #30d158;
   --warn: #ff9f0a;
   --danger: #ff453a;
+
+  /* Apple system colours, dark appearance (docs/design/apple-widgets/design-notes.md §3). */
+  --red: #ff453a;
+  --orange: #ff9f0a;
+  --yellow: #ffd60a;
+  --green: #30d158;
+  --blue: #0a84ff;
+  --indigo: #5e5ce6;
+  --purple: #bf5af2;
+  --claude: #e07a5f;
+  --label: #fff;
+  --label2: rgba(235, 235, 245, 0.62);
+  --label3: rgba(235, 235, 245, 0.32);
+  --sep: rgba(84, 84, 88, 0.6);
+  --fill2: rgba(120, 120, 128, 0.24);
+  --bg1: #1c1c1e;
+  --bg2: #2c2c2e;
+  --bg3: #3a3a3c;
+  --sf: -apple-system, BlinkMacSystemFont, system-ui, 'Helvetica Neue', sans-serif;
+  --sfr: ui-rounded, 'SF Pro Rounded', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  --card-shadow: 0 0 0 0.5px #ffffff12, 0 8px 24px #0006;
 }
