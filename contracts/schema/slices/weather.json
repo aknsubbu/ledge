@@ -62,6 +62,115 @@
           "type": "integer",
           "minimum": 0,
           "description": "unix seconds"
+        },
+        "hiC": {
+          "type": "number"
+        },
+        "hiF": {
+          "type": "number"
+        },
+        "loC": {
+          "type": "number"
+        },
+        "loF": {
+          "type": "number"
+        },
+        "isDay": {
+          "type": "boolean"
+        },
+        "sunrise": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "unix seconds, today"
+        },
+        "sunset": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "unix seconds, today"
+        },
+        "utcOffsetSec": {
+          "type": "integer",
+          "description": "the city's offset from UTC, for hour and day labels"
+        },
+        "hourly": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/hour"
+          },
+          "description": "at most 12, soonest first"
+        },
+        "daily": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/day"
+          },
+          "description": "at most 5, today first"
+        }
+      }
+    },
+    "hour": {
+      "title": "WeatherHour",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "time",
+        "tempC",
+        "tempF",
+        "code",
+        "isDay"
+      ],
+      "properties": {
+        "time": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "unix seconds"
+        },
+        "tempC": {
+          "type": "number"
+        },
+        "tempF": {
+          "type": "number"
+        },
+        "code": {
+          "type": "integer"
+        },
+        "isDay": {
+          "type": "boolean"
+        }
+      }
+    },
+    "day": {
+      "title": "WeatherDay",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "day",
+        "hiC",
+        "hiF",
+        "loC",
+        "loF",
+        "code"
+      ],
+      "properties": {
+        "day": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "unix seconds, the city's midnight"
+        },
+        "hiC": {
+          "type": "number"
+        },
+        "hiF": {
+          "type": "number"
+        },
+        "loC": {
+          "type": "number"
+        },
+        "loF": {
+          "type": "number"
+        },
+        "code": {
+          "type": "integer"
         }
       }
     }

@@ -639,6 +639,60 @@ export interface WeatherSlice {
    * unix seconds
    */
   fetchedAt: number;
+  hiC?: number;
+  hiF?: number;
+  loC?: number;
+  loF?: number;
+  isDay?: boolean;
+  /**
+   * unix seconds, today
+   */
+  sunrise?: number;
+  /**
+   * unix seconds, today
+   */
+  sunset?: number;
+  /**
+   * the city's offset from UTC, for hour and day labels
+   */
+  utcOffsetSec?: number;
+  /**
+   * at most 12, soonest first
+   */
+  hourly?: WeatherHour[];
+  /**
+   * at most 5, today first
+   */
+  daily?: WeatherDay[];
+}
+/**
+ * This interface was referenced by `WeatherSliceEnvelope`'s JSON-Schema
+ * via the `definition` "hour".
+ */
+export interface WeatherHour {
+  /**
+   * unix seconds
+   */
+  time: number;
+  tempC: number;
+  tempF: number;
+  code: number;
+  isDay: boolean;
+}
+/**
+ * This interface was referenced by `WeatherSliceEnvelope`'s JSON-Schema
+ * via the `definition` "day".
+ */
+export interface WeatherDay {
+  /**
+   * unix seconds, the city's midnight
+   */
+  day: number;
+  hiC: number;
+  hiF: number;
+  loC: number;
+  loF: number;
+  code: number;
 }
 export interface PowerSliceEnvelope {
   rev: number;

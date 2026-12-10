@@ -48,6 +48,20 @@ for (const name of sliceNames) {
   slices[name] = readJSON(file)
 }
 
+// The weather fixture has fixed dates; move it to the present so the forecast is not all in the past.
+// Hours shift by whole hours, days (and sunrise/sunset) by whole days.
+const wx = slices.weather.data
+if (wx?.fetchedAt) {
+  const since = Math.floor(Date.now() / 1000) - wx.fetchedAt
+  const hours = Math.floor(since / 3600) * 3600
+  const days = Math.floor(since / 86400) * 86400
+  wx.fetchedAt += hours
+  for (const h of wx.hourly ?? []) h.time += hours
+  for (const d of wx.daily ?? []) d.day += days
+  if (wx.sunrise) wx.sunrise += days
+  if (wx.sunset) wx.sunset += days
+}
+
 const actionFixtures = new Map()
 for (const f of fs.readdirSync(path.join(fixturesDir, 'actions'))) {
   if (!f.endsWith('.request.json')) continue
