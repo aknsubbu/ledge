@@ -3,8 +3,11 @@ import { beforeEach, expect, test, vi } from 'vitest'
 import { fx, renderScreen } from '../../test/harness'
 import { useToast } from '../../store/store'
 import { useUi } from '../../store/ui'
-import { DEF, type Placed, type Rect } from './engine'
+import { DEF as FULL, type Placed, type Rect } from './engine'
 import { useEditMode } from './useEditMode'
+
+// The drag tests need free cells, and the shipped default fills the grid.
+const { system: _system, countdown: _countdown, ...GEO } = FULL
 
 type Api = ReturnType<typeof useEditMode>
 type Known = Parameters<typeof useEditMode>[0]['known']
@@ -44,7 +47,7 @@ beforeEach(() => {
 })
 
 test('longPress550OnWidgetEntersEditing', async () => {
-  renderScreen(<Probe placed={DEF} />)
+  renderScreen(<Probe placed={GEO} />)
   await down('clock')
   await tick(549)
   expect(useUi.getState().editing).toBe(false)
@@ -54,7 +57,7 @@ test('longPress550OnWidgetEntersEditing', async () => {
 })
 
 test('release549NoEdit', async () => {
-  renderScreen(<Probe placed={DEF} />)
+  renderScreen(<Probe placed={GEO} />)
   await down('clock')
   await tick(549)
   await fire('pointerup')
@@ -63,7 +66,7 @@ test('release549NoEdit', async () => {
 })
 
 test('moveOver8pxCancelsLongPress', async () => {
-  renderScreen(<Probe placed={DEF} />)
+  renderScreen(<Probe placed={GEO} />)
   await down('clock', 10, 10)
   await fire('pointermove', 17, 10) // 7px: still pressing
   await tick(100)
@@ -73,14 +76,14 @@ test('moveOver8pxCancelsLongPress', async () => {
 })
 
 test('longPressOnEmptyBackgroundEntersEditing', async () => {
-  renderScreen(<Probe placed={DEF} />)
+  renderScreen(<Probe placed={GEO} />)
   await act(() => api.backgroundPointerDown())
   await tick(550)
   expect(useUi.getState().editing).toBe(true)
 })
 
 test('touch long-press works the same and pointercancel aborts it', async () => {
-  renderScreen(<Probe placed={DEF} />)
+  renderScreen(<Probe placed={GEO} />)
   await down('clock', 5, 5, 'move', 'touch')
   await tick(550)
   expect(useUi.getState().editing).toBe(true)
@@ -94,7 +97,7 @@ test('touch long-press works the same and pointercancel aborts it', async () => 
 })
 
 test('tapWithDataGoNavigates', async () => {
-  renderScreen(<Probe placed={DEF} />)
+  renderScreen(<Probe placed={GEO} />)
   await down('tasks')
   await tick(100)
   await fire('pointerup')
@@ -102,21 +105,21 @@ test('tapWithDataGoNavigates', async () => {
 })
 
 test('a tap on a widget without go stays on Home', async () => {
-  renderScreen(<Probe placed={DEF} />)
+  renderScreen(<Probe placed={GEO} />)
   await down('clock')
   await fire('pointerup')
   expect(useUi.getState().screen).toBe('home')
 })
 
 test('view-only devices cannot enter edit mode', async () => {
-  renderScreen(<Probe placed={DEF} />, { slices: { appinfo: fx('appinfo', 'lan-view') } })
+  renderScreen(<Probe placed={GEO} />, { slices: { appinfo: fx('appinfo', 'lan-view') } })
   await down('clock')
   await tick(700)
   expect(useUi.getState().editing).toBe(false)
 })
 
 test('dragIntoFreeSpaceShowsGreenGhostThenSaves', async () => {
-  const { actCalls } = renderScreen(<Probe placed={DEF} />)
+  const { actCalls } = renderScreen(<Probe placed={GEO} />)
   await edit()
   await down('battery', 0, 0)
   expect(api.dragKey).toBe('battery')
@@ -129,11 +132,11 @@ test('dragIntoFreeSpaceShowsGreenGhostThenSaves', async () => {
   expect(api.placed.battery).toEqual([4, 3, 2, 1])
   expect(layoutCalls(actCalls)).toHaveLength(0) // debounced
   await tick(300)
-  expect(layoutCalls(actCalls)).toEqual([{ name: 'layout.set', params: { version: 1, placed: { ...DEF, battery: [4, 3, 2, 1] } } }])
+  expect(layoutCalls(actCalls)).toEqual([{ name: 'layout.set', params: { version: 1, placed: { ...GEO, battery: [4, 3, 2, 1] } } }])
 })
 
 test('dragOntoTwoWidgetsShowsBadGhostAndToastsThatSpaceIsTaken', async () => {
-  const { actCalls } = renderScreen(<Probe placed={DEF} />)
+  const { actCalls } = renderScreen(<Probe placed={GEO} />)
   await edit()
   await down('clock')
   await fire('pointermove', 300, 0)
@@ -146,7 +149,7 @@ test('dragOntoTwoWidgetsShowsBadGhostAndToastsThatSpaceIsTaken', async () => {
 })
 
 test('dragOntoSameSizeSwapsAndSavesOnce', async () => {
-  const { actCalls } = renderScreen(<Probe placed={DEF} />)
+  const { actCalls } = renderScreen(<Probe placed={GEO} />)
   await edit()
   await down('weather')
   await fire('pointermove', 200, 0)
@@ -155,11 +158,11 @@ test('dragOntoSameSizeSwapsAndSavesOnce', async () => {
   await tick(1000)
   const calls = layoutCalls(actCalls)
   expect(calls).toHaveLength(1)
-  expect(calls[0]!.params).toEqual({ version: 1, placed: { ...DEF, weather: [2, 2, 2, 1], tasks: [0, 2, 2, 1] } })
+  expect(calls[0]!.params).toEqual({ version: 1, placed: { ...GEO, weather: [2, 2, 2, 1], tasks: [0, 2, 2, 1] } })
 })
 
 test('twoChangesWithin300msSendOneLayoutSet', async () => {
-  const { actCalls } = renderScreen(<Probe placed={DEF} />)
+  const { actCalls } = renderScreen(<Probe placed={GEO} />)
   await edit()
   await down('battery')
   await fire('pointermove', 400, 0)
@@ -171,12 +174,12 @@ test('twoChangesWithin300msSendOneLayoutSet', async () => {
   await tick(1)
   const calls = layoutCalls(actCalls)
   expect(calls).toHaveLength(1)
-  const { weather: _w, ...rest } = DEF
+  const { weather: _w, ...rest } = GEO
   expect(calls[0]!.params).toEqual({ version: 1, placed: { ...rest, battery: [4, 3, 2, 1] } })
 })
 
 test('resizeHandleRespectsMinSize', async () => {
-  const { actCalls } = renderScreen(<Probe placed={DEF} />)
+  const { actCalls } = renderScreen(<Probe placed={GEO} />)
   await edit()
   await down('battery', 0, 0, 'resize')
   await fire('pointermove', -100, 0) // would be 1 wide; battery min is 2
@@ -194,7 +197,7 @@ test('resizeHandleRespectsMinSize', async () => {
 })
 
 test('resizeIntoNeighbourIsBadAndNeverSwaps', async () => {
-  const { actCalls } = renderScreen(<Probe placed={DEF} />)
+  const { actCalls } = renderScreen(<Probe placed={GEO} />)
   await edit()
   await down('weather', 0, 0, 'resize')
   await fire('pointermove', 100, 0)
@@ -206,16 +209,16 @@ test('resizeIntoNeighbourIsBadAndNeverSwaps', async () => {
 })
 
 test('removeSendsWidgetToShelf', async () => {
-  const { actCalls } = renderScreen(<Probe placed={DEF} />)
+  const { actCalls } = renderScreen(<Probe placed={GEO} />)
   expect(api.shelf).toEqual(['system'])
   act(() => api.remove('weather'))
   expect(api.shelf).toEqual(['weather', 'system'])
   await tick(300)
-  expect(layoutCalls(actCalls)[0]!.params).toEqual({ version: 1, placed: Object.fromEntries(Object.entries(DEF).filter(([k]) => k !== 'weather')) })
+  expect(layoutCalls(actCalls)[0]!.params).toEqual({ version: 1, placed: Object.fromEntries(Object.entries(GEO).filter(([k]) => k !== 'weather')) })
 })
 
 test('addUsesDefaultRectThenMinSize', async () => {
-  const { actCalls } = renderScreen(<Probe placed={DEF} />)
+  const { actCalls } = renderScreen(<Probe placed={GEO} />)
   act(() => api.remove('weather'))
   act(() => api.add('weather'))
   expect(api.placed.weather).toEqual([0, 2, 2, 1]) // its default rect, free again
@@ -226,7 +229,7 @@ test('addUsesDefaultRectThenMinSize', async () => {
 test('addUsesDefaultSizeAtFirstFreeSpotThenMinSize', () => {
   const k: Known = { ...known, system: { minSize: [1, 1], defaultRect: [0, 0, 2, 1] } }
   // Default position is taken, but a 2x1 fits at [2,3].
-  renderScreen(<Probe placed={DEF} k={k} />)
+  renderScreen(<Probe placed={GEO} k={k} />)
   act(() => api.add('system'))
   expect(api.placed.system).toEqual([2, 3, 2, 1])
 })
@@ -248,7 +251,7 @@ test('addWithNoRoomToastsNoRoomRemoveOrShrink', async () => {
 })
 
 test('a pending save is flushed on unmount (navigating away must not lose it)', async () => {
-  const { actCalls, unmount } = renderScreen(<Probe placed={DEF} />)
+  const { actCalls, unmount } = renderScreen(<Probe placed={GEO} />)
   act(() => api.remove('weather'))
   unmount()
   await tick(0)
@@ -256,15 +259,15 @@ test('a pending save is flushed on unmount (navigating away must not lose it)', 
 })
 
 test('input placed is adopted when its content changes, but not while a save is pending', async () => {
-  const { rerender } = renderScreen(<Probe placed={DEF} />)
+  const { rerender } = renderScreen(<Probe placed={GEO} />)
   act(() => api.remove('weather'))
-  const echoOfOlderState: Placed = { ...DEF, focus: [4, 2, 1, 1] } // differing server echo while our save is pending
+  const echoOfOlderState: Placed = { ...GEO, focus: [4, 2, 1, 1] } // differing server echo while our save is pending
   rerender(<Probe placed={echoOfOlderState} />)
   expect(api.placed.weather).toBeUndefined()
   expect(api.placed.focus).toEqual([4, 2, 2, 1])
   await tick(300)
 
-  const fromServer: Placed = { ...DEF, battery: [4, 3, 2, 1] as Rect }
+  const fromServer: Placed = { ...GEO, battery: [4, 3, 2, 1] as Rect }
   rerender(<Probe placed={fromServer} />)
   expect(api.placed.battery).toEqual([4, 3, 2, 1])
 })

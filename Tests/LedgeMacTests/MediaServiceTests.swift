@@ -5,7 +5,7 @@ import LedgeProto
 @testable import LedgeMac
 
 @Suite struct MediaServiceTests {
-    @Test func testArtworkRevStableForIdenticalBytesAndIncrementsOnChange() async throws {
+    @Test func testArtworkRevStableForIdenticalBytesAndChangesWithTheArt() async throws {
         let fake = MediaProviderFake()
         let h = try MediaHarness(providers: [fake])
         await h.start()
@@ -15,17 +15,35 @@ import LedgeProto
 
         fake.emit(NowPlaying(source: .adapter, state: .playing, app: "com.apple.Music", title: "T1", artwork: bytesA, artworkMime: "image/jpeg", measuredAt: h.clock.now()))
         let s1 = try #require(await h.media { $0.decoded(MediaSlice.self)?.title == "T1" })
-        #expect(s1.artworkRev == "1")
+        let revA = try #require(s1.artworkRev)
 
         fake.emit(NowPlaying(source: .adapter, state: .playing, app: "com.apple.Music", title: "T2", artwork: bytesA, artworkMime: "image/jpeg", measuredAt: h.clock.now()))
         let s2 = try #require(await h.media { $0.decoded(MediaSlice.self)?.title == "T2" })
-        #expect(s2.artworkRev == "1")
+        #expect(s2.artworkRev == revA)
 
         fake.emit(NowPlaying(source: .adapter, state: .playing, app: "com.apple.Music", title: "T3", artwork: bytesB, artworkMime: "image/png", measuredAt: h.clock.now()))
         let s3 = try #require(await h.media { $0.decoded(MediaSlice.self)?.title == "T3" })
-        #expect(s3.artworkRev == "2")
+        #expect(s3.artworkRev != nil && s3.artworkRev != revA)
 
         await h.service.stop()
+    }
+
+    // A page left open across a restart only reloads the picture if different art gets a different rev.
+    @Test func testArtworkRevStillNamesThePictureAfterARestart() async throws {
+        func revInAFreshRun(_ bytes: Data) async throws -> String {
+            let fake = MediaProviderFake()
+            let h = try MediaHarness(providers: [fake])
+            await h.start()
+            fake.emit(NowPlaying(source: .adapter, state: .playing, title: "T", artwork: bytes, artworkMime: "image/jpeg", measuredAt: h.clock.now()))
+            let s = try #require(await h.media { $0.decoded(MediaSlice.self)?.title == "T" })
+            await h.service.stop()
+            return try #require(s.artworkRev)
+        }
+        let first = try await revInAFreshRun(Data([1, 2, 3]))
+        let other = try await revInAFreshRun(Data([4, 5, 6]))
+        let again = try await revInAFreshRun(Data([1, 2, 3]))
+        #expect(other != first)
+        #expect(again == first)
     }
 
     @Test func testArtworkProviderServesOnlyCurrentRev() async throws {
@@ -37,16 +55,18 @@ import LedgeProto
         let bytesB = Data([0x03, 0x04])
 
         fake.emit(NowPlaying(source: .adapter, state: .playing, title: "A", artwork: bytesA, artworkMime: "image/jpeg", measuredAt: h.clock.now()))
-        _ = await h.media { $0.decoded(MediaSlice.self)?.artworkRev == "1" }
-        let asset1 = try #require(await h.hub.asset(kind: "artwork", id: "1"))
+        let a = try #require(await h.media { $0.decoded(MediaSlice.self)?.title == "A" })
+        let revA = try #require(a.artworkRev)
+        let asset1 = try #require(await h.hub.asset(kind: "artwork", id: revA))
         #expect(asset1.bytes == bytesA)
         #expect(asset1.contentType == "image/jpeg")
 
         fake.emit(NowPlaying(source: .adapter, state: .playing, title: "B", artwork: bytesB, artworkMime: "image/png", measuredAt: h.clock.now()))
-        _ = await h.media { $0.decoded(MediaSlice.self)?.artworkRev == "2" }
+        let b = try #require(await h.media { $0.decoded(MediaSlice.self)?.title == "B" })
+        let revB = try #require(b.artworkRev)
 
-        #expect(await h.hub.asset(kind: "artwork", id: "1") == nil)
-        let asset2 = try #require(await h.hub.asset(kind: "artwork", id: "2"))
+        #expect(await h.hub.asset(kind: "artwork", id: revA) == nil)
+        let asset2 = try #require(await h.hub.asset(kind: "artwork", id: revB))
         #expect(asset2.bytes == bytesB)
         #expect(asset2.contentType == "image/png")
 

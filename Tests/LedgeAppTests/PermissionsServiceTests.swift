@@ -50,6 +50,22 @@ import Testing
         #expect(await test.opener.urls.count == 1)
     }
 
+    // macOS lists an app under these two only after the app has asked, so ask before showing the list.
+    @Test(arguments: [PermissionKind.accessibility, .screenRecording])
+    func openingSettingsAsksFirstSoLedgeIsListed(kind: PermissionKind) async throws {
+        let test = PermissionTest(query: FakePermissionQuery(states: [kind: .unknown]))
+        try await test.act("permissions.openSettings", kind)
+        #expect(await test.query.requested == [kind])
+        #expect(await test.opener.urls.count == 1)
+    }
+
+    @Test func openingSettingsForAGrantedPermissionDoesNotAskAgain() async throws {
+        let test = PermissionTest(query: FakePermissionQuery(states: [.accessibility: .granted]))
+        try await test.act("permissions.openSettings", .accessibility)
+        #expect(await test.query.requested.isEmpty)
+        #expect(await test.opener.urls.count == 1)
+    }
+
     @Test func unknownKindIsBadRequest() async {
         let test = PermissionTest()
         do {

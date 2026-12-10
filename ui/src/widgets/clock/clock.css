@@ -1,0 +1,72 @@
+.wg-clock {
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(14px, 5cqw, 28px);
+}
+.dial {
+  display: block;
+  flex: none;
+  height: min(100cqh, 58cqw);
+  aspect-ratio: 1;
+}
+.dial text {
+  font-family: var(--sfr);
+  font-weight: 600;
+  font-size: 24px;
+  fill: #fff;
+}
+.ck-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.ck-time {
+  font-family: var(--sfr);
+  font-weight: 600;
+  font-size: clamp(34px, min(34cqh, 13cqw), 76px);
+  line-height: 1;
+}
+.ck-day {
+  font-size: clamp(15px, 7cqh, 20px);
+  font-weight: 600;
+  margin-top: 8px;
+}
+.ck-date {
+  font-size: clamp(13px, 6cqh, 17px);
+  color: var(--label2);
+}
+
+/* 2x2: dial on top, text centred under it. */
+.wg-clock[data-size='l'],
+.wg-clock[data-size='t'] {
+  flex-direction: column;
+  gap: 10px;
+}
+.wg-clock[data-size='l'] .dial,
+.wg-clock[data-size='t'] .dial {
+  height: min(calc(100cqh - 70px), 100cqw);
+}
+.wg-clock[data-size='l'] .ck-text,
+.wg-clock[data-size='t'] .ck-text {
+  flex-direction: row;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: baseline;
+  gap: 0 8px;
+  text-align: center;
+}
+.wg-clock[data-size='l'] .ck-time,
+.wg-clock[data-size='t'] .ck-time {
+  font-size: 30px;
+  width: 100%;
+}
+.wg-clock[data-size='l'] .ck-day,
+.wg-clock[data-size='t'] .ck-day {
+  margin: 0;
+  font-size: 15px;
+}
+.wg-clock[data-size='l'] .ck-date,
+.wg-clock[data-size='t'] .ck-date {
+  font-size: 15px;
+}

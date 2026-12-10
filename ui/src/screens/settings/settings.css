@@ -44,6 +44,11 @@
   gap: 4px;
 }
 
+/* Stacked directly in a card, a field keeps its own height; `flex: 1` is for fields side by side in a row. */
+#settings .set-card > .fld {
+  flex: none;
+}
+
 #settings input[type='text'],
 #settings input[type='number'],
 #settings select {

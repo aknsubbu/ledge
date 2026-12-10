@@ -23,6 +23,14 @@ actor FakeHTTPFetcher: HTTPFetching {
 
 enum WeatherFixtures {
     static let overcast = Data(#"{"latitude":37.78,"longitude":-122.42,"current":{"time":"2026-11-26T14:00","interval":900,"temperature_2m":14.3,"weather_code":3}}"#.utf8)
+    /// Three hours (the middle temperature is null) and two days (only one has a low).
+    static let forecast = Data(#"""
+    {"utc_offset_seconds":-18000,
+     "current":{"time":1000,"temperature_2m":10.0,"weather_code":0,"is_day":1},
+     "hourly":{"time":[1000,4600,8200],"temperature_2m":[10.0,null,12.0],"weather_code":[0,1,2],"is_day":[1,1,0]},
+     "daily":{"time":[0,86400],"weather_code":[3,61],"temperature_2m_max":[15.0,16.0],"temperature_2m_min":[5.0],
+              "sunrise":[100,86500],"sunset":[200,86600]}}
+    """#.utf8)
     static let nullTemperature = Data(#"{"current":{"temperature_2m":null,"weather_code":3}}"#.utf8)
     static let missingTemperature = Data(#"{"current":{"weather_code":3}}"#.utf8)
 }

@@ -163,3 +163,17 @@ describe('transport, time and outputs', () => {
     expect(sheet().querySelector('img')?.getAttribute('src')).toBe('/api/assets/artwork/a1b2c3d4')
   })
 })
+
+describe('mini player progress', () => {
+  const mediaEnv = (data: object) => ({ ...fx('media', 'ok'), data })
+
+  it('shows progress when position and length are known', () => {
+    renderBoth({ media: mediaEnv({ state: 'paused', title: 'T', elapsed: 50, duration: 200 }) })
+    expect(mini().querySelector<HTMLElement>('.prog i')!.style.width).toBe('25%')
+  })
+
+  it('has no progress line without a duration', () => {
+    renderBoth({ media: mediaEnv({ state: 'playing', title: 'T' }) })
+    expect(mini().querySelector('.prog')).toBeNull()
+  })
+})

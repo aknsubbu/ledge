@@ -19,6 +19,8 @@ public struct CaptureDisplayInventory: Sendable, Equatable {
 
 public protocol ScreenGrabbing: Sendable {
     func preflight() -> Bool
+    /// Shows the system prompt and adds Ledge to the Screen Recording list. The grant applies after a relaunch.
+    func requestAccess()
     func displays() -> CaptureDisplayInventory
     func capturePNG(display: ScreenInfo?, excludingOwnWindows: Bool) async throws -> Data
 }
@@ -37,6 +39,10 @@ public struct ScreenCaptureKitGrabber: ScreenGrabbing {
 
     public func preflight() -> Bool {
         CGPreflightScreenCaptureAccess()
+    }
+
+    public func requestAccess() {
+        _ = CGRequestScreenCaptureAccess()
     }
 
     public func displays() -> CaptureDisplayInventory {

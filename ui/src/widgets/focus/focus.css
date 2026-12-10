@@ -1,0 +1,105 @@
+.wg-focus {
+  flex-direction: row;
+  align-items: center;
+  gap: 14px;
+}
+.wg-focus .gauge {
+  width: min(100cqh, 40cqw, 130px);
+}
+.fc-glyph {
+  font-size: 28px;
+  color: var(--orange);
+}
+.fc-body {
+  flex: 1;
+  min-width: 0;
+}
+.fc-label {
+  color: var(--orange);
+  font-weight: 600;
+}
+.fc-time {
+  font-family: var(--sfr);
+  font-weight: 500;
+  font-size: clamp(40px, 36cqh, 68px);
+  line-height: 1.05;
+  color: var(--orange);
+}
+.fc-status {
+  font-size: 13px;
+  color: var(--label2);
+}
+.fc-buttons {
+  display: flex;
+  gap: 10px;
+  flex: none;
+}
+.fc-btn {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  padding: 0;
+  border-radius: 50%;
+  background: rgba(255, 159, 10, 0.28);
+  color: var(--orange);
+}
+.fc-btn.grey {
+  background: rgba(120, 120, 128, 0.32);
+  color: #fff;
+  font-size: 19px;
+}
+.fc-btn .mi {
+  width: 22px;
+  height: 22px;
+}
+
+/* 2x1: buttons on the left, big time on the right. */
+.wg-focus[data-size='m'] .fc-buttons {
+  order: -1;
+}
+.wg-focus[data-size='m'] .fc-body {
+  text-align: right;
+}
+
+/* Narrow sizes: ring in the middle with the time inside. */
+.wg-focus[data-size='s'],
+.wg-focus[data-size='t'],
+.wg-focus[data-size='l'] {
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+}
+.wg-focus[data-size='s'] .gauge {
+  width: min(78cqh, 100cqw);
+}
+.wg-focus[data-size='t'] .gauge,
+.wg-focus[data-size='l'] .gauge {
+  width: min(58cqh, 100cqw);
+}
+.wg-focus[data-size='s'] .fc-time {
+  font-size: 24px;
+}
+.wg-focus[data-size='t'] .fc-time {
+  font-size: 30px;
+}
+.wg-focus[data-size='l'] .fc-time {
+  font-size: 46px;
+}
+.wg-focus[data-size='s'] .fc-body,
+.wg-focus[data-size='t'] .fc-body,
+.wg-focus[data-size='l'] .fc-body {
+  flex: none;
+  text-align: center;
+}
+.wg-focus[data-size='s'] .fc-label {
+  display: none;
+}
+
+.wg-focus[data-size='xl'] .gauge {
+  width: min(90cqh, 42cqw);
+}
+.wg-focus[data-size='xl'] {
+  flex-wrap: wrap;
+  align-content: center;
+}

@@ -164,6 +164,35 @@ import LedgeProto
 
     // MARK: AppleScript provider
 
+    // The other tests treat the scripts as text, so compile them for real. Compiling sends nothing to the player.
+    @Test(arguments: [AppleScriptProvider.musicBundleId, AppleScriptProvider.spotifyBundleId])
+    func testPlayerScriptsCompile(bundleId: String) throws {
+        let commands: [MediaCommand] = [.toggle, .next, .prev, .shuffle, .repeat]
+        var sources = commands.compactMap { AppleScriptProvider.commandScript(for: bundleId, command: $0) }
+        sources.append(try #require(AppleScriptProvider.queryScript(for: bundleId)))
+        let spotifyMissing = !FileManager.default.fileExists(atPath: "/Applications/Spotify.app")
+        if bundleId == AppleScriptProvider.spotifyBundleId && spotifyMissing {
+            // Without Spotify its words are unknown. Compiled against Music they read as plain variables,
+            // which still catches a script that AppleScript cannot parse.
+            sources = [sources.last!.replacingOccurrences(of: #""Spotify""#, with: #""Music""#)]
+        }
+
+        let output = FileManager.default.temporaryDirectory.appendingPathComponent("ledge-\(UUID().uuidString).scpt")
+        defer { try? FileManager.default.removeItem(at: output) }
+        for source in sources {
+            let compiler = Process()
+            compiler.executableURL = URL(fileURLWithPath: "/usr/bin/osacompile")
+            compiler.arguments = ["-o", output.path, "-e", source]
+            let errors = Pipe()
+            compiler.standardError = errors
+            try compiler.run()
+            let message = String(decoding: errors.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
+            compiler.waitUntilExit()
+            #expect(compiler.terminationStatus == 0, "\(message)\n\(source)")
+        }
+    }
+
+
     @Test func testAppleScriptOutputParsingWithCommasQuotesAndUnicode() throws {
         let title = #"He said "hi", ok — 東京, vol. 2"#
         let artist = #"A, "B" — C"#
@@ -213,6 +242,40 @@ import LedgeProto
         clock.advance(by: .seconds(1))
         #expect(await macWaitCondition { !scripts.calls.isEmpty })
         await provider.stop()
+    }
+
+    // Each poll talks to the player on the main thread, so rest while the adapter already has the song.
+    @Test func testAppleScriptRestsWhileTheAdapterHasASong() async throws {
+        let clock = ManualClock()
+        let streamer = MediaLineStreamFake()
+        let adapter = AdapterProvider(adapterDir: Self.fakeAdapterDir, streamer: streamer, runner: FakeCommandRunner(), clock: clock)
+        let scripts = MediaAppleScriptFake { _ in "stopped" }
+        let scriptProvider = AppleScriptProvider(scripts: scripts, apps: MediaRunningAppFake(running: ["com.apple.Music"]), clock: clock)
+        let stream = streamer.enqueueStream()
+        let h = try MediaHarness(providers: [adapter, scriptProvider])
+        await h.start()
+        #expect(await macWaitCondition { !scripts.calls.isEmpty })
+
+        stream.yield(Data(#"{"type":"data","diff":false,"payload":{"title":"Song","playing":true}}"#.utf8))
+        _ = try #require(await h.media { $0.status == .ok && $0.decoded(MediaSlice.self)?.title == "Song" })
+        try await Task.sleep(for: .milliseconds(50))
+        let before = scripts.calls.count
+        for _ in 0..<5 {
+            _ = await macWaitCondition({ clock.sleeperCount > 0 }, within: 0.2)
+            clock.advance(by: .seconds(1))
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        #expect(scripts.calls.count == before)
+
+        // The adapter stops reporting a song: the fallback takes over again.
+        stream.yield(Data(#"{"type":"data","diff":false,"payload":{}}"#.utf8))
+        #expect(await macWaitCondition {
+            clock.advance(by: .seconds(1))
+            return scripts.calls.count > before
+        })
+
+        stream.finish()
+        await h.service.stop()
     }
 
     @Test func testAppleScriptDeniedMapsToDeniedWhileAdapterStillServes() async throws {
@@ -266,14 +329,73 @@ import LedgeProto
 
         cont.yield(Data(#"{"type":"data","diff":false,"payload":{"bundleIdentifier":"com.apple.Music","title":"Song","playing":true,"contentItemIdentifier":"id-1"}}"#.utf8))
 
-        let s = try #require(await h.media { $0.status == .ok && $0.decoded(MediaSlice.self)?.artworkRev == "1" })
+        let s = try #require(await h.media { $0.status == .ok && $0.decoded(MediaSlice.self)?.artworkRev != nil })
+        let rev = try #require(s.artworkRev)
         #expect(s.title == "Song")
-        let asset = try #require(await h.hub.asset(kind: "artwork", id: "1"))
+        let asset = try #require(await h.hub.asset(kind: "artwork", id: rev))
         #expect(asset.bytes == artBytes)
         #expect(asset.contentType == "image/jpeg")
 
         cont.finish()
         await h.service.stop()
+    }
+
+    // Right after a song changes its artwork is often not ready; it arrives a fraction of a second later.
+    @Test func testAdapterAsksAgainWhenANewSongsArtworkIsNotReadyYet() async throws {
+        let clock = ManualClock()
+        let streamer = MediaLineStreamFake()
+        let artBytes = Data([0xFF, 0xD8, 0xFF, 0xE0])
+        let b64 = artBytes.base64EncodedString()
+        let gets = MediaProbeCounter()
+        let runner = FakeCommandRunner { _, args in
+            guard args.contains("get") else { return CommandResult(status: 0) }
+            let art = gets.next() == 1 ? "" : #","artworkData":"\#(b64)","artworkMimeType":"image/jpeg""#
+            let json = #"{"bundleIdentifier":"com.apple.Music","title":"Song","playing":true,"contentItemIdentifier":"id-1"\#(art)}"#
+            return CommandResult(status: 0, stdout: Data(json.utf8))
+        }
+        let provider = AdapterProvider(adapterDir: Self.fakeAdapterDir, streamer: streamer, runner: runner, clock: clock)
+        let cont = streamer.enqueueStream()
+        let h = try MediaHarness(providers: [provider])
+        await h.start()
+
+        cont.yield(Data(#"{"type":"data","diff":false,"payload":{"bundleIdentifier":"com.apple.Music","title":"Song","playing":true,"contentItemIdentifier":"id-1"}}"#.utf8))
+
+        // The title shows at once, without waiting for the artwork.
+        _ = try #require(await h.media { $0.status == .ok && $0.decoded(MediaSlice.self)?.title == "Song" })
+        #expect(await macWaitCondition { clock.sleeperCount > 0 })
+        clock.advance(by: .seconds(1))
+
+        let s = try #require(await h.media { $0.status == .ok && $0.decoded(MediaSlice.self)?.artworkRev != nil })
+        let rev = try #require(s.artworkRev)
+        #expect(s.title == "Song")
+        #expect(await h.hub.asset(kind: "artwork", id: rev)?.bytes == artBytes)
+
+        cont.finish()
+        await h.service.stop()
+    }
+
+    // A song that has no artwork at all must not be asked about forever.
+    @Test func testAdapterStopsAskingForArtworkThatNeverArrives() async throws {
+        let clock = ManualClock()
+        let streamer = MediaLineStreamFake()
+        let gets = MediaProbeCounter()
+        let runner = FakeCommandRunner { _, args in
+            if args.contains("get") { _ = gets.next() }
+            return CommandResult(status: 0)
+        }
+        let provider = AdapterProvider(adapterDir: Self.fakeAdapterDir, streamer: streamer, runner: runner, clock: clock)
+        let cont = streamer.enqueueStream()
+        await provider.start()
+        cont.yield(Data(#"{"type":"data","diff":false,"payload":{"title":"Silent","playing":true}}"#.utf8))
+
+        for _ in 0..<10 {
+            guard await macWaitCondition({ clock.sleeperCount > 0 }, within: 0.3) else { break }
+            clock.advance(by: .seconds(10))
+        }
+        #expect(gets.value == 5)   // once at the change, then four more tries
+
+        cont.finish()
+        await provider.stop()
     }
 
     @Test func testAdapterTestFailureMakesProviderUnavailable() async throws {
@@ -293,10 +415,63 @@ import LedgeProto
 
         await h.service.stop()
     }
+
+    // Each self-test briefly registers a fake player with macOS, so a helper that never works is not retried forever.
+    @Test func testAdapterTestIsNotRetriedForever() async throws {
+        let clock = ManualClock()
+        let probes = MediaProbeCounter()
+        let runner = FakeCommandRunner { _, args in
+            if args.contains("test") { _ = probes.next() }
+            return CommandResult(status: 1)
+        }
+        let provider = AdapterProvider(adapterDir: Self.fakeAdapterDir, streamer: MediaLineStreamFake(), runner: runner, clock: clock)
+        await provider.start()
+
+        for _ in 0..<12 {
+            guard await macWaitCondition({ clock.sleeperCount > 0 }, within: 0.3) else { break }
+            clock.advance(by: .seconds(30))
+        }
+        #expect(probes.value == 6)   // at launch, then after 1, 2, 4, 8 and 16 seconds
+        #expect(!provider.isAvailable)
+
+        await provider.stop()
+    }
+
+    // The self-test can fail once (seen at launch) and pass a moment later.
+    @Test func testAdapterTestIsRetriedAfterAFailure() async throws {
+        let clock = ManualClock()
+        let streamer = MediaLineStreamFake()
+        let probes = MediaProbeCounter()
+        let runner = FakeCommandRunner { _, args in
+            if args.contains("test") { return CommandResult(status: probes.next() == 1 ? 1 : 0) }
+            return CommandResult(status: 0)
+        }
+        let provider = AdapterProvider(adapterDir: Self.fakeAdapterDir, streamer: streamer, runner: runner, clock: clock)
+        let stream = streamer.enqueueStream()
+
+        await provider.start()
+        #expect(await macWaitCondition { clock.sleeperCount > 0 })
+        #expect(streamer.startCount == 0)
+        #expect(!provider.isAvailable)
+
+        clock.advance(by: .seconds(1))
+        #expect(await macWaitCondition { streamer.startCount == 1 })
+        #expect(provider.isAvailable)
+
+        stream.finish()
+        await provider.stop()
+    }
 }
 
-private func macWaitCondition(_ condition: @Sendable () -> Bool) async -> Bool {
-    let deadline = Date().addingTimeInterval(3)
+private final class MediaProbeCounter: @unchecked Sendable {
+    private let lock = NSLock()
+    private var count = 0
+    func next() -> Int { lock.withLock { count += 1; return count } }
+    var value: Int { lock.withLock { count } }
+}
+
+private func macWaitCondition(_ condition: @Sendable () -> Bool, within seconds: TimeInterval = 3) async -> Bool {
+    let deadline = Date().addingTimeInterval(seconds)
     while Date() < deadline {
         if condition() { return true }
         try? await Task.sleep(for: .milliseconds(5))

@@ -149,6 +149,9 @@ import LedgeProto
         #expect(err?.code == .denied)
         #expect(err?.message.contains("Screen Recording") == true)
         #expect(h.grabber.capturedCalls.isEmpty)
+        // Asking is what makes macOS show its prompt and list Ledge in System Settings.
+        #expect(h.grabber.accessRequests == 1)
+        #expect(err?.message.contains("reopen Ledge") == true)
         await h.service.stop()
     }
 
@@ -162,6 +165,7 @@ import LedgeProto
         #expect(err?.code == .denied)
         #expect(err?.message.contains("Screen Recording") == true)
         #expect(h.runner.calls.isEmpty)
+        #expect(h.grabber.accessRequests == 1)
         await h.service.stop()
     }
 

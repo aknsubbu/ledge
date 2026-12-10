@@ -84,8 +84,13 @@ struct SystemPermissionQuery: PermissionQuerying {
         case .location:
             await MainActor.run { Self.locationManager.requestWhenInUseAuthorization() }
             return true
-        case .accessibility, .screenRecording:
-            // These preflight APIs cannot distinguish a first request from a prior denial.
+        case .accessibility:
+            // Shows the system prompt and adds Ledge to the list. The grant is made in System Settings, so this
+            // returns false and the caller opens the pane.
+            _ = AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary)
+            return false
+        case .screenRecording:
+            _ = CGRequestScreenCaptureAccess()
             return false
         }
     }

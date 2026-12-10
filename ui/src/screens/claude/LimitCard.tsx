@@ -2,7 +2,7 @@ import type { UsageSlice } from '../../contract'
 import { fmtPct } from '../../lib/format'
 import { limitView } from './logic'
 
-export function LimitCard({ usage, now }: { usage: UsageSlice | undefined; now: number }) {
+export function LimitCard({ usage, now, summary }: { usage: UsageSlice | undefined; now: number; summary?: string }) {
   const v = limitView(usage, now)
   return (
     <div className="w lim">
@@ -26,6 +26,7 @@ export function LimitCard({ usage, now }: { usage: UsageSlice | undefined; now: 
         <div className="bar">
           <i style={{ width: `${v.weeklyPct ?? 0}%`, background: '#bf5af2' }} />
         </div>
+        {summary && <div className="lim-summary">{summary}</div>}
       </div>
     </div>
   )

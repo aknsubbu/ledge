@@ -1,0 +1,77 @@
+.wg-system {
+  justify-content: space-between;
+  gap: 8px;
+}
+.sy-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.sy-head small {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--label2);
+  white-space: pre;
+}
+.sy-rings {
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
+  gap: 8px;
+}
+.sy-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+.sy-item .gauge {
+  width: min(58cqh, 22cqw, 88px);
+}
+.sy-item b {
+  font-family: var(--sfr);
+  font-size: 15px;
+  font-weight: 700;
+}
+.sy-item small {
+  font-size: 11px;
+  color: var(--label2);
+}
+.wg-system[data-size='s'] .gauge {
+  width: min(62cqh, 90cqw);
+}
+.wg-system[data-size='t'] .sy-rings {
+  flex: 1;
+  flex-direction: column;
+  justify-content: space-around;
+}
+.wg-system[data-size='t'] .gauge {
+  width: min(21cqh, 80cqw);
+}
+.wg-system[data-size='l'] .sy-rings {
+  flex: 1;
+}
+.wg-system[data-size='l'] .gauge {
+  width: min(44cqh, 27cqw);
+}
+.wg-system[data-size='xl'] .gauge {
+  width: min(36cqh, 20cqw, 120px);
+}
+.sy-cores {
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  min-height: 0;
+  max-height: 100px;
+}
+.sy-cores i {
+  flex: 1;
+  min-height: 3px;
+  border-radius: 4px;
+  background: var(--green);
+}

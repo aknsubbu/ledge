@@ -1,0 +1,129 @@
+/* Pieces shared by widgets and screens. */
+.gauge {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 96px;
+  aspect-ratio: 1;
+  flex: none;
+}
+.gauge svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+.gauge circle {
+  fill: none;
+  stroke-linecap: round;
+  transition: stroke-dasharray 0.4s ease;
+}
+.gauge .gauge-track {
+  stroke: var(--fill2);
+}
+.gauge-c {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  line-height: 1.1;
+}
+
+/* Root of every Home widget; fills the face. */
+.wg {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.caps {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+.ell {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+/* Loading: redacted shapes, never a zero. */
+.skel {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.skel i {
+  display: block;
+  border-radius: 7px;
+  background: #ffffff24;
+  width: 70%;
+  height: 14px;
+}
+.skel i:nth-child(2) {
+  width: 55%;
+  height: 40px;
+}
+.skel i:nth-child(3) {
+  width: 80%;
+  margin-top: auto;
+}
+
+.wstate {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+}
+.wstate-t {
+  font-weight: 700;
+}
+
+/* Permission needed: a tinted app square with a lock, the reason, one button. */
+.face .perm {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 6px;
+  font-size: 13px;
+  min-height: 0;
+}
+.face .perm::before {
+  content: '🔒';
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--blue);
+  font-size: 18px;
+}
+.face .perm[data-kind='calendars']::before {
+  background: var(--red);
+}
+.face .perm .perm-t {
+  color: var(--label);
+  font-size: 15px;
+  font-weight: 700;
+}
+.face .perm button {
+  background: var(--blue);
+  color: #fff;
+}
+/* One row tall: drop the icon so the button stays inside the card. */
+@container (max-height: 175px) {
+  .face .perm::before {
+    display: none;
+  }
+}

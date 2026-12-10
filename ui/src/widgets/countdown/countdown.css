@@ -1,0 +1,70 @@
+.wg-countdown {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+.cd-body {
+  min-width: 0;
+}
+.cd-label {
+  color: #ff375f;
+}
+.cd-n {
+  font-family: var(--sfr);
+  font-size: clamp(40px, 46cqh, 96px);
+  font-weight: 700;
+  line-height: 1;
+}
+.cd-n.today {
+  font-size: clamp(28px, 30cqh, 56px);
+}
+.cd-unit {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--label2);
+}
+.cd-page {
+  flex: none;
+  width: 88px;
+  overflow: hidden;
+  border-radius: 16px;
+  background: #fff;
+  color: #000;
+  text-align: center;
+  box-shadow: 0 4px 14px #0006;
+}
+.cd-month {
+  padding: 4px 0;
+  background: var(--red);
+  color: #fff;
+}
+.cd-date {
+  font-size: 38px;
+  font-weight: 300;
+  line-height: 1.1;
+  padding-top: 2px;
+}
+.cd-weekday {
+  padding-bottom: 7px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #6e6e73;
+}
+.wg-countdown[data-size='s'] .cd-body {
+  width: 100%;
+}
+.wg-countdown[data-size='t'],
+.wg-countdown[data-size='l'] {
+  flex-direction: column;
+  justify-content: center;
+  text-align: center;
+}
+.wg-countdown[data-size='l'] .cd-page,
+.wg-countdown[data-size='xl'] .cd-page {
+  width: 118px;
+}
+.wg-countdown[data-size='l'] .cd-date,
+.wg-countdown[data-size='xl'] .cd-date {
+  font-size: 54px;
+}

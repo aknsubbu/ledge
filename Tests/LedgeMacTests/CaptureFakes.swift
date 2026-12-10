@@ -37,7 +37,11 @@ final class CaptureGrabberFake: ScreenGrabbing, @unchecked Sendable {
         lock.withLock { _capturedCalls }
     }
 
+    private var _accessRequests = 0
+    var accessRequests: Int { lock.withLock { _accessRequests } }
+
     func preflight() -> Bool { lock.withLock { _preflight } }
+    func requestAccess() { lock.withLock { _accessRequests += 1 } }
     func displays() -> CaptureDisplayInventory { lock.withLock { _inventory } }
     func capturePNG(display: ScreenInfo?, excludingOwnWindows: Bool) async throws -> Data {
         let err = lock.withLock { () -> Error? in

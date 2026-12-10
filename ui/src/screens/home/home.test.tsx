@@ -1,7 +1,8 @@
-import { fireEvent, screen, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { expect, test } from 'vitest'
 import { Fit } from '../../app/FitStage'
 import { DEF } from '../../lib/grid/engine'
+import { useUi } from '../../store/ui'
 import { fx, renderScreen } from '../../test/harness'
 import Home from './index'
 
@@ -70,4 +71,33 @@ test('the native context menu (iPad long-press callout) is suppressed on widgets
   renderScreen(<Home />)
   const clock = document.querySelector('[data-k=clock]')!
   expect(fireEvent.contextMenu(clock)).toBe(false) // false = preventDefault was called
+})
+
+test('frames carry their span and wrap the widget in a face', () => {
+  renderScreen(<Home />)
+  const clock = document.querySelector<HTMLElement>('[data-k=clock]')!
+  expect([clock.dataset.w, clock.dataset.h]).toEqual(['3', '2'])
+  expect(clock.querySelector(':scope > .face')).toBeTruthy()
+})
+
+test.each([
+  ['checkbox', 'Water plants'],
+  ['button', 'Start'],
+])('pressing a %s inside a widget does not open another screen', async (role, name) => {
+  const reminders = { ...fx('reminders'), data: { openCount: 1, today: [{ id: 'r1', title: 'Water plants', done: false }] } }
+  renderScreen(<Home />, { slices: { reminders, timer: fx('timer', 'idle') } })
+  const control = await screen.findByRole(role, { name })
+  fireEvent.pointerDown(control)
+  fireEvent.pointerUp(window)
+  expect(useUi.getState().screen).toBe('home')
+})
+
+test('gallery shows a preview that is hidden from assistive tech beside each Add button', async () => {
+  renderScreen(<Home />)
+  fireEvent.click(screen.getByRole('button', { name: 'Edit Home' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Remove Weather' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Add widget' }))
+  const gal = document.getElementById('gal')!
+  await waitFor(() => expect(gal.querySelector('.gprev[aria-hidden="true"]')).toBeTruthy())
+  expect(within(gal).getByRole('button', { name: 'Weather' })).toBeTruthy()
 })

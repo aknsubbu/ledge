@@ -2,7 +2,7 @@ import { useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import type { Session } from '../../contract'
 import { useConfirm } from '../../components/ConfirmDialog'
 import { StatusGate } from '../../components/StatusGate'
-import { act, useCanAct, useSlice } from '../../store/store'
+import { act, toast, useCanAct, useSlice } from '../../store/store'
 import { fitImage, pressureToWidth } from './geometry'
 import { SnapshotStack } from './SnapshotStack'
 
@@ -89,8 +89,9 @@ export default function Canvas() {
       i.onerror = () => resolve(null)
       i.src = url
     })
+    if (!img) return toast("Couldn't load the screenshot")
     const c = context()
-    if (!img || !c) return
+    if (!c) return
     snapshot(c)
     c.clearRect(0, 0, W, H)
     const f = fitImage(img.naturalWidth, img.naturalHeight, W, H)

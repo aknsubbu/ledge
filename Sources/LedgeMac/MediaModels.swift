@@ -67,10 +67,13 @@ public protocol NowPlayingProviding: Sendable {
     func start() async
     func stop() async
     func send(_ c: MediaCommand, current: NowPlaying?) async throws
+    /// `true` while a better provider has a song, so this one can stop polling.
+    func setStandby(_ standby: Bool) async
 }
 
 public extension NowPlayingProviding {
     var denialMessage: String? { get async { nil } }
+    func setStandby(_ standby: Bool) async {}
     func start() async {}
     func stop() async {}
 }

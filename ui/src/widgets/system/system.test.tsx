@@ -28,3 +28,10 @@ test('system.unavailableRendersGateMessage', () => {
   renderScreen(<Component />, { slices: { system: env(undefined, 'unavailable', 'Offline') } })
   expect(screen.getByText('Offline')).toBeTruthy()
 })
+
+test('missing sections show dashes', () => {
+  renderScreen(<Component rect={[0, 0, 3, 1]} />, { slices: { system: env({ cpu: { pct: 34, perCore: [] } }) } })
+  expect(screen.getAllByText('—')).toHaveLength(3)
+  expect(screen.getByText('34%')).toBeTruthy()
+  expect(screen.queryByText('0%')).toBeNull()
+})

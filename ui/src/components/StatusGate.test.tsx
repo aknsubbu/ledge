@@ -64,3 +64,33 @@ test('ok without data renders an em dash, never zero', () => {
   )
   expect(screen.getByText('—')).toBeTruthy()
 })
+
+test('widget loading is a skeleton with no digits', () => {
+  renderScreen(
+    <StatusGate variant="widget" label="Battery" slice={{ ...base, status: 'loading' } as SliceState<'power'>}>
+      {() => 'X'}
+    </StatusGate>,
+  )
+  const el = screen.getByTestId('gate-loading')
+  expect(el.className).toContain('skel')
+  expect(el.textContent).not.toMatch(/\d/)
+})
+
+test('widget unavailable names the widget and shows the reason', () => {
+  renderScreen(
+    <StatusGate variant="widget" label="Battery" slice={{ ...base, status: 'unavailable', message: 'Offline' } as SliceState<'power'>}>
+      {() => 'X'}
+    </StatusGate>,
+  )
+  expect(screen.getByText('Battery')).toBeTruthy()
+  expect(screen.getByText('Offline')).toBeTruthy()
+})
+
+test('a custom unavailable body replaces the default', () => {
+  renderScreen(
+    <StatusGate variant="widget" unavailable={(m) => <p>--° {m}</p>} slice={{ ...base, status: 'error', message: 'Offline' } as SliceState<'weather'>}>
+      {() => 'X'}
+    </StatusGate>,
+  )
+  expect(screen.getByText('--° Offline')).toBeTruthy()
+})

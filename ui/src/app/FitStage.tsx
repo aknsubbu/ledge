@@ -15,6 +15,7 @@ export function Fit({ children }: { children: ReactNode }) {
         className={screen === 'home' ? 'onhome' : undefined}
         style={{ width: stage.width, height: stage.height, transform: `scale(${stage.scale})` }}
       >
+        <div id="wall" aria-hidden="true" />
         {children}
       </div>
     </div>

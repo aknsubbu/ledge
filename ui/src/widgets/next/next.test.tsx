@@ -43,3 +43,18 @@ test('next.deniedRendersGrantCalendarAccessAndRequests', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Grant access' }))
   await waitFor(() => expect(actCalls).toEqual([{ name: 'permissions.request', params: { kind: 'calendars' } }]))
 })
+
+test('wide layout lists later events, not the next one again', () => {
+  const later = (id: string, title: string, offset: number) => ({ ...ev, id, title, start: NOW + offset, end: NOW + offset + 900 })
+  const today = [ev, later('e2', 'Review', 3600), later('e3', 'Gym', 7200), later('e4', 'Late', 9000)]
+  renderScreen(<Component rect={[0, 0, 3, 1]} />, { slices: { calendar: env({ next: ev, today }) }, now: NOW })
+  expect(screen.getAllByText('Standup')).toHaveLength(1)
+  expect(screen.getByText('Review')).toBeTruthy()
+  expect(screen.getByText('Gym')).toBeTruthy()
+  expect(screen.queryByText('Late')).toBeNull()
+})
+
+test('says how long until the next event', () => {
+  renderScreen(<Component />, { slices: { calendar: env({ next: ev, today: [ev] }) }, now: NOW })
+  expect(screen.getByText('Up next · in 10 min')).toBeTruthy()
+})

@@ -12,6 +12,26 @@ It shows system stats, Claude Code sessions, usage limits and approvals, and run
 - Spike findings: `docs/spikes/` (S1 to S5, P2, P3 done and applied to the plan). P1 and P4 were run on 2026-12-01 and are partial. Read `docs/spikes/P1-P4-run-analysis.md` before L1–L3 or I5. Do not rerun the rows that file marks as answered.
 - Contract: JSON Schema in `contracts/`, tag `contract-v1` (frozen: 25 slices, 51 actions)
 
+## Apple-style widgets (December 10, branch `feat/apple-widgets`)
+The UI was restyled to look like iOS Home Screen widgets, with a weather forecast. Spec: `docs/superpowers/specs/2026-12-09-apple-widgets-design.md`. Plan: `docs/superpowers/plans/2026-12-09-apple-widgets.md`.
+
+- The visual reference is now `docs/design/apple-widgets/mockups.html`, not the wireframe. The 2% pixel gate against the wireframe (Q1) is retired.
+- The weather slice moved past `contract-v1`: it now carries hourly and daily forecasts, sunrise, sunset and the city's UTC offset. All new fields are optional. The rest of the contract is unchanged.
+- `.night` styles exist but nothing turns night mode on.
+- Verified on the branch: `swift test --no-parallel` (821 tests), `npm --prefix ui test` (405 tests), UI build, `contract:check`, `contract:selftest`. Screens were checked in a headless browser against the mock server, not yet in the real app.
+- The server network tests fail intermittently when run in parallel on a busy Mac, on `main` too. Use `--no-parallel`.
+
+## Fixes from hands-on use (December 10, same branch)
+- Screen capture: asks for Screen Recording and shows why it was refused. Settings → Permissions offers "Open Settings".
+- Music not shown: the AppleScript fallback never compiled (`st` is a reserved word), and one failed adapter self-test disabled the adapter until relaunch. The self-test is now retried five times. `testPlayerScriptsCompile` compiles the scripts for real.
+- Album art stuck after a song change: artwork is published about 0.3 s after the title. A miss is now retried for a few seconds.
+- The AppleScript media poll (main thread, every second) rests while the adapter has a song.
+- Pop-up messages stay longer the longer they are (they all vanished after 1.3 s). Taps pass through them. A screen grab that fails to load now says so. The page title is "Ledge", not "ui".
+- Accessibility was never requested, so Ledge might not be listed in System Settings. "Open Settings" for Accessibility or Screen Recording now asks first.
+- While charging, the battery widget now says "to full" instead of "left".
+- An iPad page left open across a Ledge restart could keep the old album art: the artwork version restarted at 1. It is now derived from the image itself.
+- Flaky tests, both explained. The server tests could crash or fail at random because the test HTTP client closed its socket twice and the second close hit a server socket. The hook's 250 ms test was also timing macOS's one-off check of a newly built program.
+
 ## Branch and gate state
 `main` has tags `skeleton` and `contract-v1`. The December 6 verification passed these gates:
 - `swift test` including 20 app tests and the process-runner shutdown regression

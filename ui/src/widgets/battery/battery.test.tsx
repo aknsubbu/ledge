@@ -13,12 +13,20 @@ const env = (data: unknown, status: RawEnvelope['status'] = 'ok', message?: stri
   data,
 })
 
-test('battery.subtitleAcWithTimeLeft', () => {
+// While charging, `minutesRemaining` is the time until the battery is full.
+test('battery.chargingShowsTimeToFull', () => {
   renderScreen(<Component />, {
     slices: { power: env({ percent: 80, source: 'ac', charging: true, minutesRemaining: 80 }) },
   })
   expect(screen.getByText('80%')).toBeTruthy()
-  expect(screen.getByText('AC · 1:20 left')).toBeTruthy()
+  expect(screen.getByText('AC · 1:20 to full')).toBeTruthy()
+})
+
+test('battery.onBatteryShowsTimeLeft', () => {
+  renderScreen(<Component />, {
+    slices: { power: env({ percent: 78, source: 'battery', charging: false, minutesRemaining: 200 }) },
+  })
+  expect(screen.getByText('Battery · 3:20 left')).toBeTruthy()
 })
 
 test('battery.noPercentRendersDash', () => {

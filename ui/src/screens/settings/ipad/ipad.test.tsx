@@ -204,7 +204,7 @@ test('the real Settings screen leaves the iPad switch usable without enabling Ma
   })
   const toggle = screen.getByRole('switch', { name: 'Keep screen on' })
   expect(toggle.matches(':disabled')).toBe(false)
-  expect(screen.getByLabelText('City label').matches(':disabled')).toBe(true)
+  expect(screen.getByLabelText('Weather city').matches(':disabled')).toBe(true)
   expect(screen.getByRole('button', { name: 'Save' }).matches(':disabled')).toBe(true)
   await flush(async () => fireEvent.click(toggle))
   expect(screen.getByText('Screen Wake Lock active')).toBeTruthy()

@@ -3,9 +3,11 @@ import { throttle } from '../../lib/throttle'
 import { act, useCanAct, useSlice } from '../../store/store'
 import { useUi } from '../../store/ui'
 import { StatusGate } from '../StatusGate'
+import { MediaIcon, type MediaIconName } from './icons'
 import { classifyGesture, interpolateElapsed } from './logic'
 import { useMediaStore } from './mediaStore'
 import { artUrl, controlDisabled, fmtTime, noPlayer, useNowSec, type Control } from './shared'
+import { useArtworkTint } from './tint'
 import './media.css'
 
 // Expanded #media sheet over #scrim: transport, progress, volume and audio outputs.
@@ -16,6 +18,8 @@ export function Sheet() {
   const audio = useSlice('audio')
   const canAct = useCanAct()
   const nowSec = useNowSec(up)
+  const rev = media.data?.artworkRev
+  const tint = useArtworkTint(rev ? artUrl(rev) : undefined)
   const startY = useRef<number | null>(null)
   const [localVol, setLocalVol] = useState<number | null>(null)
   const sendVolume = useMemo(
@@ -59,22 +63,28 @@ export function Sheet() {
   return (
     <>
       <div id="scrim" className={up ? 'up' : undefined} onClick={() => set(false)} />
-      <div id="media" className={up ? 'up' : undefined} onPointerDown={onDown} onPointerUp={onUp}>
+      <div
+        id="media"
+        className={up ? 'up' : undefined}
+        style={tint ? { background: `linear-gradient(160deg, ${tint[0]}, ${tint[1]})` } : undefined}
+        onPointerDown={onDown}
+        onPointerUp={onUp}
+      >
         <span className="grip" />
         <StatusGate slice={media} label="Media">
           {(m) => {
             const elapsed = media.updatedAt === undefined ? m.elapsed : interpolateElapsed(m, media.updatedAt, nowSec)
             const pct = elapsed !== undefined && m.duration ? Math.min(100, (elapsed / m.duration) * 100) : undefined
-            const btn = (key: Control, label: string, glyph: string, cmd: string, pressed?: boolean) => (
+            const btn = (key: Control, label: string, icon: MediaIconName, cmd: string, kind: string, pressed?: boolean) => (
               <button
-                className="t"
+                className={kind}
                 aria-label={label}
                 aria-pressed={pressed}
                 title={viewOnly}
                 disabled={controlDisabled(m, canAct, key)}
                 onClick={() => void act('media.command', { cmd })}
               >
-                {glyph}
+                <MediaIcon name={icon} />
               </button>
             )
             return (
@@ -86,8 +96,8 @@ export function Sheet() {
                       <div className="mid">{noPlayer(m) ? 'No supported player' : (m.title ?? '—')}</div>
                       <div className="m">{m.artist ?? ''}</div>
                     </div>
-                    <button id="close" onClick={() => set(false)}>
-                      Close
+                    <button id="close" aria-label="Close" onClick={() => set(false)}>
+                      <MediaIcon name="chevron" />
                     </button>
                   </div>
                   <div>
@@ -97,12 +107,12 @@ export function Sheet() {
                       <span>{fmtTime(m.duration)}</span>
                     </div>
                   </div>
-                  <div className="g" style={{ justifyContent: 'center' }}>
-                    {btn('shuffle', 'Shuffle', 'Shuffle', 'shuffle', m.shuffle)}
-                    {btn('prev', 'Previous', '⏮', 'prev')}
-                    {btn('toggle', 'Play or pause', '⏯', 'toggle')}
-                    {btn('next', 'Next', '⏭', 'next')}
-                    {btn('repeat', 'Repeat', 'Repeat', 'repeat')}
+                  <div className="g trans">
+                    {btn('shuffle', 'Shuffle', 'shuffle', 'shuffle', 'side', m.shuffle)}
+                    {btn('prev', 'Previous', 'prev', 'prev', 'step')}
+                    {btn('toggle', 'Play or pause', m.state === 'playing' ? 'pause' : 'play', 'toggle', 'main')}
+                    {btn('next', 'Next', 'next', 'next', 'step')}
+                    {btn('repeat', 'Repeat', 'repeat', 'repeat', 'side')}
                   </div>
                   <div className="r">
                     <span>Volume</span>

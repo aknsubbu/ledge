@@ -109,6 +109,10 @@ public final class AppleScriptProvider: NowPlayingProviding, @unchecked Sendable
         try await engine.send(c, current: current)
     }
 
+    public func setStandby(_ standby: Bool) async {
+        await engine.setStandby(standby)
+    }
+
     // MARK: Script builders & parser
 
     public static func appName(for bundleId: String) -> String? {
@@ -128,21 +132,21 @@ public final class AppleScriptProvider: NowPlayingProviding, @unchecked Sendable
         case musicBundleId:
             return """
             tell application "Music"
-                set st to player state as string
-                if st is "stopped" then return "stopped"
+                set playState to player state as string
+                if playState is "stopped" then return "stopped"
                 set sep to ASCII character 31
                 set tr to current track
-                return st & sep & (name of tr) & sep & (artist of tr) & sep & (album of tr) & sep & (player position as string) & sep & (duration of tr as string) & sep & (shuffle enabled as string) & sep & (song repeat as string)
+                return playState & sep & (name of tr) & sep & (artist of tr) & sep & (album of tr) & sep & (player position as string) & sep & (duration of tr as string) & sep & (shuffle enabled as string) & sep & (song repeat as string)
             end tell
             """
         case spotifyBundleId:
             return """
             tell application "Spotify"
-                set st to player state as string
-                if st is "stopped" then return "stopped"
+                set playState to player state as string
+                if playState is "stopped" then return "stopped"
                 set sep to ASCII character 31
                 set tr to current track
-                return st & sep & (name of tr) & sep & (artist of tr) & sep & (album of tr) & sep & (player position as string) & sep & (duration of tr as string) & sep & (shuffling as string) & sep & (repeating as string)
+                return playState & sep & (name of tr) & sep & (artist of tr) & sep & (album of tr) & sep & (player position as string) & sep & (duration of tr as string) & sep & (shuffling as string) & sep & (repeating as string)
             end tell
             """
         default:
@@ -270,6 +274,7 @@ private actor AppleScriptEngine {
 
     private var tasks: [Task<Void, Never>] = []
     private var running = false
+    private var standby = false
     private var deniedMessagesByTarget: [String: String] = [:]
 
     init(
@@ -291,6 +296,10 @@ private actor AppleScriptEngine {
             if let msg = deniedMessagesByTarget[target] { return msg }
         }
         return nil
+    }
+
+    func setStandby(_ value: Bool) {
+        standby = value
     }
 
     func start() async {
@@ -362,7 +371,7 @@ private actor AppleScriptEngine {
     }
 
     private func pollOnce() async {
-        guard running else { return }
+        guard running, !standby else { return }
         var candidates: [NowPlaying] = []
 
         for bundleId in Self.targets {

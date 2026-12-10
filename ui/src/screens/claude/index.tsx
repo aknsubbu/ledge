@@ -6,7 +6,7 @@ import { StatusGate } from '../../components/StatusGate'
 import { act, toast, useCanAct, useSlice } from '../../store/store'
 import './claude.css'
 import { LimitCard } from './LimitCard'
-import { selectSession } from './logic'
+import { countSummary, selectSession } from './logic'
 import { PromptStrip } from './PromptStrip'
 import { SessionCard } from './SessionCard'
 import { useInject } from './useInject'
@@ -22,7 +22,7 @@ export default function Claude() {
 
   return (
     <section id="claude" className="on">
-      <LimitCard usage={usage.data} now={now} />
+      <LimitCard usage={usage.data} now={now} summary={claude.data && countSummary(claude.data.sessions)} />
       <StatusGate slice={claude}>
         {({ sessions, approvals }) => {
           const selected = selectSession(sessions, selId)

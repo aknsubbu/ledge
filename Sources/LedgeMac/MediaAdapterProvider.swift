@@ -380,6 +380,10 @@ private actor AdapterEngine {
     private var cachedArtworkKey: TrackIdentity?
     private var cachedArtwork: Data?
     private var cachedArtworkMime: String?
+    private var latestItem: NowPlaying?
+    private var artworkRetry: Task<Void, Never>?
+    /// Waits between further tries after a new song arrives without artwork.
+    private static let artworkRetryDelays: [Double] = [0.5, 1, 2, 4]
 
     init(
         adapterDir: URL?,
@@ -415,6 +419,8 @@ private actor AdapterEngine {
         running = false
         loopTask?.cancel()
         loopTask = nil
+        artworkRetry?.cancel()
+        artworkRetry = nil
         continuation.finish()
     }
 
@@ -470,24 +476,30 @@ private actor AdapterEngine {
         let frameworkPath = dir.appendingPathComponent("MediaRemoteAdapter.framework").path
         let testClientPath = dir.appendingPathComponent("MediaRemoteAdapterTestClient").path
 
-        // Probe MediaRemote entitlement at startup; non-zero falls back to AppleScript.
-        do {
-            let testResult = try await runner.run(
+        // Probe MediaRemote entitlement; while it fails, AppleScript serves. The probe can fail once and
+        // pass a moment later, so ask a few more times. Not forever: each probe briefly registers a fake
+        // player with macOS.
+        var probeBackoff = Backoff()
+        var retriesLeft = 5
+        while true {
+            let result = try? await runner.run(
                 "/usr/bin/perl",
                 [scriptPath, frameworkPath, testClientPath, "test"],
                 timeout: 10
             )
-            if testResult.status != 0 {
-                availableFlag.set(false)
-                continuation.yield(nil)
-                return
-            }
-        } catch {
             if Task.isCancelled || !running { return }
+            if result?.status == 0 { break }
             availableFlag.set(false)
             continuation.yield(nil)
-            return
+            if retriesLeft == 0 { return }
+            retriesLeft -= 1
+            do {
+                try await clock.sleep(for: .seconds(probeBackoff.next()))
+            } catch {
+                return
+            }
         }
+        availableFlag.set(true)
 
         var backoff = Backoff()
         let streamArgs = [scriptPath, frameworkPath, "stream", "--no-artwork", "--no-diff"]
@@ -503,6 +515,7 @@ private actor AdapterEngine {
                     }
                     backoff.reset()
                     item = await enrichArtwork(item, rawLine: line, scriptPath: scriptPath, frameworkPath: frameworkPath)
+                    latestItem = item
                     continuation.yield(item)
                 }
             } catch {
@@ -526,6 +539,7 @@ private actor AdapterEngine {
         frameworkPath: String
     ) async -> NowPlaying {
         guard let title = item.title, !title.isEmpty else {
+            artworkRetry?.cancel()
             cachedArtworkKey = nil
             cachedArtwork = nil
             cachedArtworkMime = nil
@@ -554,23 +568,51 @@ private actor AdapterEngine {
             return enriched
         }
 
-        // New track without inline artwork: fetch once via `get` (with artwork).
+        // New track without inline artwork: fetch it with `get`. Players often publish the new title a
+        // moment before its artwork, so a miss is tried again in the background.
+        artworkRetry?.cancel()
         cachedArtworkKey = key
         cachedArtwork = nil
         cachedArtworkMime = nil
 
-        if let res = try? await runner.run("/usr/bin/perl", [scriptPath, frameworkPath, "get"], timeout: 5),
-           res.status == 0,
-           !res.stdout.isEmpty,
-           let fetched = AdapterStreamParser.parseGetPayload(res.stdout, fallbackNow: clock.now()),
-           let bytes = fetched.artwork,
-           !bytes.isEmpty {
-            cachedArtwork = bytes
-            cachedArtworkMime = fetched.artworkMime
-            enriched.artwork = bytes
-            enriched.artworkMime = fetched.artworkMime
+        if let art = await fetchArtwork(title: title, scriptPath: scriptPath, frameworkPath: frameworkPath) {
+            cachedArtwork = art.bytes
+            cachedArtworkMime = art.mime
+            enriched.artwork = art.bytes
+            enriched.artworkMime = art.mime
+        } else {
+            artworkRetry = Task { [weak self] in
+                await self?.retryArtwork(for: key, title: title, scriptPath: scriptPath, frameworkPath: frameworkPath)
+            }
         }
         return enriched
+    }
+
+    private func fetchArtwork(title: String, scriptPath: String, frameworkPath: String) async -> (bytes: Data, mime: String?)? {
+        guard let res = try? await runner.run("/usr/bin/perl", [scriptPath, frameworkPath, "get"], timeout: 5),
+              res.status == 0,
+              !res.stdout.isEmpty,
+              let fetched = AdapterStreamParser.parseGetPayload(res.stdout, fallbackNow: clock.now()),
+              fetched.title == title,   // the song may have changed while we asked
+              let bytes = fetched.artwork,
+              !bytes.isEmpty else { return nil }
+        return (bytes, fetched.artworkMime)
+    }
+
+    private func retryArtwork(for key: TrackIdentity, title: String, scriptPath: String, frameworkPath: String) async {
+        for delay in Self.artworkRetryDelays {
+            do { try await clock.sleep(for: .seconds(delay)) } catch { return }
+            guard running, cachedArtworkKey == key else { return }
+            guard let art = await fetchArtwork(title: title, scriptPath: scriptPath, frameworkPath: frameworkPath) else { continue }
+            guard !Task.isCancelled, running, cachedArtworkKey == key, var item = latestItem else { return }
+            cachedArtwork = art.bytes
+            cachedArtworkMime = art.mime
+            item.artwork = art.bytes
+            item.artworkMime = art.mime
+            latestItem = item
+            continuation.yield(item)
+            return
+        }
     }
 }
 

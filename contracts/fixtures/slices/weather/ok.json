@@ -8,6 +8,142 @@
     "condition": "Partly cloudy",
     "code": 2,
     "city": "Amsterdam",
-    "fetchedAt": 1795694100
+    "fetchedAt": 1795694100,
+    "hiC": 15.6,
+    "hiF": 60.1,
+    "loC": 8.2,
+    "loF": 46.8,
+    "isDay": true,
+    "utcOffsetSec": 3600,
+    "sunrise": 1795677600,
+    "sunset": 1795707000,
+    "hourly": [
+      {
+        "time": 1795698000,
+        "tempC": 14.8,
+        "tempF": 58.6,
+        "code": 2,
+        "isDay": true
+      },
+      {
+        "time": 1795701600,
+        "tempC": 15.2,
+        "tempF": 59.4,
+        "code": 2,
+        "isDay": true
+      },
+      {
+        "time": 1795705200,
+        "tempC": 15.6,
+        "tempF": 60.1,
+        "code": 3,
+        "isDay": true
+      },
+      {
+        "time": 1795708800,
+        "tempC": 14.9,
+        "tempF": 58.8,
+        "code": 3,
+        "isDay": false
+      },
+      {
+        "time": 1795712400,
+        "tempC": 13.7,
+        "tempF": 56.7,
+        "code": 61,
+        "isDay": false
+      },
+      {
+        "time": 1795716000,
+        "tempC": 12.4,
+        "tempF": 54.3,
+        "code": 61,
+        "isDay": false
+      },
+      {
+        "time": 1795719600,
+        "tempC": 11.6,
+        "tempF": 52.9,
+        "code": 3,
+        "isDay": false
+      },
+      {
+        "time": 1795723200,
+        "tempC": 11.0,
+        "tempF": 51.8,
+        "code": 2,
+        "isDay": false
+      },
+      {
+        "time": 1795726800,
+        "tempC": 10.5,
+        "tempF": 50.9,
+        "code": 1,
+        "isDay": false
+      },
+      {
+        "time": 1795730400,
+        "tempC": 10.1,
+        "tempF": 50.2,
+        "code": 0,
+        "isDay": false
+      },
+      {
+        "time": 1795734000,
+        "tempC": 9.6,
+        "tempF": 49.3,
+        "code": 0,
+        "isDay": false
+      },
+      {
+        "time": 1795737600,
+        "tempC": 9.2,
+        "tempF": 48.6,
+        "code": 0,
+        "isDay": false
+      }
+    ],
+    "daily": [
+      {
+        "day": 1795647600,
+        "hiC": 15.6,
+        "hiF": 60.1,
+        "loC": 8.2,
+        "loF": 46.8,
+        "code": 2
+      },
+      {
+        "day": 1795734000,
+        "hiC": 13.1,
+        "hiF": 55.6,
+        "loC": 7.4,
+        "loF": 45.3,
+        "code": 61
+      },
+      {
+        "day": 1795820400,
+        "hiC": 11.8,
+        "hiF": 53.2,
+        "loC": 5.9,
+        "loF": 42.6,
+        "code": 3
+      },
+      {
+        "day": 1795906800,
+        "hiC": 12.6,
+        "hiF": 54.7,
+        "loC": 6.3,
+        "loF": 43.3,
+        "code": 1
+      },
+      {
+        "day": 1795993200,
+        "hiC": 9.4,
+        "hiF": 48.9,
+        "loC": 3.8,
+        "loF": 38.8,
+        "code": 71
+      }
+    ]
   }
 }

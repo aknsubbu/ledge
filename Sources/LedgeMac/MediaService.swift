@@ -51,11 +51,10 @@ private actor MediaEngine {
     private var tasks: [Task<Void, Never>] = []
     private var latestByProvider: [Int: NowPlaying?] = [:]
     private var activeProviderIndex: Int?
+    private var fallbacksResting = false
     private var lastPublishedNowPlaying: NowPlaying?
     private var lastPublishedKind: PublishedKind = .loading
 
-    private var artworkRevCounter: Int = 0
-    private var lastArtworkDigest: SHA256.Digest?
     private var currentArtworkRev: String?
     private var currentArtworkBytes: Data?
     private var currentArtworkMime: String = "image/jpeg"
@@ -101,6 +100,7 @@ private actor MediaEngine {
         }
         latestByProvider.removeAll()
         activeProviderIndex = nil
+        fallbacksResting = false
         lastPublishedNowPlaying = nil
         lastPublishedKind = .loading
         clearArtwork()
@@ -130,6 +130,18 @@ private actor MediaEngine {
         guard running else { return }
         latestByProvider[index] = item
         await recomputeAndPublish()
+        await restFallbacksWhileAdapterServes()
+    }
+
+    /// Called after publishing, so the suspension here cannot let an older update overwrite a newer one.
+    private func restFallbacksWhileAdapterServes() async {
+        guard running else { return }
+        let adapterServes = lastPublishedNowPlaying?.source == .adapter
+        guard adapterServes != fallbacksResting else { return }
+        fallbacksResting = adapterServes
+        for (index, provider) in providers.enumerated() where !(adapterServes && index == activeProviderIndex) {
+            await provider.setStandby(adapterServes)
+        }
     }
 
     private func recomputeAndPublish() async {
@@ -226,12 +238,9 @@ private actor MediaEngine {
             clearArtwork()
             return
         }
-        let digest = SHA256.hash(data: bytes)
-        if digest != lastArtworkDigest {
-            artworkRevCounter += 1
-            lastArtworkDigest = digest
-        }
-        currentArtworkRev = String(artworkRevCounter)
+        // Named after the picture, not counted: a count restarts at 1, so a page left open across a restart
+        // would keep showing the old art.
+        currentArtworkRev = SHA256.hash(data: bytes).prefix(8).map { String(format: "%02x", $0) }.joined()
         currentArtworkBytes = bytes
         currentArtworkMime = (item.artworkMime?.isEmpty == false) ? item.artworkMime! : "image/jpeg"
     }

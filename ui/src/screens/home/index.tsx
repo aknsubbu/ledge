@@ -108,6 +108,7 @@ export default function Home() {
         open={galOpen}
         shelf={edit.shelf}
         names={NAMES}
+        mods={mods}
         onPick={(k) => {
           edit.add(k)
           setGalOpen(false)

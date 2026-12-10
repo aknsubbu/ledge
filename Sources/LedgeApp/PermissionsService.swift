@@ -84,7 +84,13 @@ actor PermissionsService: LedgeService {
         let kind = params.kind
         if action == "permissions.request", await readState(kind) == .notDetermined, await query.request(kind) {
             requests?.yield()
-        } else if !(await opener.open(PermissionPane.url(for: kind))) {
+            return Data("{}".utf8)
+        }
+        // macOS lists an app under these two only after the app has asked.
+        if kind == .accessibility || kind == .screenRecording, await readState(kind) != .granted {
+            _ = await query.request(kind)
+        }
+        if !(await opener.open(PermissionPane.url(for: kind))) {
             throw LedgeError(code: .unavailable, message: "Could not open System Settings")
         }
         return Data("{}".utf8)

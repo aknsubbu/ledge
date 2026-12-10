@@ -387,6 +387,39 @@ public struct RemindersSlice: Codable, Sendable, Equatable {
     }
 }
 
+public struct WeatherHour: Codable, Sendable, Equatable {
+    public var time: Int
+    public var tempC: Double
+    public var tempF: Double
+    public var code: Int
+    public var isDay: Bool
+    public init(time: Int, tempC: Double, tempF: Double, code: Int, isDay: Bool) {
+        self.time = time
+        self.tempC = tempC
+        self.tempF = tempF
+        self.code = code
+        self.isDay = isDay
+    }
+}
+
+public struct WeatherDay: Codable, Sendable, Equatable {
+    public var day: Int
+    public var hiC: Double
+    public var hiF: Double
+    public var loC: Double
+    public var loF: Double
+    public var code: Int
+    public init(day: Int, hiC: Double, hiF: Double, loC: Double, loF: Double, code: Int) {
+        self.day = day
+        self.hiC = hiC
+        self.hiF = hiF
+        self.loC = loC
+        self.loF = loF
+        self.code = code
+    }
+}
+
+/// The forecast fields are optional: a reading with only the current values is still a valid slice.
 public struct WeatherSlice: Codable, Sendable, Equatable {
     public var tempC: Double
     public var tempF: Double
@@ -394,13 +427,38 @@ public struct WeatherSlice: Codable, Sendable, Equatable {
     public var code: Int
     public var city: String
     public var fetchedAt: Int
-    public init(tempC: Double, tempF: Double, condition: String, code: Int, city: String, fetchedAt: Int) {
+    public var hiC: Double?
+    public var hiF: Double?
+    public var loC: Double?
+    public var loF: Double?
+    public var isDay: Bool?
+    public var sunrise: Int?
+    public var sunset: Int?
+    public var utcOffsetSec: Int?
+    public var hourly: [WeatherHour]?
+    public var daily: [WeatherDay]?
+    public init(
+        tempC: Double, tempF: Double, condition: String, code: Int, city: String, fetchedAt: Int,
+        hiC: Double? = nil, hiF: Double? = nil, loC: Double? = nil, loF: Double? = nil, isDay: Bool? = nil,
+        sunrise: Int? = nil, sunset: Int? = nil, utcOffsetSec: Int? = nil,
+        hourly: [WeatherHour]? = nil, daily: [WeatherDay]? = nil
+    ) {
         self.tempC = tempC
         self.tempF = tempF
         self.condition = condition
         self.code = code
         self.city = city
         self.fetchedAt = fetchedAt
+        self.hiC = hiC
+        self.hiF = hiF
+        self.loC = loC
+        self.loF = loF
+        self.isDay = isDay
+        self.sunrise = sunrise
+        self.sunset = sunset
+        self.utcOffsetSec = utcOffsetSec
+        self.hourly = hourly
+        self.daily = daily
     }
 }
 

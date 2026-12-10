@@ -1,5 +1,70 @@
-#ap .dec{flex:1;min-height:60px}
+/* The approval alert. */
+#ap .w {
+  width: 640px;
+  max-height: calc(100% - 32px);
+  overflow: auto;
+  gap: 14px;
+  padding: 24px;
+  border: 0;
+  border-radius: 30px;
+  background: #2c2c2e;
+  box-shadow: 0 30px 80px #000c, inset 0 0 0 0.5px #ffffff26;
+}
+/* Nothing inside is squeezed: the card scrolls instead. */
+#ap .w > * {
+  flex-shrink: 0;
+}
+#ap .r b {
+  font-size: 20px;
+}
+.ap-count {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  color: var(--orange);
+  font-size: 13px;
+  font-weight: 600;
+}
+.ap-count .gauge {
+  width: 26px;
+}
+#ap pre {
+  margin: 0;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: #000;
+  color: #fff;
+  font-size: 15px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+#ap .dec {
+  flex: 1;
+  min-height: 58px;
+  border-radius: 18px;
+  background: rgba(120, 120, 128, 0.32);
+  color: #fff;
+  font-size: 17px;
+  font-weight: 700;
+}
+#ap .dec.on {
+  background: var(--blue);
+}
 
 /* Full request text: scrollable, never clipped by layout (it is what the user is agreeing to). */
-#ap pre.detail { max-height: 40vh; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
-#ap .warn { color: var(--warn, #f5a623); font-weight: 600; margin: 6px 0; }
+#ap pre.detail {
+  max-height: 40vh;
+  overflow: auto;
+  color: #c7c7cc;
+  font-size: 13px;
+}
+#ap .warn {
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: rgba(255, 159, 10, 0.14);
+  color: #ffcf7a;
+  font-size: 13.5px;
+  font-weight: 600;
+}

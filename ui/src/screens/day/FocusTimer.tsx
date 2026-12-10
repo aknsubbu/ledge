@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { StatusGate } from '../../components/StatusGate'
 import { act, toast, useCanAct, useSlice } from '../../store/store'
+import { Gauge } from '../../widgets/shared/Gauge'
 import { fmtTimer, remainingFrom } from './timer'
 import { useNow } from './useNow'
 
@@ -22,22 +23,33 @@ export function FocusTimer() {
   const title = canAct ? undefined : 'View-only device'
 
   return (
-    <div className="w c">
+    <div className="w c ftm">
       <div className="l">Focus timer</div>
-      <StatusGate slice={slice}>{(d) => <div className="big" id="tm">{fmtTimer(remainingFrom(d, now))}</div>}</StatusGate>
-      <div className="g">
+      <div className="ft-row">
+        <button type="button" className="ft-btn" id="rst" disabled={disabled} title={title} onClick={() => void act('timer.reset')}>
+          Reset
+        </button>
+        <StatusGate slice={slice}>
+          {(d) => {
+            const left = remainingFrom(d, now)
+            return (
+              <Gauge pct={left === null || !d.durationSec ? null : (left / d.durationSec) * 100} color="var(--orange)" stroke={4}>
+                <div className="big" id="tm">
+                  {fmtTimer(left)}
+                </div>
+              </Gauge>
+            )
+          }}
+        </StatusGate>
         <button
           type="button"
-          className="on"
+          className="ft-btn go"
           id="go"
           disabled={disabled}
           title={title}
           onClick={() => void act(running ? 'timer.pause' : 'timer.start')}
         >
           {running ? 'Pause' : 'Start'}
-        </button>
-        <button type="button" id="rst" disabled={disabled} title={title} onClick={() => void act('timer.reset')}>
-          Reset
         </button>
       </div>
     </div>

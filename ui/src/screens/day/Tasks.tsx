@@ -1,44 +1,35 @@
-import { useState } from 'react'
 import { StatusGate } from '../../components/StatusGate'
-import { act, useCanAct, useSlice } from '../../store/store'
+import { useReminderToggle } from '../../lib/useReminderToggle'
+import { useCanAct, useSlice } from '../../store/store'
 
-// Today's reminders. A tick flips immediately and rolls back if reminders.toggle fails.
+// Today's reminders.
 export function Tasks() {
   const rem = useSlice('reminders')
   const canAct = useCanAct()
-  const [local, setLocal] = useState<Record<string, boolean>>({})
-
-  const flip = async (id: string, done: boolean) => {
-    setLocal((o) => ({ ...o, [id]: done }))
-    const res = await act('reminders.toggle', { id, done })
-    if (!res.ok) {
-      setLocal((o) => {
-        const next = { ...o }
-        delete next[id]
-        return next
-      })
-    }
-  }
+  const { isDone, toggle } = useReminderToggle(rem.data?.today)
 
   return (
-    <div className="w">
-      <div className="l">Tasks</div>
+    <div className="w rem">
+      <div className="rem-head">
+        <div className="l">Tasks</div>
+        {rem.status === 'ok' && rem.data && <span className="rem-count">{rem.data.today.filter((t) => !isDone(t)).length}</span>}
+      </div>
       <StatusGate slice={rem} kind="reminders">
         {(d) =>
           d.today.length === 0 ? (
             <div className="m">No tasks today</div>
           ) : (
             d.today.map((t) => {
-              const checked = local[t.id] ?? t.done
+              const checked = isDone(t)
               return (
-                <label key={t.id}>
+                <label key={t.id} className={checked ? 'done' : undefined}>
                   <input
                     type="checkbox"
                     checked={checked}
                     disabled={!canAct}
                     title={canAct ? undefined : 'View-only device'}
-                    onChange={() => void flip(t.id, !checked)}
-                  />{' '}
+                    onChange={() => void toggle(t)}
+                  />
                   {t.title}
                 </label>
               )

@@ -1,0 +1,119 @@
+.wg-next {
+  flex-direction: row;
+  gap: 14px;
+}
+.nx-date {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  max-width: 96px;
+  padding-right: 14px;
+  border-right: 1px solid var(--sep);
+}
+.nx-weekday,
+.nx-rel {
+  color: var(--red);
+}
+.nx-day {
+  font-size: 42px;
+  line-height: 1;
+  margin-top: 2px;
+}
+.nx-allday {
+  margin-top: auto;
+  padding: 3px 7px;
+  border-radius: 6px;
+  background: rgba(255, 69, 58, 0.26);
+  font-size: 12px;
+  font-weight: 600;
+}
+.nx-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.nx-event {
+  position: relative;
+  min-width: 0;
+  padding-left: 12px;
+}
+.nx-event::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 2px;
+  bottom: 2px;
+  width: 4px;
+  border-radius: 2px;
+  background: var(--red);
+}
+.nx-title {
+  font-size: 15px;
+  font-weight: 600;
+}
+.nx-main .nx-title {
+  font-size: 19px;
+}
+.nx-time {
+  font-size: 13px;
+  color: var(--label2);
+  white-space: nowrap;
+}
+.nx-join {
+  margin-top: auto;
+  align-self: flex-start;
+  min-height: 44px;
+  padding: 0 22px;
+  background: var(--green);
+  color: #000;
+}
+.nx-empty {
+  margin: auto 0;
+  font-weight: 600;
+  color: var(--label2);
+}
+.nx-later {
+  flex: none;
+  width: 36%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-left: 14px;
+  border-left: 1px solid var(--sep);
+  overflow: hidden;
+}
+.nx-later-h {
+  color: var(--label2);
+}
+.nx-later .nx-title {
+  font-size: 14px;
+}
+
+/* Two rows tall: date on top, then the next event, then the later list. */
+.wg-next[data-size='l'] {
+  flex-direction: column;
+}
+.wg-next[data-size='l'] .nx-date {
+  flex-direction: row;
+  align-items: baseline;
+  gap: 8px;
+  max-width: none;
+  padding: 0;
+  border: 0;
+}
+.wg-next[data-size='l'] .nx-main {
+  flex: none;
+}
+.wg-next[data-size='l'] .nx-join {
+  margin-top: 4px;
+}
+.wg-next[data-size='l'] .nx-later {
+  flex: 1;
+  width: auto;
+  padding: 10px 0 0;
+  border-left: 0;
+  border-top: 1px solid var(--sep);
+}
