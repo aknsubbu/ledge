@@ -9,7 +9,7 @@ import { sizeOf, type Size } from '../shared/size'
 import type { Rect, WidgetProps } from '../types'
 import './system.css'
 
-export const defaultRect: Rect = [0, 0, 2, 1]
+export const defaultRect: Rect = [2, 3, 2, 1]
 export const minSize: [number, number] = [1, 1]
 export const go: ScreenName = 'dev'
 

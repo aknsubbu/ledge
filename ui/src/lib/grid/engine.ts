@@ -14,6 +14,8 @@ export const DEF: Placed = {
   tasks: [2, 2, 2, 1],
   focus: [4, 2, 2, 1],
   battery: [0, 3, 2, 1],
+  system: [2, 3, 2, 1],
+  countdown: [4, 3, 2, 1],
 }
 
 export const hit = (a: Rect, b: Rect): boolean =>
