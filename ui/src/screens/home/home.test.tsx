@@ -2,6 +2,7 @@ import { fireEvent, screen, within } from '@testing-library/react'
 import { expect, test } from 'vitest'
 import { Fit } from '../../app/FitStage'
 import { DEF } from '../../lib/grid/engine'
+import { useUi } from '../../store/ui'
 import { fx, renderScreen } from '../../test/harness'
 import Home from './index'
 
@@ -77,4 +78,16 @@ test('frames carry their span and wrap the widget in a face', () => {
   const clock = document.querySelector<HTMLElement>('[data-k=clock]')!
   expect([clock.dataset.w, clock.dataset.h]).toEqual(['3', '2'])
   expect(clock.querySelector(':scope > .face')).toBeTruthy()
+})
+
+test.each([
+  ['checkbox', 'Water plants'],
+  ['button', 'Start'],
+])('pressing a %s inside a widget does not open another screen', async (role, name) => {
+  const reminders = { ...fx('reminders'), data: { openCount: 1, today: [{ id: 'r1', title: 'Water plants', done: false }] } }
+  renderScreen(<Home />, { slices: { reminders, timer: fx('timer', 'idle') } })
+  const control = await screen.findByRole(role, { name })
+  fireEvent.pointerDown(control)
+  fireEvent.pointerUp(window)
+  expect(useUi.getState().screen).toBe('home')
 })

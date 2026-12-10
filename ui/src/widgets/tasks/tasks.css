@@ -1,0 +1,134 @@
+.wg-tasks {
+  position: absolute;
+  inset: 0;
+  padding: 12px 16px;
+  flex-direction: row;
+  gap: 14px;
+}
+.tk-head {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  width: 62px;
+  padding: 4px 0;
+}
+.tk-icon {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--blue);
+  font-size: 15px;
+}
+.tk-count {
+  margin-top: auto;
+  font-family: var(--sfr);
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1;
+}
+.tk-name {
+  margin-top: 2px;
+  color: var(--blue);
+  font-weight: 600;
+}
+.tk-list {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  overflow: hidden;
+}
+.tk-empty {
+  color: var(--label2);
+  font-weight: 600;
+}
+.tk-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: none;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  text-align: left;
+  font-weight: 400;
+}
+.tk-row + .tk-row {
+  border-top: 0.5px solid var(--sep);
+}
+.tk-circle {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  border-radius: 50%;
+  border: 1.6px solid #8e8e93;
+}
+.tk-row[aria-checked='true'] .tk-circle {
+  border-color: var(--blue);
+  background: radial-gradient(circle, var(--blue) 55%, transparent 60%);
+}
+.tk-row[aria-checked='true'] .tk-title {
+  color: var(--label2);
+}
+.tk-title {
+  flex: 1;
+}
+.tk-row small {
+  font-size: 12.5px;
+  color: var(--label2);
+  white-space: nowrap;
+}
+
+/* One or two columns narrow: header across the top. */
+.wg-tasks[data-size='s'],
+.wg-tasks[data-size='t'],
+.wg-tasks[data-size='l'],
+.wg-tasks[data-size='xl'] {
+  flex-direction: column;
+  gap: 4px;
+}
+.wg-tasks[data-size='s'] .tk-head,
+.wg-tasks[data-size='t'] .tk-head,
+.wg-tasks[data-size='l'] .tk-head,
+.wg-tasks[data-size='xl'] .tk-head {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  width: auto;
+  padding: 0;
+}
+.wg-tasks[data-size='s'] .tk-count,
+.wg-tasks[data-size='t'] .tk-count,
+.wg-tasks[data-size='l'] .tk-count,
+.wg-tasks[data-size='xl'] .tk-count {
+  order: 3;
+  margin: 0 0 0 auto;
+}
+.wg-tasks[data-size='s'] .tk-row {
+  font-size: 13px;
+}
+.wg-tasks[data-size='t'] .tk-list,
+.wg-tasks[data-size='l'] .tk-list,
+.wg-tasks[data-size='xl'] .tk-list {
+  justify-content: flex-start;
+  margin-top: 6px;
+}
+
+/* Wide: two columns of rows. */
+.wg-tasks[data-size='w'] .tk-list,
+.wg-tasks[data-size='xl'] .tk-list {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-auto-rows: 44px;
+  column-gap: 16px;
+  align-content: center;
+}
+.wg-tasks[data-size='xl'] .tk-list {
+  align-content: start;
+}
