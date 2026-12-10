@@ -75,3 +75,107 @@ img.art {
   display: grid;
   place-items: center;
 }
+
+/* The expanded sheet. Its background is tinted from the artwork (inline), over this plain fallback. */
+#media {
+  gap: 36px;
+  padding: 30px 36px 28px;
+  background: #2c2c2e;
+  backdrop-filter: none;
+  box-shadow: 0 -10px 40px #0008, inset 0 1px 0 #ffffff30;
+}
+#media .grip {
+  width: 40px;
+  margin-left: -20px;
+  background: #ffffff59;
+}
+#media .art {
+  border-radius: 20px;
+  box-shadow: 0 20px 40px #0007;
+}
+#media .col {
+  min-width: 0;
+  gap: 16px;
+}
+#media .col .mid {
+  font-size: 28px;
+  font-weight: 700;
+}
+#media .m,
+#media .side {
+  color: #ffffffb3;
+}
+#media #close {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 50%;
+  background: #ffffff26;
+}
+#media .bar {
+  height: 7px;
+  border-radius: 4px;
+  background: #ffffff33;
+}
+#media .r.m {
+  margin-top: 6px;
+  font-size: 13px;
+  font-weight: 600;
+}
+#media .trans {
+  justify-content: center;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 28px;
+}
+#media .trans button {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  padding: 0;
+  border-radius: 50%;
+  background: none;
+}
+#media .trans button.main {
+  width: 72px;
+  height: 72px;
+}
+#media .trans button[aria-pressed='true'] {
+  background: #ffffff33;
+  color: #fff;
+}
+#media .trans .mi {
+  width: 36px;
+  height: 36px;
+}
+#media .trans .main .mi {
+  width: 46px;
+  height: 46px;
+}
+#media .trans .side .mi {
+  width: 24px;
+  height: 24px;
+}
+#media input[type='range'] {
+  flex: 1;
+  margin-left: 12px;
+  accent-color: #fff;
+}
+#media .out {
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 99px;
+  background: #ffffff1f;
+  color: #fff;
+}
+#media .out.on {
+  background: #fff;
+  color: #000;
+}
+#media .out.on::before {
+  content: '✓ ';
+}

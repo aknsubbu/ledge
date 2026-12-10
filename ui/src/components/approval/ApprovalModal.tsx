@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import type { Approval, Session } from '../../contract'
 import { toast, useCanAct, useSlice } from '../../store/store'
+import { Gauge } from '../../widgets/shared/Gauge'
 import './approval.css'
 import { decide, useApprovalModal } from './useApprovalModal'
 import { useNow } from './useNow'
@@ -28,6 +29,7 @@ export function ApprovalModal() {
   if (!openId || !approval) return null
   const session: Session | undefined = claude.data?.sessions.find((s) => s.id === approval.sessionId)
   const secs = Math.max(0, approval.deadlineAt - now)
+  const total = approval.deadlineAt - approval.createdAt
   const denyMode = settings.data?.onApprovalTimeout === 'deny'
   const risky = /TRUNCATED|symlink|NOT resolved/.test(approval.detail ?? '')
   const disabledProps = canAct ? {} : { disabled: true, title: 'View-only device' }
@@ -39,7 +41,10 @@ export function ApprovalModal() {
           <b>
             {session?.project ?? basename(approval.cwd)} wants to use {approval.tool}
           </b>
-          <span className="m">{denyMode ? `auto-deny in ${secs}s` : `falls back to your terminal in ${secs}s`}</span>
+          <span className="ap-count">
+            <Gauge pct={total > 0 ? (secs / total) * 100 : null} color="var(--orange)" stroke={14} />
+            <span>{denyMode ? `auto-deny in ${secs}s` : `falls back to your terminal in ${secs}s`}</span>
+          </span>
         </div>
         <pre>{approval.summary}</pre>
         {risky && (
