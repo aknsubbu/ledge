@@ -305,6 +305,63 @@ import LedgeProto
         await h.service.stop()
     }
 
+    // Right after a song changes its artwork is often not ready; it arrives a fraction of a second later.
+    @Test func testAdapterAsksAgainWhenANewSongsArtworkIsNotReadyYet() async throws {
+        let clock = ManualClock()
+        let streamer = MediaLineStreamFake()
+        let artBytes = Data([0xFF, 0xD8, 0xFF, 0xE0])
+        let b64 = artBytes.base64EncodedString()
+        let gets = MediaProbeCounter()
+        let runner = FakeCommandRunner { _, args in
+            guard args.contains("get") else { return CommandResult(status: 0) }
+            let art = gets.next() == 1 ? "" : #","artworkData":"\#(b64)","artworkMimeType":"image/jpeg""#
+            let json = #"{"bundleIdentifier":"com.apple.Music","title":"Song","playing":true,"contentItemIdentifier":"id-1"\#(art)}"#
+            return CommandResult(status: 0, stdout: Data(json.utf8))
+        }
+        let provider = AdapterProvider(adapterDir: Self.fakeAdapterDir, streamer: streamer, runner: runner, clock: clock)
+        let cont = streamer.enqueueStream()
+        let h = try MediaHarness(providers: [provider])
+        await h.start()
+
+        cont.yield(Data(#"{"type":"data","diff":false,"payload":{"bundleIdentifier":"com.apple.Music","title":"Song","playing":true,"contentItemIdentifier":"id-1"}}"#.utf8))
+
+        // The title shows at once, without waiting for the artwork.
+        _ = try #require(await h.media { $0.status == .ok && $0.decoded(MediaSlice.self)?.title == "Song" })
+        #expect(await macWaitCondition { clock.sleeperCount > 0 })
+        clock.advance(by: .seconds(1))
+
+        let s = try #require(await h.media { $0.status == .ok && $0.decoded(MediaSlice.self)?.artworkRev == "1" })
+        #expect(s.title == "Song")
+        #expect(await h.hub.asset(kind: "artwork", id: "1")?.bytes == artBytes)
+
+        cont.finish()
+        await h.service.stop()
+    }
+
+    // A song that has no artwork at all must not be asked about forever.
+    @Test func testAdapterStopsAskingForArtworkThatNeverArrives() async throws {
+        let clock = ManualClock()
+        let streamer = MediaLineStreamFake()
+        let gets = MediaProbeCounter()
+        let runner = FakeCommandRunner { _, args in
+            if args.contains("get") { _ = gets.next() }
+            return CommandResult(status: 0)
+        }
+        let provider = AdapterProvider(adapterDir: Self.fakeAdapterDir, streamer: streamer, runner: runner, clock: clock)
+        let cont = streamer.enqueueStream()
+        await provider.start()
+        cont.yield(Data(#"{"type":"data","diff":false,"payload":{"title":"Silent","playing":true}}"#.utf8))
+
+        for _ in 0..<10 {
+            guard await macWaitCondition({ clock.sleeperCount > 0 }, within: 0.3) else { break }
+            clock.advance(by: .seconds(10))
+        }
+        #expect(gets.value == 5)   // once at the change, then four more tries
+
+        cont.finish()
+        await provider.stop()
+    }
+
     @Test func testAdapterTestFailureMakesProviderUnavailable() async throws {
         let clock = ManualClock()
         let streamer = MediaLineStreamFake()
@@ -353,10 +410,11 @@ private final class MediaProbeCounter: @unchecked Sendable {
     private let lock = NSLock()
     private var count = 0
     func next() -> Int { lock.withLock { count += 1; return count } }
+    var value: Int { lock.withLock { count } }
 }
 
-private func macWaitCondition(_ condition: @Sendable () -> Bool) async -> Bool {
-    let deadline = Date().addingTimeInterval(3)
+private func macWaitCondition(_ condition: @Sendable () -> Bool, within seconds: TimeInterval = 3) async -> Bool {
+    let deadline = Date().addingTimeInterval(seconds)
     while Date() < deadline {
         if condition() { return true }
         try? await Task.sleep(for: .milliseconds(5))
