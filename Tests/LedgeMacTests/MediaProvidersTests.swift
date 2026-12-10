@@ -329,9 +329,10 @@ import LedgeProto
 
         cont.yield(Data(#"{"type":"data","diff":false,"payload":{"bundleIdentifier":"com.apple.Music","title":"Song","playing":true,"contentItemIdentifier":"id-1"}}"#.utf8))
 
-        let s = try #require(await h.media { $0.status == .ok && $0.decoded(MediaSlice.self)?.artworkRev == "1" })
+        let s = try #require(await h.media { $0.status == .ok && $0.decoded(MediaSlice.self)?.artworkRev != nil })
+        let rev = try #require(s.artworkRev)
         #expect(s.title == "Song")
-        let asset = try #require(await h.hub.asset(kind: "artwork", id: "1"))
+        let asset = try #require(await h.hub.asset(kind: "artwork", id: rev))
         #expect(asset.bytes == artBytes)
         #expect(asset.contentType == "image/jpeg")
 
@@ -364,9 +365,10 @@ import LedgeProto
         #expect(await macWaitCondition { clock.sleeperCount > 0 })
         clock.advance(by: .seconds(1))
 
-        let s = try #require(await h.media { $0.status == .ok && $0.decoded(MediaSlice.self)?.artworkRev == "1" })
+        let s = try #require(await h.media { $0.status == .ok && $0.decoded(MediaSlice.self)?.artworkRev != nil })
+        let rev = try #require(s.artworkRev)
         #expect(s.title == "Song")
-        #expect(await h.hub.asset(kind: "artwork", id: "1")?.bytes == artBytes)
+        #expect(await h.hub.asset(kind: "artwork", id: rev)?.bytes == artBytes)
 
         cont.finish()
         await h.service.stop()

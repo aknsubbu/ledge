@@ -55,8 +55,6 @@ private actor MediaEngine {
     private var lastPublishedNowPlaying: NowPlaying?
     private var lastPublishedKind: PublishedKind = .loading
 
-    private var artworkRevCounter: Int = 0
-    private var lastArtworkDigest: SHA256.Digest?
     private var currentArtworkRev: String?
     private var currentArtworkBytes: Data?
     private var currentArtworkMime: String = "image/jpeg"
@@ -240,12 +238,9 @@ private actor MediaEngine {
             clearArtwork()
             return
         }
-        let digest = SHA256.hash(data: bytes)
-        if digest != lastArtworkDigest {
-            artworkRevCounter += 1
-            lastArtworkDigest = digest
-        }
-        currentArtworkRev = String(artworkRevCounter)
+        // Named after the picture, not counted: a count restarts at 1, so a page left open across a restart
+        // would keep showing the old art.
+        currentArtworkRev = SHA256.hash(data: bytes).prefix(8).map { String(format: "%02x", $0) }.joined()
         currentArtworkBytes = bytes
         currentArtworkMime = (item.artworkMime?.isEmpty == false) ? item.artworkMime! : "image/jpeg"
     }

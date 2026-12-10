@@ -29,6 +29,7 @@ The UI was restyled to look like iOS Home Screen widgets, with a weather forecas
 - Pop-up messages stay longer the longer they are (they all vanished after 1.3 s). A screen grab that fails to load now says so. The page title is "Ledge", not "ui".
 - Accessibility was never requested, so Ledge might not be listed in System Settings. "Open Settings" for Accessibility or Screen Recording now asks first.
 - While charging, the battery widget now says "to full" instead of "left".
+- An iPad page left open across a Ledge restart could keep the old album art: the artwork version restarted at 1. It is now derived from the image itself.
 
 ## Branch and gate state
 `main` has tags `skeleton` and `contract-v1`. The December 6 verification passed these gates:
