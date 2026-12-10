@@ -168,6 +168,9 @@ export async function act(name: string, params?: unknown, opts?: { silent?: bool
   }
   if (body && body.ok === true) return body as ActionResult
   const err = body && body.ok === false ? body.error : undefined
-  if (res.status === 403 && err?.code === 'denied') return fail('denied', 'View-only device')
+  // A refusal is only about the device when the device is view-only; otherwise the server's reason matters
+  // (a missing macOS permission, a process that cannot be quit).
+  const client = (useStore.getState().slices.appinfo?.data as AppInfoSlice | undefined)?.client
+  if (res.status === 403 && err?.code === 'denied' && client?.scope === 'view') return fail('denied', 'View-only device')
   return fail(err?.code ?? 'internal', err?.message ?? `HTTP ${res.status}`)
 }

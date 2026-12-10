@@ -5,7 +5,7 @@ import LedgeProto
 /// Handles `capture.screen` (ScreenCaptureKit PNG into `Paths.captures`, pruned to newest 20)
 /// and `capture.ocr` (interactive region selection + Vision OCR + pasteboard copy).
 public final class CaptureService: LedgeService {
-    static let deniedMessage = "Screen Recording access denied — enable Ledge in System Settings › Privacy & Security › Screen & System Audio Recording"
+    static let deniedMessage = "Screen Recording access denied — enable Ledge in System Settings › Privacy & Security › Screen & System Audio Recording, then reopen Ledge"
 
     public let name = "capture"
     private let engine: CaptureEngine
@@ -161,6 +161,7 @@ private actor CaptureEngine {
 
     private func captureScreen() async throws -> Data {
         guard grabber.preflight() else {
+            grabber.requestAccess()
             throw LedgeError(code: .denied, message: CaptureService.deniedMessage)
         }
         guard let capturesDir = resolvedCapturesDir else {
@@ -211,6 +212,7 @@ private actor CaptureEngine {
 
     private func captureOCR() async throws -> Data {
         guard grabber.preflight() else {
+            grabber.requestAccess()
             throw LedgeError(code: .denied, message: CaptureService.deniedMessage)
         }
 

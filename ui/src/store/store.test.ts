@@ -164,10 +164,25 @@ test('actNetworkFailureResolvesUnavailable', async () => {
   expect(r).toEqual({ ok: false, error: { code: 'unavailable', message: "Can't reach Ledge" } })
 })
 
-test('a 403 denied maps to the View-only device toast', async () => {
-  handler = async () => json({ ok: false, error: { code: 'denied', message: 'nope' } }, 403)
+const clientIs = (scope: 'view' | 'control') =>
+  useStore.setState({
+    slices: { appinfo: { rev: 1, status: 'ok', updatedAt: 0, data: { client: { kind: 'lan', scope } } } },
+  })
+
+test('a 403 denied on a view-only device says so', async () => {
+  clientIs('view')
+  handler = async () => json({ ok: false, error: { code: 'denied', message: 'not allowed' } }, 403)
   await act('claude.decide', { approvalId: 'a', decision: 'allow' })
   expect(useToast.getState().message).toBe('View-only device')
+})
+
+test('a 403 denied on a device with control shows why', async () => {
+  clientIs('control')
+  const message = 'Screen Recording access denied'
+  handler = async () => json({ ok: false, error: { code: 'denied', message } }, 403)
+  const r = await act('capture.screen', {})
+  expect(useToast.getState().message).toBe(message)
+  expect(r).toEqual({ ok: false, error: { code: 'denied', message } })
 })
 
 test('resyncReopensTheStreamAndSnapshot', async () => {
