@@ -2,21 +2,16 @@
 /// The message is spliced as the server's own string literal (escaping is never redone) after checking that it is
 /// a well-formed JSON string, so stdout is always valid JSON.
 public enum HookReplyParser {
-    static let allowJSON = Array(#"{"hookSpecificOutput":{"hookEventName":"PermissionRequest","decision":{"behavior":"allow"}}}"#.utf8)
-    static let denyPrefix = Array(#"{"hookSpecificOutput":{"hookEventName":"PermissionRequest","decision":{"behavior":"deny","message":""#.utf8)
-    static let denySuffix = Array(#""}}}"#.utf8)
-    static let defaultDenyMessage = Array("Denied from Ledge".utf8)
-
-    /// `nil` = print nothing (`none`, garbage, anything unexpected).
     public static func stdout(forReplyBody body: [UInt8]) -> [UInt8]? {
-        guard let (decision, message) = scan(body) else { return nil }
-        switch decision {
-        case "allow": return allowJSON
-        case "deny":
-            let literal = (message?.isEmpty == false) ? message! : defaultDenyMessage
-            return denyPrefix + literal + denySuffix
-        default: return nil
+        let (decision, message) = parse(body)
+        return AgentReply.stdout(.claude, decision, message: message)
+    }
+
+    static func parse(_ body: [UInt8]) -> (AgentReply.Decision, [UInt8]?) {
+        guard let (name, message) = scan(body), let decision = AgentReply.Decision(rawValue: name) else {
+            return (.none, nil)
         }
+        return (decision, message)
     }
 
     /// (decision string, raw message literal without quotes) from the top-level object.

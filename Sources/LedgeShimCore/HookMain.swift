@@ -1,8 +1,10 @@
 import Darwin
+import LedgeProto
 
-/// `ledge-hook <Event>`: forwards Claude's hook stdin to Ledge and, for `PermissionRequest` only, prints the decision.
-/// Fails open: every error path ends in exit 0 with empty stdout and nothing on stderr.
+/// Forwards hook stdin and renders a permission decision in the calling agent's format.
 public enum HookMain {
+    private static let terminationSignals = [SIGTERM, SIGHUP, SIGINT]
+
     public static let maxStdin = 4 * 1024 * 1024
     public static let defaultMaxWait = 90.0
     /// Connect + write cap, and the overall budget for non-decision events (S5).
@@ -21,30 +23,85 @@ public enum HookMain {
 
     public static func run(arguments: [String] = CommandLine.arguments, env: ShimEnv = .process,
                            tree: ProcessTree = SystemProcessTree()) -> Int32 {
+        // Block termination while choosing the handler so a pending signal gets the agent's fallback.
+        var mask = sigset_t()
+        for sig in terminationSignals { sigaddset(&mask, sig) }
+        sigprocmask(SIG_BLOCK, &mask, nil)
         signal(SIGPIPE, SIG_IGN)
-        signal(SIGTERM) { _ in _exit(0) }   // Claude's hook timeout: leave quietly, never with a crash report
-        signal(SIGHUP) { _ in _exit(0) }
-        signal(SIGINT) { _ in _exit(0) }
 
-        guard arguments.count >= 2, isValidEvent(arguments[1]) else { return 0 }
-        let event = arguments[1]
+        let options = arguments.dropFirst()
+        let agentFlag = options.firstIndex(of: "--agent")
+        let agent = agentFlag.flatMap { options[($0 + 1)...].first }.flatMap(AgentKind.init(rawValue:))
+        installSignalHandlers(agent: agent, mask: mask)
+        sigprocmask(SIG_UNBLOCK, &mask, nil)
+
+        if agentFlag != nil && (agent == nil || agent == .claude) { return 0 }
+        if agentFlag == nil && env["GROK_HOOK_EVENT"] != nil { return 0 }
+
+        if let output = response(options: options, agent: agent, env: env, tree: tree) {
+            // Commit to one reply. A late signal must never append a second JSON object.
+            if agent == .grok || agent == .antigravity {
+                for sig in terminationSignals { signal(sig, SIG_IGN) }
+            }
+            writeAll(fd: STDOUT_FILENO, output)
+        }
+        return 0
+    }
+
+    private static func response(options: ArraySlice<String>, agent: AgentKind?, env: ShimEnv,
+                                 tree: ProcessTree) -> [UInt8]? {
+        let fallback = AgentReply.stdout(agent ?? .claude, .none, message: nil)
+        guard let event = options.first, isValidEvent(event) else { return fallback }
+        var wait = agent == nil ? maxWait(env: env) : 60.0  // default 50-second hold plus 10 seconds
+        if agent != nil, let flag = options.firstIndex(of: "--wait") {
+            guard let raw = options[(flag + 1)...].first, let seconds = Double(raw),
+                  seconds.isFinite, seconds > 0, seconds < 86_400 else { return fallback }
+            wait = seconds
+        }
 
         let input = StdinReader.read(retainLimit: maxStdin, deadline: .after(5))
-        guard input.status == .eof, let payload = HookEnvelope.validPayload(input.bytes) else { return 0 }
+        guard input.status == .eof, let payload = HookEnvelope.validPayload(input.bytes) else { return fallback }
+        if let agent {
+            guard let object = HookEnvelope.agentObject(payload) else { return fallback }
+            if agent == .grok {
+                if let mode = object["permissionMode"] as? String, mode != "bypassPermissions" {
+                    return Array(#"{"decision":"defer"}"#.utf8)
+                }
+                if let tool = object["toolName"] as? String, AgentReply.grokReadTools.contains(tool) {
+                    return AgentReply.stdout(.grok, .allow, message: nil)
+                }
+            }
+        }
 
         let (claudePid, tty) = ClaudeAncestry.discover(parent: getppid(), shimPid: getpid(), tree: tree)
         let tmux = (env["TMUX"] ?? "").isEmpty == false
         let body = HookEnvelope.hook(event: event, payload: payload, claudePid: claudePid, tty: tty,
-                                     termProgram: env["TERM_PROGRAM"], tmux: tmux, tsNs: HookEnvelope.unixNs())
+                                     termProgram: env["TERM_PROGRAM"], tmux: tmux, tsNs: HookEnvelope.unixNs(), agent: agent)
 
-        let isDecision = event == "PermissionRequest"
-        let overall = Deadline.after(isDecision ? maxWait(env: env) : connectCap)
+        let isDecision = agent != nil || event == "PermissionRequest"
+        let overall = Deadline.after(isDecision ? wait : connectCap)
         let reply = UDSClient.post(socketPath: ShimPaths.ingestSocket(env: env), urlPath: "/ingest/hook", body: body,
                                    overall: overall, connectCap: connectCap,
                                    replyWait: isDecision ? nil : nonDecisionReplyWait)
-        if isDecision, let reply, reply.status == 200, let out = HookReplyParser.stdout(forReplyBody: reply.body) {
-            writeAll(fd: 1, out)
+        guard isDecision, let reply, reply.status == 200 else { return fallback }
+        if agent != nil, HookEnvelope.agentObject(reply.body[...]) == nil { return fallback }
+        let (decision, message) = HookReplyParser.parse(reply.body)
+        return AgentReply.stdout(agent ?? .claude, decision, message: message)
+    }
+
+    private static func installSignalHandlers(agent: AgentKind?, mask: sigset_t) {
+        var action = sigaction()
+        action.sa_mask = mask
+        switch agent {
+        case .grok: action.__sigaction_u.__sa_handler = { _ in HookMain.exitWithReply(AgentReply.grokNone) }
+        case .antigravity: action.__sigaction_u.__sa_handler = { _ in HookMain.exitWithReply(AgentReply.antigravityNone) }
+        default: action.__sigaction_u.__sa_handler = { _ in _exit(0) }
         }
-        return 0
+        for sig in terminationSignals { sigaction(sig, &action, nil) }
+    }
+
+    private static func exitWithReply(_ reply: StaticString) -> Never {
+        _ = write(STDOUT_FILENO, reply.utf8Start, reply.utf8CodeUnitCount)
+        _exit(0)
     }
 }
