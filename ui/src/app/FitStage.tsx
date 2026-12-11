@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import { useStageViewport } from '../lib/pwa/viewport'
 import { useUi } from '../store/ui'
 import { stageSize } from './fit'
@@ -13,7 +13,12 @@ export function Fit({ children }: { children: ReactNode }) {
       <div
         id="pad"
         className={screen === 'home' ? 'onhome' : undefined}
-        style={{ width: stage.width, height: stage.height, transform: `scale(${stage.scale})` }}
+        style={{
+          width: stage.width,
+          height: stage.height,
+          transform: `scale(${stage.scale})`,
+          '--min-touch-size': `${44 / Math.min(1, stage.scale)}px`,
+        } as CSSProperties}
       >
         <div id="wall" aria-hidden="true" />
         {children}

@@ -329,6 +329,37 @@ private func snapshotState(_ h: Harness) async -> TimerState? {
         await h.service.stop()
     }
 
+    @Test func testChosenTimerLengthSurvivesRestartStartAndReset() async throws {
+        let h = try await startService()
+        _ = try await call(h, "timer.reset", ["durationSec": 2700])
+        let chosen = TimerSlice(durationSec: 2700, state: .idle)
+        #expect(try decodeSlice(await h.hub.snapshot(), "timer", as: TimerSlice.self) == chosen)
+        await h.service.stop()
+
+        let again = try await startService(paths: h.paths)
+        #expect(try decodeSlice(await again.hub.snapshot(), "timer", as: TimerSlice.self) == chosen)
+        _ = try await call(again, "timer.start")
+        #expect(try decodeSlice(await again.hub.snapshot(), "timer", as: TimerSlice.self).endsAt ==
+                Int(again.clock.now().timeIntervalSince1970) + 2700)
+        #expect(await failure { _ = try await call(again, "timer.reset", ["durationSec": 900]) }?.code == .invalidState)
+        _ = try await call(again, "timer.pause")
+        #expect(await failure { _ = try await call(again, "timer.reset", ["durationSec": 900]) }?.code == .invalidState)
+        #expect(await snapshotState(again) == .paused)
+        _ = try await call(again, "timer.reset")
+        #expect(try decodeSlice(await again.hub.snapshot(), "timer", as: TimerSlice.self) == chosen)
+    }
+
+    @Test func testChosenTimerLengthBounds() async throws {
+        let h = try await startService()
+        for bad in [0, 59, 61, 10_801] {
+            #expect(await failure { _ = try await call(h, "timer.reset", ["durationSec": bad]) }?.code == .badRequest)
+        }
+        for valid in [60, 10_800] {
+            _ = try await call(h, "timer.reset", ["durationSec": valid])
+            #expect(try decodeSlice(await h.hub.snapshot(), "timer", as: TimerSlice.self).durationSec == valid)
+        }
+    }
+
     @Test func testTimerResetReturnsToIdle() async throws {
         let h = try await startService()
         _ = try await call(h, "timer.start", ["durationSec": 60])

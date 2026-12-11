@@ -110,6 +110,23 @@ describe('Day screen', () => {
     expect(checkbox('Send invoice').checked).toBe(false)
   })
 
+  it.each([
+    [25, 'increase', 30],
+    [25, 'decrease', 20],
+    [3, 'decrease', 1],
+    [178, 'increase', 180],
+  ] as const)('nudges %i minutes with %s to %i', (initial, direction, expected) => {
+    const timer = { ...fx('timer', 'done'), data: { state: 'done', durationSec: initial * 60 } }
+    const { actCalls } = renderDay({ slices: { timer } })
+    fireEvent.change(screen.getByRole('combobox', { name: 'Focus length' }), { target: { value: direction } })
+    expect(actCalls).toEqual([{ name: 'timer.reset', params: { durationSec: expected * 60 } }])
+  })
+
+  it.each(['running', 'paused'])('locks the length while %s', (state) => {
+    renderDay({ slices: { timer: fx('timer', state) } })
+    expect(screen.queryByRole('combobox', { name: 'Focus length' })).toBeNull()
+  })
+
   it('timerShowsPausedRemaining', () => {
     renderDay({ slices: { timer: fx('timer', 'paused') }, now: NOW })
     expect(screen.getByText('10:10')).toBeTruthy()
@@ -174,6 +191,7 @@ describe('Day screen', () => {
     })
     const start = screen.getByRole('button', { name: 'Start' }) as HTMLButtonElement
     expect(start.disabled).toBe(true)
+    expect(screen.queryByRole('combobox', { name: 'Focus length' })).toBeNull()
     expect(start.title).toBe('View-only device')
     expect(checkbox('Send invoice').disabled).toBe(true)
     const tasks = screen.getByText('Tasks').closest('.w') as HTMLElement

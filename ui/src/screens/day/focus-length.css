@@ -1,0 +1,13 @@
+.focus-length {
+  min-width: min(var(--min-touch-size, 44px), 100%);
+  max-width: 100%;
+  height: var(--min-touch-size, 44px);
+  padding: 0 6px;
+  border: 0;
+  border-radius: 10px;
+  background-color: var(--fill2);
+  color: var(--orange);
+  color-scheme: dark;
+  font: 600 14px var(--sf);
+  cursor: pointer;
+}

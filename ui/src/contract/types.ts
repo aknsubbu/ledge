@@ -257,7 +257,7 @@ export interface LedgeContract {
       response?: OkResponse;
     };
     "timer.reset"?: {
-      request?: EmptyParams;
+      request?: TimerResetParams;
       response?: OkResponse;
     };
     "lan.pairing.start"?: {
@@ -1423,6 +1423,12 @@ export interface NoteSetParams {
   text: string;
 }
 export interface TimerStartParams {
+  durationSec?: number;
+}
+export interface TimerResetParams {
+  /**
+   * Choose a new length in whole minutes while idle or done. Omit to reset to the existing length in any state.
+   */
   durationSec?: number;
 }
 /**

@@ -3,6 +3,7 @@ import { MediaIcon } from '../../components/media/icons'
 import type { TimerSlice } from '../../contract'
 import { fmtClock } from '../../lib/format'
 import type { ScreenName } from '../../screens'
+import { FocusLengthPicker } from '../../screens/day/FocusLengthPicker'
 import { fmtTimer, remainingFrom } from '../../screens/day/timer'
 import { useNow } from '../../screens/day/useNow'
 import { act, useCanAct, useSlice } from '../../store/store'
@@ -46,7 +47,10 @@ export function Component({ rect = defaultRect }: Partial<WidgetProps>) {
             <div className="fc-body">
               <div className="fc-label">Focus</div>
               {!inRing && time}
-              <div className="fc-status">{status(t)}</div>
+              <div className="fc-status">
+                <span>{status(t)}</span>
+                <FocusLengthPicker timer={t} />
+              </div>
             </div>
             {size !== 's' && (
               <div className="fc-buttons">

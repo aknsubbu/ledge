@@ -188,6 +188,14 @@
   gap: 10px;
   padding: 16px;
 }
+.ft-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+#day .focus-length {
+  height: min(var(--min-touch-size, 44px), 96px);
+}
 .ft-row {
   display: flex;
   align-items: center;

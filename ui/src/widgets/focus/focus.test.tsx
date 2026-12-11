@@ -65,6 +65,14 @@ test('1x1 has no buttons', () => {
   expect(screen.queryByRole('button')).toBeNull()
 })
 
+test('1x1 lets the owner choose a preset without starting the timer', () => {
+  const { actCalls } = renderScreen(<Component rect={[0, 0, 1, 1]} />, { slices: { timer: env(timer('idle')) } })
+  const picker = screen.getByRole('combobox', { name: 'Focus length' })
+  for (const minutes of [15, 25, 45, 60]) expect(screen.getByRole('option', { name: `${minutes} min` })).toBeTruthy()
+  fireEvent.change(picker, { target: { value: '45' } })
+  expect(actCalls).toEqual([{ name: 'timer.reset', params: { durationSec: 2700 } }])
+})
+
 test('view-only disables both buttons', () => {
   renderScreen(<Component />, { slices: { timer: env(timer('idle')), appinfo: fx('appinfo', 'lan-view') }, now: NOW })
   const buttons = screen.getAllByRole('button') as HTMLButtonElement[]
