@@ -19,7 +19,8 @@ export function City({ d }: SectionProps) {
 
   return (
     <>
-      <div className="fld">
+      <label className="fld">
+        <span>Weather city</span>
         <select aria-label="Weather city" disabled={readOnly} value={other ? OTHER : (listed?.label ?? SAVED)} onChange={(e) => pick(e.target.value)}>
           {!listed && <option value={SAVED}>{city?.label || 'Custom city'}</option>}
           {CITIES.map((c) => (
@@ -30,16 +31,17 @@ export function City({ d }: SectionProps) {
           <option value={OTHER}>Other city…</option>
         </select>
         {!other && <FieldError d={d} path="/city" />}
-      </div>
+      </label>
       {other && (
         <>
           <TextField d={d} path="/city/label" label="City label" value={city?.label} />
-          <div className="r">
+          <div className="coordinates">
             <NumberField d={d} path="/city/lat" label="Latitude" value={city?.lat} />
             <NumberField d={d} path="/city/lon" label="Longitude" value={city?.lon} />
           </div>
         </>
       )}
+      <div className="setting-line"><span>Temperature units</span>
       <div className="seg" role="group" aria-label="Units">
         {(['C', 'F'] as const).map((u) => (
           <button
@@ -53,7 +55,7 @@ export function City({ d }: SectionProps) {
             {`°${u}`}
           </button>
         ))}
-      </div>
+      </div></div>
     </>
   )
 }

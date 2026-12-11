@@ -1,32 +1,10 @@
-import { useState } from 'react'
-import type { FormEvent } from 'react'
-import type { SettingsSlice } from '../../../contract'
-import { act, useStore } from '../../../store/store'
+import { FieldError, type SectionProps } from '../sections/shared'
 
-export function TlsPanel({ settings, warn }: { settings: SettingsSlice; warn: boolean }) {
-  const [certPath, setCertPath] = useState(settings.lan?.tls?.certPath ?? '')
-  const [keyPath, setKeyPath] = useState(settings.lan?.tls?.keyPath ?? '')
-  const [hostnames, setHostnames] = useState(settings.lan?.hostnames.join(', ') ?? '')
-  const [busy, setBusy] = useState(false)
-  const cert = certPath.trim()
-  const key = keyPath.trim()
-
-  async function save(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    const latest = useStore.getState().slices.settings?.data as SettingsSlice | undefined
-    if (!latest?.lan || Boolean(cert) !== Boolean(key)) return
-    const lan = {
-      ...latest.lan,
-      hostnames: hostnames.split(',').map((name) => name.trim()).filter(Boolean),
-    }
-    if (cert && key) lan.tls = { certPath: cert, keyPath: key }
-    else delete lan.tls
-    setBusy(true)
-    try {
-      await act('settings.set', { ...latest, lan })
-    } finally {
-      setBusy(false)
-    }
+export function TlsPanel({ d, warn }: SectionProps & { warn: boolean }) {
+  const lan = d.draft.lan
+  function setPath(field: 'certPath' | 'keyPath', value: string) {
+    const tls = { certPath: '', keyPath: '', ...lan?.tls, [field]: value }
+    d.set('/lan/tls', tls.certPath || tls.keyPath ? tls : undefined)
   }
 
   return (
@@ -37,23 +15,27 @@ export function TlsPanel({ settings, warn }: { settings: SettingsSlice; warn: bo
           Traffic on this network is not encrypted — use a trusted network or enable HTTPS
         </p>
       )}
-      {settings.lan && (
-        <form className="ipad-tls-form" onSubmit={(event) => void save(event)}>
+      {lan && (
+        <div className="ipad-tls-form">
           <label className="fld">
-            Certificate path
-            <input type="text" value={certPath} onChange={(event) => setCertPath(event.target.value)} />
+            <span>Certificate path</span>
+            <input type="text" value={lan.tls?.certPath ?? ''} onChange={(event) => setPath('certPath', event.target.value)} />
           </label>
           <label className="fld">
-            Key path
-            <input type="text" value={keyPath} onChange={(event) => setKeyPath(event.target.value)} />
+            <span>Key path</span>
+            <input type="text" value={lan.tls?.keyPath ?? ''} onChange={(event) => setPath('keyPath', event.target.value)} />
           </label>
           <label className="fld">
-            Additional hostnames
-            <input type="text" value={hostnames} onChange={(event) => setHostnames(event.target.value)} />
+            <span>Additional hostnames</span>
+            <input
+              type="text"
+              value={lan.hostnames.join(',')}
+              onChange={(event) => d.set('/lan/hostnames', event.target.value === '' ? [] : event.target.value.split(','))}
+            />
           </label>
           <p className="m">Use tailscale cert or mkcert to create a certificate. HTTPS enables native screen wake lock where supported.</p>
-          <button type="submit" disabled={busy || Boolean(cert) !== Boolean(key)}>Save HTTPS settings</button>
-        </form>
+          <FieldError d={d} path="/lan/tls" />
+        </div>
       )}
     </div>
   )

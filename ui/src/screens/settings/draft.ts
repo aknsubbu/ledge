@@ -8,6 +8,9 @@ export type SettingsDraft = {
   draft: SettingsSlice
   set: (path: string, value: unknown) => void
   errors: ValidationError[]
+  changed: (keyof SettingsSlice)[]
+  discard: () => void
+  saving: boolean
   dirty: boolean
   save: () => Promise<ActionResult>
 }
@@ -18,8 +21,8 @@ const equal = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b
 function setIn(node: unknown, keys: string[], value: unknown): unknown {
   if (keys.length === 0) return value
   const [k, ...rest] = keys as [string, ...string[]]
-  if (Array.isArray(node)) {
-    const next = [...node]
+  if (Array.isArray(node) || (node === undefined && /^\d+$/.test(k))) {
+    const next = [...(node ?? [])]
     const i = Number(k)
     if (rest.length === 0 && value === undefined) next.splice(i, 1)
     else next[i] = setIn(next[i], rest, value)
@@ -31,43 +34,75 @@ function setIn(node: unknown, keys: string[], value: unknown): unknown {
   return obj
 }
 
-// Display mode and LAN have their own immediate-save controls. Preserve those live values
-// when the general Settings form has unsaved edits.
-function preserveIPadSettings(draft: SettingsSlice, live: SettingsSlice): SettingsSlice {
-  return { ...draft, ui: live.ui, lan: live.lan }
+type Edits = Record<string, unknown>
+
+function overlay(base: SettingsSlice, edits: Edits): SettingsSlice {
+  return Object.entries(edits).reduce((result, [path, value]) =>
+    setIn(result, path.split('/').slice(1), value) as SettingsSlice, base)
 }
 
-// Local edits over the live settings slice. Save sends the full value merged onto the slice data.
 export function useSettingsDraft(): SettingsDraft {
-  const slice = useSlice('settings')
-  const base = slice.data as SettingsSlice
-  const [local, setLocal] = useState<{ value: SettingsSlice; base: SettingsSlice }>()
-
-  // Local edits win while they differ from the slice they started from; otherwise follow the slice.
-  const pending = local && (!equal(local.value, local.base) || equal(local.value, base)) ? local.value : base
-  const draft = preserveIPadSettings(pending, base)
-  const dirty = !equal(draft, base)
+  const live = useSlice('settings').data!
+  const [saved, setSaved] = useState<{ previous: SettingsSlice; value: SettingsSlice }>()
+  const base = saved?.previous === live ? saved.value : live
+  const [edits, setEdits] = useState<Edits>({})
+  const [saving, setSaving] = useState(false)
+  const draft = overlay(base, edits)
+  const changed = (Object.keys({ ...base, ...draft }) as (keyof SettingsSlice)[])
+    .filter((key) => !equal(base[key], draft[key]))
+  const dirty = changed.length > 0
   const check = validateSettings(draft)
   const errors = check.ok ? [] : check.errors
-
-  const set = (path: string, value: unknown) => {
-    const keys = path.split('/').slice(1)
-    setLocal({ value: setIn(draft, keys, value) as SettingsSlice, base })
+  const tls = draft.lan?.tls
+  if (tls && Boolean(tls.certPath.trim()) !== Boolean(tls.keyPath.trim())) {
+    errors.push({ path: '/lan/tls', message: 'Enter both paths, or clear both to turn off HTTPS.' })
   }
 
-  const save = async (): Promise<ActionResult> => {
-    if (!dirty || errors.length > 0) {
+  function set(path: string, value: unknown) {
+    const keys = path.split('/').slice(1)
+    // Lists are edited as a unit. Keep LAN overrides separate so pairing and mode
+    // changes received from the Mac stay live while editing certificate paths.
+    const parts = keys[0] === 'lan' ? keys.slice(0, 2) : keys.slice(0, 1)
+    const root = '/' + parts.join('/')
+    const getRoot = (settings: SettingsSlice) => parts.reduce<unknown>(
+      (node, key) => (node as Record<string, unknown> | undefined)?.[key], settings)
+    setEdits((current) => {
+      const next = { ...current }
+      const updated = setIn(getRoot(overlay(base, current)), keys.slice(parts.length), value)
+      if (equal(updated, getRoot(base))) delete next[root]
+      else next[root] = updated
+      return next
+    })
+  }
+
+  async function save(): Promise<ActionResult> {
+    if (saving || !dirty || errors.length > 0) {
       return { ok: false, error: { code: 'badRequest', message: 'Nothing valid to save' } }
     }
     const latest = useStore.getState().slices.settings?.data as SettingsSlice | undefined
-    const payload = preserveIPadSettings(draft, latest ?? base)
-    const res = await act('settings.set', payload)
-    if (res.ok) {
-      toast('Settings saved')
-      setLocal({ value: payload, base: payload })
+    const payload = overlay(latest && latest !== live ? latest : base, edits)
+    if (payload.lan && '/lan/hostnames' in edits) {
+      payload.lan.hostnames = payload.lan.hostnames.map((name) => name.trim()).filter(Boolean)
     }
-    return res
+    if (payload.lan?.tls && '/lan/tls' in edits) {
+      const { certPath, keyPath } = payload.lan.tls
+      if (certPath.trim() && keyPath.trim()) {
+        payload.lan.tls = { certPath: certPath.trim(), keyPath: keyPath.trim() }
+      } else delete payload.lan.tls
+    }
+    setSaving(true)
+    try {
+      const result = await act('settings.set', payload)
+      if (result.ok) {
+        setSaved({ previous: latest ?? live, value: payload })
+        setEdits({})
+        toast('Settings saved')
+      }
+      return result
+    } finally {
+      setSaving(false)
+    }
   }
 
-  return { draft, set, errors, dirty, save }
+  return { draft, set, errors, changed, dirty, saving, save, discard: () => setEdits({}) }
 }
