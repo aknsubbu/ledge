@@ -72,7 +72,7 @@ export function AgentConnect({ agent }: { agent: AgentKind }) {
     if (!pending || !reviewed || readOnly || busy) return
     setBusy(true)
     setError(undefined)
-    const res = await act('claude.install.apply', params)
+    const res = await act('claude.install.apply', pending.previewId === undefined ? params : { ...params, previewId: pending.previewId })
     setBusy(false)
     if (!res.ok) {
       setError(res.error.message)

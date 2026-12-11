@@ -68,6 +68,25 @@ struct ChromeTests {
         #expect(!repeated)
     }
 
+    @Test @MainActor func reviewNativeAlertsNameEachAgentOnce() {
+        var titles: [String] = []
+        let controller = NotificationController(post: { title, _ in titles.append(title) })
+        let empty = ClaudeSlice(sessions: [], approvals: [])
+        controller.apply(claude: empty, enabled: true, windowIsKey: false)
+        func request(_ id: String, _ agent: AgentKind?) -> Approval {
+            Approval(id: id, sessionId: "shared", tool: "test", summary: "test", cwd: "/tmp/project",
+                     createdAt: 1, deadlineAt: 51, state: .pending, agent: agent)
+        }
+        let slice = ClaudeSlice(sessions: [session(.needsYou)], approvals: [
+            request("a", .grok), request("b", .grok), request("c", .codex),
+            request("d", .antigravity), request("e", .copilot), request("f", nil), request("g", .claude)
+        ])
+        controller.apply(claude: slice, enabled: true, windowIsKey: false)
+        controller.apply(claude: slice, enabled: true, windowIsKey: false)
+        #expect(titles.sorted() == ["Claude needs you", "Grok needs you", "Grok needs you",
+                                    "Codex needs you", "Antigravity needs you", "Copilot needs you"].sorted())
+    }
+
     @Test func hotkeySpec() {
         #expect(HotKeySpec.parse("alt+space") == .fallback)
         #expect(HotKeySpec.parse("⌥Space") == HotKeySpec(keyCode: 49, carbonModifiers: 0x0800))

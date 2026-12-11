@@ -20,6 +20,7 @@ import type {
   ClaudeInjectImageResponse,
   ClaudeInjectParams,
   ClaudeInjectResponse,
+  ClaudeInstallApplyParams,
   ClaudeInstallApplyResponse,
   ClaudeInstallParams,
   ClaudeInstallPreviewResponse,
@@ -1962,7 +1963,7 @@ export const actions = {
   } satisfies ClaudeInstallPreviewResponse,
   },
   "claude.install.apply": {
-    request: {} satisfies ClaudeInstallParams,
+    request: {} satisfies ClaudeInstallApplyParams,
     response: {
     "ok": true,
     "data": {

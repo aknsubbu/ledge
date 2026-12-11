@@ -101,8 +101,9 @@ public final class InstallerService: LedgeService, @unchecked Sendable {
             let agent = try Self.parseAgent(params)
             return try JSONEncoder().encode(try await preview(agent: agent))
         case "claude.install.apply":
-            let agent = try Self.parseAgent(params)
-            return try JSONEncoder().encode(ClaudeInstallApplyResult(backupPath: try await apply(agent: agent)))
+            let request = try Self.decodeParams(ClaudeInstallApplyParams.self, params)
+            let backup = try await apply(agent: request.agent ?? .claude, previewId: request.previewId)
+            return try JSONEncoder().encode(ClaudeInstallApplyResult(backupPath: backup))
         case "claude.install.uninstall":
             let agent = try Self.parseAgent(params)
             try uninstall(agent: agent)
@@ -113,11 +114,15 @@ public final class InstallerService: LedgeService, @unchecked Sendable {
     }
 
     private static func parseAgent(_ params: Data) throws -> AgentKind {
+        try decodeParams(ClaudeInstallParams.self, params).agent ?? .claude
+    }
+
+    private static func decodeParams<T: Decodable>(_ type: T.Type, _ params: Data) throws -> T {
         let data = params.isEmpty ? Data("{}".utf8) : params
-        guard let decoded = try? JSONDecoder().decode(ClaudeInstallParams.self, from: data) else {
+        guard let decoded = try? JSONDecoder().decode(type, from: data) else {
             throw LedgeError(code: .badRequest, message: "invalid parameters")
         }
-        return decoded.agent ?? .claude
+        return decoded
     }
 
     private func targetPath(for agent: AgentKind) throws -> URL {
@@ -150,6 +155,7 @@ public final class InstallerService: LedgeService, @unchecked Sendable {
             throw Self.badRequest(error)
         }
         planned.plan.settingsPath = settingsPath.path
+        planned.plan.previewId = UUID().uuidString
 
         var saved: JSONValue?
         var clearSaved = false
@@ -170,10 +176,16 @@ public final class InstallerService: LedgeService, @unchecked Sendable {
 
     // MARK: apply
 
-    func apply(agent: AgentKind = .claude) async throws -> String {
+    func apply(agent: AgentKind = .claude, previewId: String? = nil) async throws -> String {
         _ = try targetPath(for: agent)
-        guard let p = lock.withLock({ pending.removeValue(forKey: agent) }) else {
-            throw LedgeError(code: .invalidState, message: "Preview the install first")
+        let p = try lock.withLock {
+            if let previewId, pending[agent]?.planned.plan.previewId != previewId {
+                throw LedgeError(code: .invalidState, message: "preview again")
+            }
+            guard let plan = pending.removeValue(forKey: agent) else {
+                throw LedgeError(code: .invalidState, message: "Preview the install first")
+            }
+            return plan
         }
         let (_, current) = try readSettings(p.resolved)
         guard current == p.stamp else {
@@ -198,7 +210,7 @@ public final class InstallerService: LedgeService, @unchecked Sendable {
 
     // MARK: uninstall
 
-    public func uninstall(agent: AgentKind = .claude) throws {
+    public func uninstall(agent: AgentKind = .claude, useSavedStatusline: Bool = true) throws {
         let settingsPath = try targetPath(for: agent)
         let resolved = settingsPath.resolvingSymlinksInPath()
         let (value, stamp) = try readSettings(resolved)
@@ -206,9 +218,13 @@ public final class InstallerService: LedgeService, @unchecked Sendable {
         let result: InstallPlanner.Uninstalled
         do {
             if agent == .claude {
-                let saved = (try? Data(contentsOf: savedStatuslinePath)).flatMap { try? JSONDecoder().decode(JSONValue.self, from: $0) }
+                let savedBytes = useSavedStatusline ? try? Data(contentsOf: savedStatuslinePath) : nil
+                let saved = savedBytes.flatMap { try? JSONDecoder().decode(JSONValue.self, from: $0) }
                 let savedStatusLine = saved?.objectValue == nil ? nil : saved
                 result = try InstallPlanner.uninstalled(settings: value, shim: shim, savedStatusLine: savedStatusLine)
+                if !useSavedStatusline, result.settings["statusLine"] != value["statusLine"] {
+                    throw LedgeError(code: .invalidState, message: "Pass --home to restore the saved status line")
+                }
             } else {
                 result = try AgentHookPlanner.uninstalled(agent, config: value, hook: agentHookPath)
             }
@@ -220,7 +236,7 @@ public final class InstallerService: LedgeService, @unchecked Sendable {
         _ = try makeBackup(of: resolved, stamp: stamp)
         let text = InstallPlanner.canonicalText(result.settings) + "\n"
         try atomicWrite(Data(text.utf8), to: resolved, mode: stamp.mode, expected: stamp)
-        if agent == .claude {
+        if agent == .claude && useSavedStatusline {
             try? FileManager.default.removeItem(at: savedStatuslinePath)
         }
         logger.log(.info, "\(agent.rawValue) hooks uninstalled")
@@ -251,6 +267,17 @@ public final class InstallerService: LedgeService, @unchecked Sendable {
         if data.starts(with: [0xEF, 0xBB, 0xBF]) || Self.hasTrailingComma(data) { throw notStrict }
         guard let obj = try? JSONSerialization.jsonObject(with: data), obj is [String: Any],
               let value = try? JSONDecoder().decode(JSONValue.self, from: data) else { throw notStrict }
+        // Foundation accepts UTF-8, UTF-16 and UTF-32. Inspect the same original
+        // object text for duplicates before the dictionary decoder loses them.
+        let encodings: [String.Encoding] = [.utf8, .utf16LittleEndian, .utf16BigEndian, .utf32LittleEndian, .utf32BigEndian]
+        let text = encodings.lazy.compactMap { String(data: data, encoding: $0) }.first { candidate in
+            !candidate.utf8.contains(0) && candidate.unicodeScalars.first {
+                !$0.properties.isWhitespace && $0.value != 0xFEFF
+            } == "{"
+        }
+        guard let text, !hasRepeatedJSONKey(text) else {
+            throw LedgeError(code: .badRequest, message: "Settings must be a JSON object with unique keys")
+        }
         return (value, stamp)
     }
 

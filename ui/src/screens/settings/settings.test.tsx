@@ -310,6 +310,23 @@ describe('Settings screen', () => {
     expect(grok.queryByRole('alert')).toBeNull()
   })
 
+  it('applies the exact preview reviewed in Settings', async () => {
+    const { actCalls, container } = mount({
+      slices: slices(),
+      respond: (name) => name === 'claude.install.preview'
+        ? { ok: true, data: { ...plan(), previewId: 'reviewed-preview' } }
+        : responder()(name),
+    })
+    await flush()
+    const row = within(container.querySelector('[data-agent="grok"]') as HTMLElement)
+    fireEvent.click(row.getByRole('button', { name: 'Connect to Grok' }))
+    await flush()
+    fireEvent.click(row.getByRole('checkbox', { name: 'I reviewed the diff' }))
+    fireEvent.click(row.getByRole('button', { name: 'Apply' }))
+    await flush()
+    expect(actCalls).toContainEqual({ name: 'claude.install.apply', params: { agent: 'grok', previewId: 'reviewed-preview' } })
+  })
+
   it('permissionRowsButtonsPerState', async () => {
     const { actCalls } = mount({ slices: slices(), respond: responder() })
     await flush()

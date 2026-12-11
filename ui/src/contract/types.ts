@@ -133,7 +133,7 @@ export interface LedgeContract {
       response?: ClaudeInstallPreviewResponse;
     };
     "claude.install.apply"?: {
-      request?: ClaudeInstallParams;
+      request?: ClaudeInstallApplyParams;
       response?: ClaudeInstallApplyResponse;
     };
     "claude.install.uninstall"?: {
@@ -1295,6 +1295,7 @@ export interface ClaudeInstallPreviewResponse {
   data: InstallPlan;
 }
 export interface InstallPlan {
+  previewId?: string;
   settingsPath: string;
   alreadyInstalled: boolean;
   /**
@@ -1308,6 +1309,10 @@ export interface InstallChange {
   kind: "addHook" | "replaceStatusLine" | "keep";
   event?: string;
   detail: string;
+}
+export interface ClaudeInstallApplyParams {
+  agent?: AgentKind;
+  previewId?: string;
 }
 export interface ClaudeInstallApplyResponse {
   ok: true;

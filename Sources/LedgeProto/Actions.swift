@@ -74,7 +74,6 @@ public struct ActionFailure: Codable, Sendable, Equatable {
 public typealias ClaudeInterruptParams = SessionIdParams
 public typealias ClaudeFocusTerminalParams = SessionIdParams
 public typealias ClaudeInstallPreviewParams = ClaudeInstallParams
-public typealias ClaudeInstallApplyParams = ClaudeInstallParams
 public typealias ClaudeInstallUninstallParams = ClaudeInstallParams
 public typealias ServerOpenParams = ServerKeyParams
 public typealias ServerStopParams = ServerKeyParams

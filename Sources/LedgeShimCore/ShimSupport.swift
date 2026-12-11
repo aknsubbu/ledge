@@ -56,12 +56,16 @@ public enum StdinReader {
     }
 }
 
-func writeAll(fd: Int32, _ bytes: [UInt8]) {
-    var off = 0
-    while off < bytes.count {
-        let n = bytes.withUnsafeBytes { write(fd, $0.baseAddress! + off, bytes.count - off) }
-        if n > 0 { off += n } else if n < 0 && errno == EINTR { continue } else { return }
+/// Uses only write(2) and errno so the termination handler can use it too.
+func writeAll(fd: Int32, bytes: UnsafeRawPointer, count: Int) -> Bool {
+    var offset = 0
+    while offset < count {
+        let written = write(fd, bytes.advanced(by: offset), count - offset)
+        if written > 0 { offset += written }
+        else if written < 0 && errno == EINTR { continue }
+        else { return false }
     }
+    return true
 }
 
 /// Joinable POSIX thread (Darwin only).

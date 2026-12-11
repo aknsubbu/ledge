@@ -228,4 +228,42 @@ import LedgeCore
         #expect(removed.changed)
         #expect(removed.settings == start)
     }
+
+    @Test(arguments: [AgentKind.grok, .codex])
+    func reviewRestrictedHookMovesToUnconditionalGroup(_ agent: AgentKind) throws {
+        let event = agent == .grok ? "PreToolUse" : "PermissionRequest"
+        let fresh = try parseJSON(Self.expectedFreshJSON(agent))
+        let group = try #require(fresh["hooks"]?[event]?[0])
+        let entry = try #require(group["hooks"]?[0])
+        let foreign = try parseJSON(#"{"type":"command","command":"owner-hook"}"#)
+        let restricted: JSONValue = .object(["matcher": .string("Read"), "hooks": .array([foreign, entry])])
+        let config: JSONValue = .object(["hooks": .object([event: .array([restricted])])])
+        let plan = try AgentHookPlanner.planned(agent, config: config, hook: Self.hookPath, holdSec: 50)
+        #expect(!plan.plan.alreadyInstalled)
+        #expect(plan.newSettings["hooks"]?[event] == .array([
+            .object(["matcher": .string("Read"), "hooks": .array([foreign])]), group
+        ]))
+    }
+
+    @Test func reviewAntigravityKeepsOwnerEntriesInsideLedge() throws {
+        let owner = try parseJSON(#"{"ledge":{"Stop":[{"custom":true}],"PreToolUse":[{"matcher":"read_file","hooks":[{"type":"command","command":"/owner/read"}]}]}}"#)
+        let plan = try AgentHookPlanner.planned(.antigravity, config: owner, hook: Self.hookPath, holdSec: 50)
+        #expect(plan.newSettings["ledge"]?["Stop"] == owner["ledge"]?["Stop"])
+        #expect(plan.newSettings["ledge"]?["PreToolUse"]?[0] == owner["ledge"]?["PreToolUse"]?[0])
+        var namespace = try #require(plan.newSettings["ledge"]?.objectValue)
+        var groups = try #require(namespace["PreToolUse"]?.arrayValue)
+        var installed = try #require(groups.last?.objectValue)
+        let entry = try #require(installed["hooks"]?[0])
+        let sibling = try parseJSON(#"{"type":"command","command":"/owner/second"}"#)
+        installed["hooks"] = .array([entry, sibling])
+        groups[groups.count - 1] = .object(installed)
+        namespace["PreToolUse"] = .array(groups)
+        let mixed = JSONValue.object(["ledge": .object(namespace)])
+        let removed = try AgentHookPlanner.uninstalled(.antigravity, config: mixed, hook: Self.hookPath)
+        #expect(removed.settings["ledge"]?["PreToolUse"]?[1]?["hooks"] == .array([sibling]))
+        let result = try AgentHookPlanner.uninstalled(.antigravity, config: plan.newSettings, hook: Self.hookPath)
+        #expect(result.settings == owner)
+        #expect(try !AgentHookPlanner.uninstalled(.antigravity, config: owner, hook: Self.hookPath).changed)
+    }
+
 }

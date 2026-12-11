@@ -38,6 +38,15 @@ struct NotificationTransitions {
         }
     }
 
+    private var pendingAgentIDs: Set<String> = []
+
+    mutating func newAgentApprovals(_ slice: ClaudeSlice, enabled: Bool) -> [Approval] {
+        let pending = slice.approvals.filter { $0.state == .pending && ($0.agent ?? .claude) != .claude }
+        let previous = pendingAgentIDs
+        pendingAgentIDs = Set(pending.map(\.id))
+        return enabled ? pending.filter { !previous.contains($0.id) } : []
+    }
+
     mutating func timer(_ timer: TimerSlice) -> Bool {
         let previous = timerDone
         timerDone = timer.state == .done
@@ -49,22 +58,33 @@ struct NotificationTransitions {
 final class NotificationController {
     private var transitions = NotificationTransitions()
 
+    private let post: (String, String) -> Void
+
+    init(post: @escaping (String, String) -> Void = NotificationController.postNotification) {
+        self.post = post
+    }
+
     func apply(claude: ClaudeSlice, enabled: Bool, windowIsKey: Bool) {
-        for project in transitions.approvals(claude, enabled: enabled && !windowIsKey, now: Date()) {
+        let shouldNotify = enabled && !windowIsKey
+        for approval in transitions.newAgentApprovals(claude, enabled: shouldNotify) {
+            guard let agent = approval.agent else { continue }
+            post("\(agent.rawValue.capitalized) needs you", (approval.cwd as NSString).lastPathComponent)
+        }
+        for project in transitions.approvals(claude, enabled: shouldNotify, now: Date()) {
             let content = NotificationContent.make(project: project)
-            post(title: content.title, body: content.body)
+            post(content.title, content.body)
         }
     }
 
     func apply(timer: TimerSlice, enabled: Bool) {
-        if transitions.timer(timer), enabled { post(title: "Timer finished", body: "") }
+        if transitions.timer(timer), enabled { post("Timer finished", "") }
     }
 
     func requestAuthorization() {
         UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { _, _ in }
     }
 
-    private func post(title: String, body: String) {
+    nonisolated private static func postNotification(title: String, body: String) {
         let content = UNMutableNotificationContent()
         content.title = title
         content.body = body

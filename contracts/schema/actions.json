@@ -258,7 +258,7 @@
       ],
       "properties": {
         "request": {
-          "$ref": "#/$defs/ClaudeInstallParams"
+          "$ref": "#/$defs/ClaudeInstallApplyParams"
         },
         "response": {
           "title": "ClaudeInstallApplyResponse",
@@ -1612,6 +1612,19 @@
             "terminal",
             "clipboard"
           ]
+        }
+      }
+    },
+    "ClaudeInstallApplyParams": {
+      "title": "ClaudeInstallApplyParams",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "agent": {
+          "$ref": "slices/claude.json#/$defs/AgentKind"
+        },
+        "previewId": {
+          "type": "string"
         }
       }
     },

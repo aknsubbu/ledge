@@ -31,7 +31,8 @@ if [ ! -x "$binary" ] || [ -L "$app" ] || [ -L "$dot" ]; then
   exit 1
 fi
 args=(--uninstall-hooks)
-if [ "$custom_home" = true ]; then args+=(--home "$home"); fi
+# With --config-dir alone the app only cleans Claude; the other agents' hooks need a home to be found under.
+if [ "$custom_home" = true ] || [ -n "$config" ]; then args+=(--home "$home"); fi
 if [ -n "$config" ]; then args+=(--config-dir "$config"); fi
 if ! "$binary" "${args[@]}"; then
   echo 'Hook removal failed. The app and shims were kept.' >&2

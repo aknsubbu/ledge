@@ -370,4 +370,44 @@ func sha(_ d: Data) -> String { SHA256.hash(data: d).map { String(format: "%02x"
         _ = try await svc.handle(action: "claude.install.uninstall", params: params)
         #expect(try JSONDecoder().decode(JSONValue.self, from: Data(contentsOf: configURL)) == original)
     }
+
+    @Test func reviewApplyRequiresTheReturnedPreviewId() async throws {
+        let rig = try InstallRig(initial: "{}")
+        func previewID() async throws -> String {
+            let data = try await rig.call("claude.install.preview")
+            return try #require(JSONDecoder().decode(JSONValue.self, from: data)["previewId"]?.stringValue)
+        }
+        func apply(_ id: String) async throws {
+            let params = try JSONEncoder().encode(["previewId": id])
+            _ = try await rig.service.handle(action: "claude.install.apply", params: params)
+        }
+        let stale = try await previewID()
+        let current = try await previewID()
+        #expect(current != stale)
+        do { try await apply(stale); Issue.record("stale preview applied") }
+        catch let e as LedgeError { #expect(e.code == .invalidState && e.message == "preview again") }
+        #expect(try rig.settingsBytes() == Data("{}".utf8))
+        try await apply(current)
+        #expect(try !rig.backups().isEmpty)
+    }
+
+    @Test func reviewDuplicateKeysInUTF16Config() async throws {
+        let rig = try InstallRig()
+        let clean = try #require(#"{"set":[{"key":1},{"key":2}]}"#.data(using: .utf16LittleEndian))
+        try clean.write(to: rig.settings)
+        _ = try await rig.preview()
+        let repeated = try #require(#"{"set":[{"key":1,"key":2}]}"#.data(using: .utf16LittleEndian))
+        try repeated.write(to: rig.settings)
+        await #expect(throws: LedgeError.self) { _ = try await rig.preview() }
+        #expect(try rig.settingsBytes() == repeated)
+    }
+
+    @Test(arguments: [#"{"same":1,"same":2}"#, #"{"objects":[{"key":true,"\u006bey":false}]}"#])
+    func reviewDuplicateConfigRefused(_ input: String) async throws {
+        let rig = try InstallRig(initial: input)
+        await #expect(throws: LedgeError.self) { _ = try await rig.preview() }
+        #expect(try rig.settingsBytes() == Data(input.utf8))
+        #expect(try rig.backups().isEmpty)
+    }
+
 }

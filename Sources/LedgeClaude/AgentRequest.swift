@@ -21,7 +21,7 @@ struct AgentRequest: Sendable, Equatable {
             (input, ambiguousInput) = Self.resolveInput(in: payload, keys: ["tool_input"])
         case .copilot:
             sessionId = payload["sessionId"]?.stringValue ?? payload["session_id"]?.stringValue ?? ""
-            name = payload["toolName"]?.stringValue ?? payload["tool_name"]?.stringValue
+            name = Self.resolveToolName(in: payload)
             (input, ambiguousInput) = Self.resolveInput(in: payload, keys: ["toolArgs", "toolInput", "tool_input"])
         case .antigravity:
             sessionId = payload["conversationId"]?.stringValue ?? ""
@@ -30,7 +30,7 @@ struct AgentRequest: Sendable, Equatable {
             ambiguousInput = false
         case .grok:
             sessionId = payload["session_id"]?.stringValue ?? payload["sessionId"]?.stringValue ?? ""
-            name = Self.resolveGrokToolName(in: payload)
+            name = Self.resolveToolName(in: payload)
             (input, ambiguousInput) = Self.resolveInput(in: payload, keys: ["tool_input", "toolInput"])
         }
 
@@ -43,7 +43,7 @@ struct AgentRequest: Sendable, Equatable {
             args = parsed
             // Show the original argument text, number spellings included. With a repeated key we cannot tell what
             // would run, so there is nothing safe to show: no detail means no approval is offered.
-            detail = Self.hasRepeatedKey(raw) ? nil : ToolSummarizer.sanitize(raw)
+            detail = hasRepeatedJSONKey(raw) ? nil : ToolSummarizer.sanitize(raw)
         } else {
             args = ambiguousInput ? nil : input
             let encoder = JSONEncoder()
@@ -61,7 +61,7 @@ struct AgentRequest: Sendable, Equatable {
         }
     }
 
-    private static func resolveGrokToolName(in payload: JSONValue) -> String? {
+    private static func resolveToolName(in payload: JSONValue) -> String? {
         let present = ["tool_name", "toolName"].compactMap { payload[$0] }
         guard let first = present.first?.stringValue,
               present.dropFirst().allSatisfy({ $0.stringValue == first }) else {
@@ -82,31 +82,32 @@ struct AgentRequest: Sendable, Equatable {
         return (first, false)
     }
 
-    /// JSON parsers disagree on which copy of a repeated key wins. `json` must already be valid JSON.
-    private static func hasRepeatedKey(_ json: String) -> Bool {
-        let bytes = Array(json.utf8)
-        var open: [Set<String>] = []   // keys seen in each enclosing object or array
-        var i = 0
-        while i < bytes.count {
-            switch bytes[i] {
-            case UInt8(ascii: "{"), UInt8(ascii: "["): open.append([])
-            case UInt8(ascii: "}"), UInt8(ascii: "]"): _ = open.popLast()
-            case UInt8(ascii: "\""):
-                var end = i + 1
-                while end < bytes.count, bytes[end] != UInt8(ascii: "\"") { end += bytes[end] == UInt8(ascii: "\\") ? 2 : 1 }
-                guard end < bytes.count else { return true }
-                var next = end + 1
-                while next < bytes.count, [9, 10, 13, 32].contains(bytes[next]) { next += 1 }
-                // A string followed by a colon is a key. Compare it decoded, so escapes cannot disguise a repeat.
-                if next < bytes.count, bytes[next] == UInt8(ascii: ":"), !open.isEmpty {
-                    guard let key = try? JSONDecoder().decode(String.self, from: Data(bytes[i...end])),
-                          open[open.count - 1].insert(key).inserted else { return true }
-                }
-                i = end
-            default: break
+}
+
+/// JSON parsers disagree on which copy of a repeated key wins. `json` must already be valid JSON.
+func hasRepeatedJSONKey(_ json: String) -> Bool {
+    let bytes = Array(json.utf8)
+    var open: [Set<String>] = []   // keys seen in each enclosing object or array
+    var i = 0
+    while i < bytes.count {
+        switch bytes[i] {
+        case UInt8(ascii: "{"), UInt8(ascii: "["): open.append([])
+        case UInt8(ascii: "}"), UInt8(ascii: "]"): _ = open.popLast()
+        case UInt8(ascii: "\""):
+            var end = i + 1
+            while end < bytes.count, bytes[end] != UInt8(ascii: "\"") { end += bytes[end] == UInt8(ascii: "\\") ? 2 : 1 }
+            guard end < bytes.count else { return true }
+            var next = end + 1
+            while next < bytes.count, [9, 10, 13, 32].contains(bytes[next]) { next += 1 }
+            // A string followed by a colon is a key. Compare it decoded, so escapes cannot disguise a repeat.
+            if next < bytes.count, bytes[next] == UInt8(ascii: ":"), !open.isEmpty {
+                guard let key = try? JSONDecoder().decode(String.self, from: Data(bytes[i...end])),
+                      open[open.count - 1].insert(key).inserted else { return true }
             }
-            i += 1
+            i = end
+        default: break
         }
-        return false
+        i += 1
     }
+    return false
 }

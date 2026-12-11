@@ -67,7 +67,7 @@ import LedgeCore
         let args: JSONValue = .object(["command": .string("pwd"), "content": .string(String(repeating: "x", count: 4000) + "end")])
         let payload: JSONValue = .object([
             "sessionId": .string("first"), "session_id": .string("other"),
-            "toolName": .string("bash"), "tool_name": .string("other"),
+            "toolName": .string("bash"), "tool_name": .string("bash"),
             "toolArgs": .string(String(decoding: try JSONEncoder().encode(args), as: UTF8.self)), "toolInput": .null,
         ])
         let r = AgentRequest(HookIngest(event: "permissionRequest", payload: payload, ts: 1, agent: .copilot), agent: .copilot)
@@ -255,4 +255,13 @@ import LedgeCore
         #expect(rgConflict.summary == "run_terminal_command")
         #expect(try parseJSON(#require(rgConflict.detail)) == grokConflict)
     }
+
+    @Test func reviewCopilotConflictingNamesExposeWholeRequest() throws {
+        let payload = try parseJSON(#"{"toolName":"read","tool_name":"bash","toolArgs":{"command":"pwd"}}"#)
+        let request = AgentRequest(HookIngest(event: "permissionRequest", payload: payload, ts: 1, agent: .copilot), agent: .copilot)
+        #expect(request.tool == "Tool")
+        #expect(request.summary == "Tool")
+        #expect(try parseJSON(#require(request.detail)) == payload)
+    }
+
 }

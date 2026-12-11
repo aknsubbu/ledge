@@ -44,7 +44,11 @@ public enum HookMain {
             if agent == .grok || agent == .antigravity {
                 for sig in terminationSignals { signal(sig, SIG_IGN) }
             }
-            writeAll(fd: STDOUT_FILENO, output)
+            let complete = output.withUnsafeBytes { buffer in
+                guard let base = buffer.baseAddress else { return true }
+                return writeAll(fd: STDOUT_FILENO, bytes: base, count: buffer.count)
+            }
+            if !complete && agent == .grok { return 2 }
         }
         return 0
     }
@@ -109,7 +113,10 @@ public enum HookMain {
         var action = sigaction()
         action.sa_mask = mask
         switch agent {
-        case .grok: action.__sigaction_u.__sa_handler = { _ in HookMain.exitWithReply(AgentReply.grokNone) }
+        case .grok: action.__sigaction_u.__sa_handler = { _ in
+            let reply = AgentReply.grokNone
+            _exit(writeAll(fd: STDOUT_FILENO, bytes: reply.utf8Start, count: reply.utf8CodeUnitCount) ? 0 : 2)
+        }
         case .antigravity: action.__sigaction_u.__sa_handler = { _ in HookMain.exitWithReply(AgentReply.antigravityNone) }
         default: action.__sigaction_u.__sa_handler = { _ in _exit(0) }
         }

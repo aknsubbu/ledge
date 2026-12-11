@@ -68,7 +68,9 @@ public enum AgentHookPlanner {
                 changes.append(InstallChange(kind: .addHook, event: "permissionRequest", detail: "Set hooks version"))
             }
         case .antigravity:
-            try mergeAntigravity(&root, hook: hook, holdSec: holdSec, changes: &changes)
+            let entry = desiredHookEntry(agent: agent, event: "PreToolUse", hook: hook, holdSec: holdSec)
+            try mergeGroupedHook(&root, event: "PreToolUse", agent: agent, hook: hook, desired: entry,
+                                 container: "ledge", matcher: antigravityMatcher, changes: &changes)
         }
 
         let newSettings = JSONValue.object(root)
@@ -98,10 +100,7 @@ public enum AgentHookPlanner {
         case .copilot:
             changed = try unmergeFlatHook(&root, event: "permissionRequest", hook: hook)
         case .antigravity:
-            if root["ledge"] != nil {
-                root["ledge"] = nil
-                changed = true
-            }
+            changed = try unmergeGroupedHook(&root, event: "PreToolUse", agent: agent, hook: hook, container: "ledge")
         }
 
         return InstallPlanner.Uninstalled(settings: .object(root), changed: changed)
@@ -137,51 +136,51 @@ public enum AgentHookPlanner {
         agent: AgentKind,
         hook: String,
         desired: JSONValue,
+        container: String = "hooks",
+        matcher: String? = nil,
         changes: inout [InstallChange]
     ) throws {
-        var hooksObj = try objectMember(root["hooks"], name: "hooks")
-        var groups = try arrayMember(hooksObj[event], name: "hooks.\(event)")
-
-        var found = false
-        var updated = false
-        for gi in groups.indices {
-            guard var group = groups[gi].objectValue, var entries = group["hooks"]?.arrayValue else { continue }
-            var groupChanged = false
-            for hi in entries.indices {
-                guard ownsEntry(entries[hi], event: event, agent: agent, hook: hook) else { continue }
-                found = true
-                if entries[hi] != desired {
-                    entries[hi] = desired
-                    groupChanged = true
-                    updated = true
-                }
+        var hooksObj = try objectMember(root[container], name: container)
+        let groups = try arrayMember(hooksObj[event], name: "\(container).\(event)")
+        var desiredGroup: [String: JSONValue] = ["hooks": .array([desired])]
+        desiredGroup["matcher"] = matcher.map(JSONValue.string)
+        var installed = false
+        var merged: [JSONValue] = []
+        for group in groups {
+            guard var obj = group.objectValue, let entries = obj["hooks"]?.arrayValue else {
+                merged.append(group)
+                continue
             }
-            if groupChanged {
-                group["hooks"] = .array(entries)
-                groups[gi] = .object(group)
+            let foreign = entries.filter { !ownsEntry($0, event: event, agent: agent, hook: hook) }
+            guard foreign.count != entries.count else {
+                merged.append(group)
+                continue
+            }
+            if !installed, foreign.isEmpty, obj["matcher"] == desiredGroup["matcher"] {
+                obj["hooks"] = .array([desired])
+                merged.append(.object(obj))
+                installed = true
+            } else if !foreign.isEmpty || obj.keys.contains(where: { $0 != "hooks" && $0 != "matcher" }) {
+                obj["hooks"] = .array(foreign)
+                merged.append(.object(obj))
             }
         }
-
-        if !found {
-            groups.append(.object(["hooks": .array([desired])]))
-            changes.append(InstallChange(kind: .addHook, event: event, detail: "Add \(event) hook"))
-        } else if updated {
-            changes.append(InstallChange(kind: .addHook, event: event, detail: "Update \(event) hook"))
-        } else {
-            return
-        }
-        hooksObj[event] = .array(groups)
-        root["hooks"] = .object(hooksObj)
+        if !installed { merged.append(.object(desiredGroup)) }
+        guard merged != groups else { return }
+        hooksObj[event] = .array(merged)
+        root[container] = .object(hooksObj)
+        changes.append(InstallChange(kind: .addHook, event: event, detail: "Install \(event) hook"))
     }
 
     private static func unmergeGroupedHook(
         _ root: inout [String: JSONValue],
         event: String,
         agent: AgentKind,
-        hook: String
+        hook: String,
+        container: String = "hooks"
     ) throws -> Bool {
-        guard let h = root["hooks"] else { return false }
-        var hooksObj = try objectMember(h, name: "hooks")
+        guard let h = root[container] else { return false }
+        var hooksObj = try objectMember(h, name: container)
         guard let g = hooksObj[event], case .array(let groups) = g else { return false }
 
         var changed = false
@@ -197,14 +196,14 @@ public enum AgentHookPlanner {
                 continue
             }
             changed = true
-            if !remaining.isEmpty {
+            if !remaining.isEmpty || obj.keys.contains(where: { $0 != "hooks" && $0 != "matcher" }) {
                 obj["hooks"] = .array(remaining)
                 kept.append(.object(obj))
             }
         }
         guard changed else { return false }
         hooksObj[event] = kept.isEmpty ? nil : .array(kept)
-        root["hooks"] = hooksObj.isEmpty ? nil : .object(hooksObj)
+        root[container] = hooksObj.isEmpty ? nil : .object(hooksObj)
         return true
     }
 
@@ -265,33 +264,6 @@ public enum AgentHookPlanner {
             root["version"] = nil
         }
         return true
-    }
-
-    private static func mergeAntigravity(
-        _ root: inout [String: JSONValue],
-        hook: String,
-        holdSec: Int,
-        changes: inout [InstallChange]
-    ) throws {
-        let entry = desiredHookEntry(agent: .antigravity, event: "PreToolUse", hook: hook, holdSec: holdSec)
-        let desired = JSONValue.object([
-            "PreToolUse": .array([
-                .object([
-                    "matcher": .string(antigravityMatcher),
-                    "hooks": .array([entry]),
-                ]),
-            ]),
-        ])
-
-        if let existing = root["ledge"] {
-            guard existing.objectValue != nil else { throw PlanError.malformed("ledge is not an object") }
-            guard existing != desired else { return }
-            root["ledge"] = desired
-            changes.append(InstallChange(kind: .addHook, event: "PreToolUse", detail: "Update PreToolUse hook"))
-        } else {
-            root["ledge"] = desired
-            changes.append(InstallChange(kind: .addHook, event: "PreToolUse", detail: "Add PreToolUse hook"))
-        }
     }
 
     private static func objectMember(_ value: JSONValue?, name: String) throws -> [String: JSONValue] {

@@ -228,4 +228,18 @@ import Testing
             #expect(server.requests.count == 5)
         }
     }
+
+    @Test(arguments: [false, true])
+    func reviewGrokBrokenReplyExitsTwo(onSignal: Bool) throws {
+        try HookBinaryTests().withServer(.reply(status: 200, body: Self.grokNone, delay: 0.5)) { server, dir in
+            let (process, out, _) = try ShimProcess.start("ledge-hook", args: ["PreToolUse", "--agent", "grok"],
+                                                        env: ShimProcess.env(home: dir), stdin: Self.grok())
+            try out.fileHandleForReading.close()
+            try #require(server.waitForRequests(1))
+            if onSignal { #expect(kill(process.processIdentifier, SIGTERM) == 0) }
+            process.waitUntilExit()
+            #expect(process.terminationStatus == 2)
+        }
+    }
+
 }
