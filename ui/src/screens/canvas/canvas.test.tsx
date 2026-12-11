@@ -216,7 +216,7 @@ test('navigating away and back preserves the drawn canvas and its undo history',
   fireEvent.pointerUp(drawing)
   const beforeStroke = ctx.getImageData.mock.results[0]!.value
 
-  fireEvent.click(screen.getByRole('button', { name: 'Claude' }))
+  fireEvent.click(screen.getByRole('button', { name: 'AI' }))
   await waitFor(() => expect(screen.queryByRole('button', { name: 'Grab Mac screen' })).toBeNull())
   fireEvent.click(screen.getByRole('button', { name: 'Canvas' }))
   await screen.findByRole('button', { name: 'Grab Mac screen' })

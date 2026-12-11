@@ -7,7 +7,7 @@ const ITEMS: { name: ScreenName; label: string; icon: ReactNode }[] = [
   { name: 'home', label: 'Home', icon: <path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z" /> },
   {
     name: 'claude',
-    label: 'Claude',
+    label: 'AI',
     icon: (
       <>
         <path d="M4 5h16v11H11l-5 4v-4H4z" />

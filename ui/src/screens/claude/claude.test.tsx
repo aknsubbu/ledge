@@ -3,6 +3,8 @@ import { expect, test } from 'vitest'
 import type { Session } from '../../contract'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { Toast } from '../../components/Toast'
+import { ApprovalModal } from '../../components/approval/ApprovalModal'
+import { useApprovalModal } from '../../components/approval/useApprovalModal'
 import { fx, renderScreen } from '../../test/harness'
 import Claude from './index'
 import { SessionCard } from './SessionCard'
@@ -178,4 +180,77 @@ test('Claude.limitCardCountsSessionsByStatus', () => {
   const sessions = (['needsYou', 'working', 'working', 'done'] as const).map((status, i) => ({ ...byStatus('working'), id: `s${i}`, status }))
   renderScreen(<Claude />, { slices: slices({ claude: { ...fx('claude'), data: { sessions, approvals: [] } } }), now: NOW })
   expect(screen.getByText('1 needs you · 2 working · 1 done')).toBeTruthy()
+})
+
+test('shows a usage row for each agent with percent used', () => {
+  renderScreen(<Claude />, { slices: slices({ claude: fx('claude', 'agents'), usage: fx('usage', 'agents') }), now: NOW })
+  const codexRow = screen.getByText('Codex').closest('[data-agent="codex"]') as HTMLElement
+  expect(codexRow).toBeTruthy()
+  expect(codexRow.textContent).toContain('5-hour')
+  expect(codexRow.textContent).toContain('%')
+  expect(screen.getByText('Antigravity').closest('[data-agent="antigravity"]')?.textContent).toContain('0%')
+  expect(screen.getByText('Copilot').closest('[data-agent="copilot"]')?.textContent).toContain('30%')
+})
+
+test('an unreadable agent says so and never shows 0%', () => {
+  renderScreen(<Claude />, { slices: slices({ claude: fx('claude', 'agents'), usage: fx('usage', 'agents') }), now: NOW })
+  const grokRow = screen.getByText('Grok').closest('[data-agent="grok"]') as HTMLElement
+  expect(grokRow).toBeTruthy()
+  expect(grokRow.textContent).toContain("Couldn't read usage")
+  expect(grokRow.textContent).not.toContain('0%')
+})
+
+test('shows as of time only when agent usage is older than 15 minutes', () => {
+  const u = fx('usage', 'agents')
+  const data = u.data as { agents: { agent: string; windows: { label: string; usedPct: number }[]; asOf?: number }[] }
+  data.agents[0]!.asOf = NOW - 900 // exactly 15 minutes: should not show
+  data.agents[2]!.asOf = NOW - 901 // older than 15 minutes: should show
+  renderScreen(<Claude />, { slices: slices({ claude: fx('claude', 'agents'), usage: u }), now: NOW })
+  expect(screen.getByText('Codex').closest('[data-agent="codex"]')!.textContent).not.toContain('as of')
+  expect(screen.getByText('Copilot').closest('[data-agent="copilot"]')!.textContent).toMatch(/as of \d\d:\d\d/)
+})
+
+test('a request with no session card is listed and opens the popup', () => {
+  useApprovalModal.setState({ openId: undefined, deciding: undefined })
+  renderScreen(
+    <>
+      <Claude />
+      <ApprovalModal />
+    </>,
+    { slices: slices({ claude: fx('claude', 'agents'), usage: fx('usage', 'agents') }), now: NOW },
+  )
+  const codexItem = screen.getByText('Codex · ledge').closest('[data-agent="codex"]') as HTMLElement
+  expect(codexItem).toBeTruthy()
+  expect(codexItem.textContent).toContain('Run npm test')
+  fireEvent.click(within(codexItem).getByRole('button', { name: 'Review' }))
+  expect(useApprovalModal.getState().openId).toBe('appr-codex')
+  expect(screen.getByText('Codex · ledge wants to use exec_command')).toBeTruthy()
+})
+
+test('WaitingList hides when no approvals are pending and UsageList renders long labels', () => {
+  const claude = fx('claude')
+  ;(claude.data as { approvals: { state: string }[] }).approvals.forEach((a) => {
+    a.state = 'allowed'
+  })
+  const u = fx('usage', 'agents')
+  const data = u.data as { agents: { agent: string; windows: { label: string; usedPct: number }[] }[] }
+  data.agents[1]!.windows = [{ label: 'Gemini Models 5-hour', usedPct: 24 }]
+  renderScreen(<Claude />, { slices: slices({ claude, usage: u }), now: NOW })
+  expect(document.querySelector('.waiting-list')).toBeNull()
+  expect(screen.getByText('Antigravity').closest('[data-agent="antigravity"]')!.textContent).toContain('Gemini Models 5-hour 24%')
+})
+
+test('scrolls waiting list, limit card, usage list and sessions in one region above the fixed prompt strip', () => {
+  const claude = fx('claude')
+  const agentsClaude = fx('claude', 'agents')
+  ;(claude.data as { approvals: unknown[] }).approvals = (agentsClaude.data as { approvals: unknown[] }).approvals
+  renderScreen(<Claude />, { slices: slices({ claude, usage: fx('usage', 'agents') }), now: NOW })
+  const section = document.getElementById('claude')!
+  const scroller = section.querySelector('.claude-scroll')!
+  const strip = section.querySelector('.strip')!
+  expect(scroller).toBeTruthy()
+  expect(strip.parentElement).toBe(section)
+  expect(scroller.contains(strip)).toBe(false)
+  const children = [...scroller.children]
+  expect(children.map((el) => el.className)).toEqual(['w waiting-list', 'w lim', 'w usage-list', 'three'])
 })
