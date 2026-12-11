@@ -44,9 +44,8 @@ Design: `docs/superpowers/specs/2026-12-10-multi-agent-usage-approvals-design.md
 **Not yet tried against the real tools.** No hook has been installed and no live approval has run. Do the checks in Task 8, step 4 of the plan, one tool at a time. Config paths and tool names come from each tool's documentation. If every real Grok request is denied, look first at the duplicate-key rejection in `Sources/LedgeShimCore/HookEnvelope.swift`.
 
 Known gaps:
-- The hook path is written unquoted into the other tools' configs, so it breaks if the home folder path contains a space.
 - Disconnect leaves an empty `ledge.json` behind for Copilot and Grok.
-- A view-only paired device counts as someone watching, so requests wait for it although it cannot answer.
+- After changing the approval timeout in Settings, press Connect again for each tool. Until then the hook still gives up after the old time.
 - Grok reported 51% used while refusing work for a usage limit, so its figure can read low.
 
 ## Branch and gate state
