@@ -98,4 +98,16 @@ import LedgeProto
         await hub.clientDisconnected()
         #expect(await hub.connectedClients == 0)
     }
+
+    @Test func onlyRemoteClientsAreCountedAsRemote() async throws {
+        let hub = Hub(paths: try makeTestPaths())
+        await hub.clientConnected()
+        #expect(await hub.remoteClients == 0)
+        await hub.clientConnected(remote: true)
+        #expect(await hub.remoteClients == 1)
+        #expect(await hub.connectedClients == 2)
+        await hub.clientDisconnected(remote: true)
+        #expect(await hub.remoteClients == 0)
+        #expect(await hub.connectedClients == 1)
+    }
 }

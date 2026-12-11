@@ -28,6 +28,8 @@ public actor SessionRegistry: SessionMetricsUpdating, SessionReading, SessionMan
     private let logger: LedgeLogging
     private let capabilities: @Sendable () -> TerminalCapabilities?
     private var publisher: (@Sendable (ClaudeSlice) async -> Void)?
+    // The socket handler and the service started by Composition share this registry.
+    private var watcher: @Sendable () async -> Bool = { false }
     private var sessions: [String: Entry] = [:]
     private var externals: [Session] = []
     private var dirty = false
@@ -74,6 +76,19 @@ public actor SessionRegistry: SessionMetricsUpdating, SessionReading, SessionMan
     }
 
     // MARK: hooks
+
+    func setWatcher(_ watcher: @escaping @Sendable () async -> Bool) { self.watcher = watcher }
+    func isWatched() async -> Bool { await watcher() }
+
+    func hold(_ request: AgentRequest) async -> HeldApproval? {
+        guard let detail = request.detail else { return nil }
+        let (approval, stream) = await broker.create(sessionId: "\(request.agent.rawValue):\(request.sessionId)",
+                                                     tool: request.tool, summary: request.summary, detail: detail,
+                                                     cwd: request.cwd, agent: request.agent)
+        guard approval.state == .pending else { return nil }
+        markDirty()
+        return HeldApproval(id: approval.id, stream: stream)
+    }
 
     /// Applies a hook event. For a `PermissionRequest` returns the held approval the caller must wait on
     /// (nil for every other event, a missing session id, or after shutdown: reply `none`).
@@ -158,7 +173,7 @@ public actor SessionRegistry: SessionMetricsUpdating, SessionReading, SessionMan
     /// `claude.decide`. `interrupt` (deny only) leaves the session `idle`: no `Stop` fires after an interrupt (S1).
     public func decide(approvalId: String, _ decision: ApprovalDecision, interrupt: Bool) async throws {
         let a = try await broker.decide(id: approvalId, decision)
-        if await broker.pendingCount(sessionId: a.sessionId) == 0, var e = sessions[a.sessionId] {
+        if a.agent == nil, await broker.pendingCount(sessionId: a.sessionId) == 0, var e = sessions[a.sessionId] {
             e.session.status = interrupt ? .idle : .working
             sessions[a.sessionId] = e
         }
@@ -168,7 +183,7 @@ public actor SessionRegistry: SessionMetricsUpdating, SessionReading, SessionMan
     /// The shim went away while its approval was held (shim killed, hook timeout): release it; the session is no longer blocked on us.
     public func heldCancelled(approvalId: String) async {
         guard let a = await broker.resolveHeld(id: approvalId, as: .resolvedElsewhere) else { return }
-        if await broker.pendingCount(sessionId: a.sessionId) == 0, var e = sessions[a.sessionId], e.session.status == .needsYou {
+        if a.agent == nil, await broker.pendingCount(sessionId: a.sessionId) == 0, var e = sessions[a.sessionId], e.session.status == .needsYou {
             e.session.status = .working
             sessions[a.sessionId] = e
         }

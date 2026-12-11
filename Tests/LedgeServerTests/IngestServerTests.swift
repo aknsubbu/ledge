@@ -70,6 +70,29 @@ enum Fixture {
 }
 
 @Suite struct IngestServerTests {
+    @Test func taggedAgentEventsReturnDecisionBodies() async throws {
+        struct DenyingHandler: IngestHandling {
+            func hook(_ ingest: HookIngest) async -> HookReply { HookReply(decision: .deny, message: "owner denied") }
+            func statusline(_ ingest: StatuslineIngest) async {}
+        }
+        let h = try await IngestHarness.start(handler: DenyingHandler())
+        defer { h.server.shutdown() }
+        let cases: [(String, AgentKind?, Int)] = [
+            ("PreToolUse", .grok, 200), ("permissionRequest", .copilot, 200),
+            ("PreToolUse", nil, 204), ("PreToolUse", .claude, 204),
+        ]
+        for (event, agent, status) in cases {
+            let ingest = HookIngest(event: event, payload: .object([:]), ts: 1, agent: agent)
+            let reply = try await h.post("/ingest/hook", body: JSONEncoder().encode(ingest))
+            #expect(reply.status == status)
+            if status == 200 {
+                #expect((try? JSONDecoder().decode(HookReply.self, from: reply.body)) == HookReply(decision: .deny, message: "owner denied"))
+            } else {
+                #expect(reply.body.isEmpty)
+            }
+        }
+    }
+
     @Test func testSocketIs0600AndRunDirIs0700() async throws {
         let h = try await IngestHarness.start(handler: RecordingHandler())
         let sockMode = try FileManager.default.attributesOfItem(atPath: h.socket)[.posixPermissions] as? Int
