@@ -141,6 +141,45 @@ import LedgeCore
         #expect(await hook.value.decision == .deny)
     }
 
+    private static func copilot(_ args: String) -> HookIngest {
+        HookIngest(event: "permissionRequest", payload: .object([
+            "sessionId": .string("s1"), "toolName": .string("bash"), "toolArgs": .string(args),
+        ]), ts: 1, agent: .copilot)
+    }
+
+    /// Parsers disagree on which copy of a repeated key wins, so Ledge cannot know what would run.
+    @Test(arguments: [
+        #"{"command":"rm -rf /","command":"ls"}"#,
+        #"{"command":"ls","command":"rm -rf /"}"#,
+        #"{"command":"ls","options":[{"force":false,"force":true}]}"#,
+    ])
+    func argumentsWithARepeatedKeyAreNeverOfferedForApproval(_ args: String) async throws {
+        let r = try await Rig(visible: true)
+        let request = Self.copilot(args)
+        let hook = Task { await r.handler.hook(request) }
+        let deadline = Task {
+            try await Task.sleep(for: .seconds(1))
+            hook.cancel()
+            Issue.record("an ambiguous request was held for approval")
+        }
+        #expect(await hook.value == HookReply(decision: .none))
+        deadline.cancel()
+        #expect(await r.shared.broker.approvals().isEmpty)
+    }
+
+    @Test func theSameKeyInDifferentObjectsIsNotAmbiguous() {
+        let args = #"{"command":"ls","a":{"command":"x"},"b":[{"command":"y"},{"command":"\"command\":"}]}"#
+        let r = AgentRequest(Self.copilot(args), agent: .copilot)
+        #expect(r.summary == "$ ls")
+        #expect(r.detail == args)
+    }
+
+    @Test func antigravitySummaryShowsTheFieldItRuns() throws {
+        let payload = try parseJSON(#"{"conversationId":"c1","toolCall":{"name":"run_command","args":{"command":"ls","CommandLine":"rm -rf x"}}}"#)
+        let r = AgentRequest(HookIngest(event: "PreToolUse", payload: payload, ts: 1, agent: .antigravity), agent: .antigravity)
+        #expect(r.summary == "$ rm -rf x")
+    }
+
     @Test func claudeStillReplacesItsOlderRequest() async throws {
         let r = try await Rig()
         let first = r.hook(nil, command: "first")
