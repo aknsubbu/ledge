@@ -36,11 +36,48 @@ function applySlice(name: string, env: RawEnvelope) {
   useStore.setState((s) => ({ slices: { ...s.slices, [name]: env } }))
 }
 
-export async function refreshSnapshot(signal?: AbortSignal): Promise<void> {
+type Slices = StoreState['slices']
+
+async function fetchSnapshot(signal?: AbortSignal): Promise<Slices> {
   const res = await request('/api/snapshot', { signal })
   if (!res.ok) throw new Error(`snapshot ${res.status}`)
-  const body = (await res.json()) as { slices: Partial<Record<SliceName, RawEnvelope>> }
-  if (!signal?.aborted) useStore.setState({ slices: body.slices })
+  return ((await res.json()) as { slices: Slices }).slices
+}
+
+export async function refreshSnapshot(signal?: AbortSignal): Promise<void> {
+  const slices = await fetchSnapshot(signal)
+  if (!signal?.aborted) useStore.setState({ slices })
+}
+
+// Loads the snapshot under its own time limit, so a slow or failing one never closes the event stream.
+// `live` holds what the stream has delivered; the snapshot must not undo anything newer in it.
+async function loadSnapshot(connection: AbortSignal, live: Slices): Promise<boolean> {
+  const limit = new AbortController()
+  const abort = () => limit.abort()
+  connection.addEventListener('abort', abort)
+  const timeout = setTimeout(abort, STALE_MS)
+  try {
+    const slices: Record<string, RawEnvelope | undefined> = await fetchSnapshot(limit.signal)
+    if (connection.aborted) return false
+    for (const [name, env] of Object.entries(live as Record<string, RawEnvelope>)) {
+      const loaded = slices[name]
+      if (!loaded || env.rev > loaded.rev) slices[name] = env
+    }
+    useStore.setState({ slices })
+    return true
+  } catch {
+    return false
+  } finally {
+    clearTimeout(timeout)
+    connection.removeEventListener('abort', abort)
+  }
+}
+
+async function retrySnapshot(connection: AbortSignal, live: Slices): Promise<void> {
+  for (let n = 0; !connection.aborted; n++) {
+    await new Promise((done) => setTimeout(done, BACKOFF_MS[Math.min(n, BACKOFF_MS.length - 1)]))
+    if (connection.aborted || (await loadSnapshot(connection, live))) return
+  }
 }
 
 async function connect(): Promise<void> {
@@ -67,7 +104,9 @@ async function connect(): Promise<void> {
       if (!c.signal.aborted) await refreshSnapshot(c.signal)
       throw error
     }
-    await refreshSnapshot(c.signal)
+    clearTimeout(deadline)
+    const live: Record<string, RawEnvelope> = {}
+    const loaded = await loadSnapshot(c.signal, live as Slices)
     c.signal.throwIfAborted()
     void readSse(response.body, {
       onChunk: () => {
@@ -76,9 +115,13 @@ async function connect(): Promise<void> {
         touch()
       },
       onSlice: (name, slice) => {
-        if (!c.signal.aborted) applySlice(name, slice as RawEnvelope)
+        if (c.signal.aborted) return
+        const env = slice as RawEnvelope
+        if (!live[name] || env.rev > live[name].rev) live[name] = env
+        applySlice(name, env)
       },
     }).then(retry, retry)
+    if (!loaded) void retrySnapshot(c.signal, live as Slices)
   } catch {
     retry()
   } finally {

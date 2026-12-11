@@ -36,21 +36,57 @@ public enum InstallPlanner {
     /// Written when the user's statusLine has no refresh interval, so usage keeps updating while idle (S3).
     public static let refreshIntervalSec = 5
 
-    // The GUI can emit a home-relative path and the CLI uses its absolute spelling.
-    // Match only whole commands emitted by the installer, including the event argument.
-    static func matchesShim(_ command: String, path: String) -> Bool {
-        guard !path.isEmpty else { return false }
-        if command == path { return true }
-        let home = NSHomeDirectory() + "/"
-        if path.hasPrefix("~/") { return command == home + path.dropFirst(2) }
-        if path.hasPrefix(home) { return command == "~/" + path.dropFirst(home.count) }
+    // The app writes a home-relative path, the CLI an absolute one, and people edit settings by hand. Match the whole
+    // command (executable plus its argument) however the home folder is spelled, and nothing more.
+    static func matchesShim(_ command: String, executable: String, argument: String? = nil) -> Bool {
+        guard !executable.isEmpty else { return false }
+        var rest = Substring(command.trimmingCharacters(in: .whitespaces))
+        if let argument {
+            guard rest.hasSuffix(argument) else { return false }
+            rest = rest.dropLast(argument.count)
+            guard rest.last?.isWhitespace == true else { return false }
+            while rest.last?.isWhitespace == true { rest = rest.dropLast() }
+        }
+        if rest.count > 1, let quote = rest.first, quote == "\"" || quote == "'", rest.last == quote {
+            rest = rest.dropFirst().dropLast()
+        }
+        let home = home(of: executable)
+        return expandHome(String(rest), home) == expandHome(executable, home)
+    }
+
+    /// The home folder the shim is installed under. `uninstall.sh --home` may name someone else's.
+    private static func home(of executable: String) -> String {
+        guard executable.hasPrefix("/"), let end = executable.range(of: "/.ledge/bin/", options: .backwards) else {
+            return NSHomeDirectory()
+        }
+        return String(executable[..<end.lowerBound])
+    }
+
+    private static func expandHome(_ path: String, _ home: String) -> String {
+        for prefix in ["~/", "$HOME/", "${HOME}/"] where path.hasPrefix(prefix) {
+            return home + "/" + path.dropFirst(prefix.count)
+        }
+        return path
+    }
+
+    /// True if our status line is run anywhere in the command. Saving such a command as the user's "original" would
+    /// make the wrapper run itself without end.
+    static func runsStatusline(_ command: String, shim: ShimPaths) -> Bool {
+        for name in ["/.ledge/bin/ledge-statusline", shim.statusline] where !name.isEmpty {
+            var rest = command[...]
+            while let found = rest.range(of: name) {
+                rest = rest[found.upperBound...]
+                // `ledge-statusline-custom` and friends are somebody else's programs.
+                guard let next = rest.first, next.isLetter || next.isNumber || "-_.".contains(next) else { return true }
+            }
+        }
         return false
     }
 
     private static func ownsHook(_ entry: JSONValue, event: String, shim: ShimPaths) -> Bool {
         guard hookEvents.contains(event), entry["type"]?.stringValue == "command",
               let command = entry["command"]?.stringValue else { return false }
-        return matchesShim(command, path: "\(shim.hook) \(event)")
+        return matchesShim(command, executable: shim.hook, argument: event)
     }
 
     public static func plan(settings: JSONValue, shim: ShimPaths, cfg: InstallConfig) throws -> InstallPlan {
@@ -152,11 +188,15 @@ public enum InstallPlanner {
             return
         }
         let current = sl["command"]?.stringValue
-        if let current, matchesShim(current, path: shim.statusline) {
+        if let current, matchesShim(current, executable: shim.statusline) {
             guard current != shim.statusline else { return }
             sl["command"] = .string(shim.statusline)
             root["statusLine"] = .object(sl)
             changes.append(InstallChange(kind: .replaceStatusLine, detail: "Update statusLine wrapper command"))
+            return
+        }
+        if let current, runsStatusline(current, shim: shim) {
+            changes.append(InstallChange(kind: .keep, detail: "Keep statusLine (it already runs Ledge's status line)"))
             return
         }
         sl["command"] = .string(shim.statusline)
@@ -206,7 +246,7 @@ public enum InstallPlanner {
             }
         }
 
-        if let sl = root["statusLine"], let cmd = sl["command"]?.stringValue, sl["type"]?.stringValue == "command", matchesShim(cmd, path: shim.statusline) {
+        if let sl = root["statusLine"], let cmd = sl["command"]?.stringValue, sl["type"]?.stringValue == "command", matchesShim(cmd, executable: shim.statusline) {
             root["statusLine"] = savedStatusLine
             changed = true
         }
