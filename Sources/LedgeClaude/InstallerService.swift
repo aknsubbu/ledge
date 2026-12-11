@@ -2,14 +2,17 @@ import Foundation
 import LedgeCore
 import LedgeProto
 
-/// Installs and removes Ledge's hooks and statusLine wrapper in Claude's `settings.json`.
-/// Every write is preceded by a diff preview and a byte-identical backup; `uninstall` removes only our entries.
+/// Installs and removes Ledge's hooks (and Claude's statusLine wrapper) across supported agents.
+/// Every write is preceded by a per-agent diff preview and a byte-identical backup; `uninstall` removes only our entries.
 public final class InstallerService: LedgeService, @unchecked Sendable {
     public let name = "installer"
 
-    private let target: Result<URL, LedgeError>
+    private let claudeTarget: Result<URL, LedgeError>
+    private let agentHome: URL?
+    private let agentEnv: [String: String]
     private let savedStatuslinePath: URL
     private let shim: ShimPaths
+    private let agentHookPath: String
     private let deployer: ShimDeployer?
     private let clock: LedgeClock
     private let logger: LedgeLogging
@@ -17,7 +20,7 @@ public final class InstallerService: LedgeService, @unchecked Sendable {
 
     private let lock = NSLock()
     private var hub: Hub?
-    private var pending: Pending?
+    private var pending: [AgentKind: Pending] = [:]
 
     private struct Stamp: Equatable {
         var exists: Bool
@@ -34,10 +37,18 @@ public final class InstallerService: LedgeService, @unchecked Sendable {
     }
 
     public init(settingsPath: URL, savedStatuslinePath: URL, shim: ShimPaths, deployer: ShimDeployer?, clock: LedgeClock = SystemClock(),
-                logger: LedgeLogging = NullLogger(), approvalTimeoutSec: Int? = nil) {
-        self.target = .success(settingsPath)
+                logger: LedgeLogging = NullLogger(), approvalTimeoutSec: Int? = nil,
+                agentHome: URL? = nil, agentEnv: [String: String] = [:]) {
+        self.claudeTarget = .success(settingsPath)
+        self.agentHome = agentHome
+        self.agentEnv = agentEnv
         self.savedStatuslinePath = savedStatuslinePath
         self.shim = shim
+        if shim.hook.hasPrefix("~/"), let agentHome {
+            self.agentHookPath = agentHome.appendingPathComponent(String(shim.hook.dropFirst(2))).path
+        } else {
+            self.agentHookPath = shim.hook
+        }
         self.deployer = deployer
         self.clock = clock
         self.logger = logger
@@ -48,13 +59,17 @@ public final class InstallerService: LedgeService, @unchecked Sendable {
     public init() {
         let paths = Paths.fromEnvironment()
         let logger = StderrLogger()
-        self.target = Result { try Self.defaultSettingsPath() }.mapError { $0 as? LedgeError ?? LedgeError(code: .internal, message: "\($0)") }
+        let env = ProcessInfo.processInfo.environment
+        self.claudeTarget = Result { try Self.defaultSettingsPath(env: env) }.mapError { $0 as? LedgeError ?? LedgeError(code: .internal, message: "\($0)") }
+        self.agentHome = FileManager.default.homeDirectoryForCurrentUser
+        self.agentEnv = env
         self.savedStatuslinePath = paths.originalStatusline
         let isDefault = paths == Paths.default()
         self.shim = ShimPaths(
             hook: isDefault ? "~/.ledge/bin/ledge-hook" : paths.binDir.appendingPathComponent("ledge-hook").path,
             statusline: isDefault ? "~/.ledge/bin/ledge-statusline" : paths.binDir.appendingPathComponent("ledge-statusline").path
         )
+        self.agentHookPath = paths.binDir.appendingPathComponent("ledge-hook").path
         self.deployer = ShimDeployer(paths: paths, logger: logger)
         self.clock = SystemClock()
         self.logger = logger
@@ -83,21 +98,40 @@ public final class InstallerService: LedgeService, @unchecked Sendable {
     public func handle(action: String, params: Data) async throws -> Data? {
         switch action {
         case "claude.install.preview":
-            return try JSONEncoder().encode(try await preview())
+            let agent = try Self.parseAgent(params)
+            return try JSONEncoder().encode(try await preview(agent: agent))
         case "claude.install.apply":
-            return try JSONEncoder().encode(ClaudeInstallApplyResult(backupPath: try apply()))
+            let agent = try Self.parseAgent(params)
+            return try JSONEncoder().encode(ClaudeInstallApplyResult(backupPath: try await apply(agent: agent)))
         case "claude.install.uninstall":
-            try uninstall()
+            let agent = try Self.parseAgent(params)
+            try uninstall(agent: agent)
             return Data("{}".utf8)
         default:
             return nil
         }
     }
 
+    private static func parseAgent(_ params: Data) throws -> AgentKind {
+        let data = params.isEmpty ? Data("{}".utf8) : params
+        guard let decoded = try? JSONDecoder().decode(ClaudeInstallParams.self, from: data) else {
+            throw LedgeError(code: .badRequest, message: "invalid parameters")
+        }
+        return decoded.agent ?? .claude
+    }
+
+    private func targetPath(for agent: AgentKind) throws -> URL {
+        if agent == .claude { return try claudeTarget.get() }
+        guard let agentHome else {
+            throw LedgeError(code: .unavailable, message: "No agent home configured")
+        }
+        return try AgentHookPlanner.configPath(agent, home: agentHome, env: agentEnv)
+    }
+
     // MARK: preview
 
-    func preview() async throws -> InstallPlan {
-        let settingsPath = try target.get()
+    func preview(agent: AgentKind = .claude) async throws -> InstallPlan {
+        let settingsPath = try targetPath(for: agent)
         let timeout: Int
         if let o = approvalTimeoutOverride { timeout = o }
         else if let hub = lock.withLock({ self.hub }) { timeout = await hub.settings().approvalTimeoutSec }
@@ -106,67 +140,90 @@ public final class InstallerService: LedgeService, @unchecked Sendable {
         let resolved = settingsPath.resolvingSymlinksInPath()
         let (value, stamp) = try readSettings(resolved)
         var planned: PlannedInstall
-        do { planned = try InstallPlanner.planned(settings: value, shim: shim, cfg: InstallConfig(approvalTimeoutSec: timeout)) }
-        catch { throw Self.badRequest(error) }
+        do {
+            if agent == .claude {
+                planned = try InstallPlanner.planned(settings: value, shim: shim, cfg: InstallConfig(approvalTimeoutSec: timeout))
+            } else {
+                planned = try AgentHookPlanner.planned(agent, config: value, hook: agentHookPath, holdSec: timeout)
+            }
+        } catch {
+            throw Self.badRequest(error)
+        }
         planned.plan.settingsPath = settingsPath.path
 
         var saved: JSONValue?
         var clearSaved = false
-        if let sl = value["statusLine"] {
-            if sl["type"]?.stringValue == "command", !(sl["command"]?.stringValue.map { InstallPlanner.runsStatusline($0, shim: shim) } ?? false) {
-                saved = sl
+        if agent == .claude {
+            if let sl = value["statusLine"] {
+                if sl["type"]?.stringValue == "command", !(sl["command"]?.stringValue.map { InstallPlanner.runsStatusline($0, shim: shim) } ?? false) {
+                    saved = sl
+                }
+            } else {
+                clearSaved = true
             }
-        } else {
-            clearSaved = true
         }
-        lock.withLock { pending = Pending(stamp: stamp, resolved: resolved, planned: planned, savedStatusLine: saved, clearSaved: clearSaved) }
+        lock.withLock {
+            pending[agent] = Pending(stamp: stamp, resolved: resolved, planned: planned, savedStatusLine: saved, clearSaved: clearSaved)
+        }
         return planned.plan
     }
 
     // MARK: apply
 
-    func apply() throws -> String {
-        _ = try target.get()
-        guard let p = lock.withLock({ () -> Pending? in let v = pending; pending = nil; return v }) else {
+    func apply(agent: AgentKind = .claude) async throws -> String {
+        _ = try targetPath(for: agent)
+        guard let p = lock.withLock({ pending.removeValue(forKey: agent) }) else {
             throw LedgeError(code: .invalidState, message: "Preview the install first")
         }
         let (_, current) = try readSettings(p.resolved)
         guard current == p.stamp else {
             throw LedgeError(code: .invalidState, message: "settings changed since preview")
         }
+        try await deployer?.deploy()
         guard !p.planned.plan.alreadyInstalled else { return "" }
 
         let backup = try makeBackup(of: p.resolved, stamp: current)
-        if let saved = p.savedStatusLine {
-            try atomicWrite(Data((InstallPlanner.canonicalText(saved) + "\n").utf8), to: savedStatuslinePath, mode: 0o600, expected: nil)
-        } else if p.clearSaved {
-            try? FileManager.default.removeItem(at: savedStatuslinePath)
+        if agent == .claude {
+            if let saved = p.savedStatusLine {
+                try atomicWrite(Data((InstallPlanner.canonicalText(saved) + "\n").utf8), to: savedStatuslinePath, mode: 0o600, expected: nil)
+            } else if p.clearSaved {
+                try? FileManager.default.removeItem(at: savedStatuslinePath)
+            }
         }
         let text = InstallPlanner.canonicalText(p.planned.newSettings) + "\n"
         try atomicWrite(Data(text.utf8), to: p.resolved, mode: current.exists ? current.mode : 0o600, expected: current)
-        logger.log(.info, "claude hooks installed (\(p.planned.plan.changes.count) changes)")
+        logger.log(.info, "\(agent.rawValue) hooks installed (\(p.planned.plan.changes.count) changes)")
         return backup?.path ?? ""
     }
 
     // MARK: uninstall
 
-    public func uninstall() throws {
-        let settingsPath = try target.get()
+    public func uninstall(agent: AgentKind = .claude) throws {
+        let settingsPath = try targetPath(for: agent)
         let resolved = settingsPath.resolvingSymlinksInPath()
         let (value, stamp) = try readSettings(resolved)
         guard stamp.exists else { return }
-        let saved = (try? Data(contentsOf: savedStatuslinePath)).flatMap { try? JSONDecoder().decode(JSONValue.self, from: $0) }
-        let savedStatusLine = saved?.objectValue == nil ? nil : saved
         let result: InstallPlanner.Uninstalled
-        do { result = try InstallPlanner.uninstalled(settings: value, shim: shim, savedStatusLine: savedStatusLine) }
-        catch { throw Self.badRequest(error) }
+        do {
+            if agent == .claude {
+                let saved = (try? Data(contentsOf: savedStatuslinePath)).flatMap { try? JSONDecoder().decode(JSONValue.self, from: $0) }
+                let savedStatusLine = saved?.objectValue == nil ? nil : saved
+                result = try InstallPlanner.uninstalled(settings: value, shim: shim, savedStatusLine: savedStatusLine)
+            } else {
+                result = try AgentHookPlanner.uninstalled(agent, config: value, hook: agentHookPath)
+            }
+        } catch {
+            throw Self.badRequest(error)
+        }
         guard result.changed else { return }
 
         _ = try makeBackup(of: resolved, stamp: stamp)
         let text = InstallPlanner.canonicalText(result.settings) + "\n"
         try atomicWrite(Data(text.utf8), to: resolved, mode: stamp.mode, expected: stamp)
-        try? FileManager.default.removeItem(at: savedStatuslinePath)
-        logger.log(.info, "claude hooks uninstalled")
+        if agent == .claude {
+            try? FileManager.default.removeItem(at: savedStatuslinePath)
+        }
+        logger.log(.info, "\(agent.rawValue) hooks uninstalled")
     }
 
     // MARK: file helpers
