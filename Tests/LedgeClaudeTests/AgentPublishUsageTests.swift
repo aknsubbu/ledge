@@ -276,4 +276,98 @@ private final class StubAgentReader: AgentUsageReading, @unchecked Sendable {
         #expect(s.agents?.map(\.agent) == [.grok])
         await service.stop()
     }
+
+    @Test(.timeLimit(.minutes(1))) func missingCopilotPercentageKeepsPreviousWindowsAndTimestamp() async throws {
+        let dir = try makeTempDir("copilot-missing-pct-keep")
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let countFile = dir.appendingPathComponent("count")
+        let exe = try makeScript(#"""
+        #!/bin/sh
+        IFS= read -r cl
+        len=$(printf '%s' "$cl" | tr -cd '0-9')
+        IFS= read -r _
+        dd bs=1 count="$len" >/dev/null 2>&1
+        printf 'x' >> "\#(countFile.path)"
+        n=$(wc -c < "\#(countFile.path)" | tr -d ' ')
+        if [ "$n" = "1" ]; then
+            resp='{"jsonrpc":"2.0","id":1,"result":{"quotaSnapshots":{"premium_interactions":{"remainingPercentage":70,"resetDate":"2027-01-01T00:00:00Z"}}}}'
+        else
+            resp='{"jsonrpc":"2.0","id":1,"result":{"quotaSnapshots":{"premium_interactions":{}}}}'
+        fi
+        printf 'Content-Length: %d\r\n\r\n%s' "${#resp}" "$resp"
+        sleep 10
+        """#, in: dir, name: "copilot-fake.sh")
+
+        let clock = ManualClock()
+        let t0 = Int(clock.now().timeIntervalSince1970)
+        let poller = AgentUsagePoller(readers: [CopilotUsage(executable: exe, timeout: 5)], clock: clock)
+
+        let first = await poller.poll()
+        let expected = [AgentUsageWindow(label: "Monthly", usedPct: 30, resetsAt: 1798761600)]
+        #expect(first == [AgentUsage(agent: .copilot, windows: expected, asOf: t0)])
+
+        clock.advance(by: .seconds(300))
+        let second = await poller.poll()
+        #expect(second == [AgentUsage(agent: .copilot, windows: expected, asOf: t0)])
+    }
+
+    @Test(.timeLimit(.minutes(1))) func impossibleNegativeGrokOrExcessiveCopilotKeepsPreviousWindowsAndTimestamp() async throws {
+        let dir = try makeTempDir("impossible-readings-keep")
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let grokCount = dir.appendingPathComponent("grok-count")
+        let copilotCount = dir.appendingPathComponent("copilot-count")
+
+        let grokExe = try makeScript("""
+        #!/bin/sh
+        printf 'x' >> "\(grokCount.path)"
+        n=$(wc -c < "\(grokCount.path)" | tr -d ' ')
+        if [ "$n" = "1" ]; then
+            printf '%s' '{"status":"ok","plan":"Free","usedPercent":51.0,"resetsAt":"2027-01-01T00:00:00Z"}'
+        else
+            printf '%s' '{"status":"ok","plan":"Free","usedPercent":-5.0,"resetsAt":"2027-01-01T00:00:00Z"}'
+        fi
+        """, in: dir, name: "grok-fake.sh")
+
+        let copilotExe = try makeScript(#"""
+        #!/bin/sh
+        IFS= read -r cl
+        len=$(printf '%s' "$cl" | tr -cd '0-9')
+        IFS= read -r _
+        dd bs=1 count="$len" >/dev/null 2>&1
+        printf 'x' >> "\#(copilotCount.path)"
+        n=$(wc -c < "\#(copilotCount.path)" | tr -d ' ')
+        if [ "$n" = "1" ]; then
+            resp='{"jsonrpc":"2.0","id":1,"result":{"quotaSnapshots":{"premium_interactions":{"remainingPercentage":60,"resetDate":"2027-01-01T00:00:00Z"}}}}'
+        else
+            resp='{"jsonrpc":"2.0","id":1,"result":{"quotaSnapshots":{"premium_interactions":{"remainingPercentage":150,"resetDate":"2027-01-01T00:00:00Z"}}}}'
+        fi
+        printf 'Content-Length: %d\r\n\r\n%s' "${#resp}" "$resp"
+        sleep 10
+        """#, in: dir, name: "copilot-fake.sh")
+
+        let clock = ManualClock()
+        let t0 = Int(clock.now().timeIntervalSince1970)
+        let poller = AgentUsagePoller(
+            readers: [
+                GrokUsage(executable: grokExe, timeout: 5),
+                CopilotUsage(executable: copilotExe, timeout: 5),
+            ],
+            clock: clock
+        )
+
+        let first = await poller.poll()
+        let grokWin = [AgentUsageWindow(label: "Plan", usedPct: 51, resetsAt: 1798761600)]
+        let copilotWin = [AgentUsageWindow(label: "Monthly", usedPct: 40, resetsAt: 1798761600)]
+        #expect(first == [
+            AgentUsage(agent: .grok, windows: grokWin, asOf: t0),
+            AgentUsage(agent: .copilot, windows: copilotWin, asOf: t0),
+        ])
+
+        clock.advance(by: .seconds(300))
+        let second = await poller.poll()
+        #expect(second == [
+            AgentUsage(agent: .grok, windows: grokWin, asOf: t0),
+            AgentUsage(agent: .copilot, windows: copilotWin, asOf: t0),
+        ])
+    }
 }

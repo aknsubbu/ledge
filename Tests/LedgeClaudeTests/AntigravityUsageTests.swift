@@ -122,4 +122,78 @@ import LedgeProto
         let pid = try #require(pid_t(pidText))
         #expect(kill(pid, 0) != 0)
     }
+
+    @Test(.timeLimit(.minutes(1))) func failedVersionCommandNeverAsksForUsage() async throws {
+        let dir = try makeTempDir("agy-ver-exit1")
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let marker = dir.appendingPathComponent("ran-usage")
+        let exe = try makeScript("""
+        #!/bin/sh
+        if [ "$1" = "--version" ]; then
+            echo "agy 1.1.11"
+            exit 1
+        fi
+        if [ "$1" = "-p" ]; then
+            touch "\(marker.path)"
+        fi
+        exit 0
+        """, in: dir)
+
+        await #expect(throws: AgentUsageError.unsupportedVersion) {
+            _ = try await AntigravityUsage(executable: exe, timeout: 5).read()
+        }
+        #expect(!FileManager.default.fileExists(atPath: marker.path))
+    }
+
+    @Test(.timeLimit(.minutes(1))) func updateNoticeWithNewerVersionNeverQualifiesOldAgy() async throws {
+        let dir = try makeTempDir("agy-ver-notice")
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let marker = dir.appendingPathComponent("ran-usage")
+        let exe = try makeScript("""
+        #!/bin/sh
+        if [ "$1" = "--version" ]; then
+            printf 'Update available: 1.1.12\\n'
+            exit 0
+        fi
+        if [ "$1" = "-p" ]; then
+            touch "\(marker.path)"
+        fi
+        exit 0
+        """, in: dir)
+
+        await #expect(throws: AgentUsageError.unsupportedVersion) {
+            _ = try await AntigravityUsage(executable: exe, timeout: 5).read()
+        }
+        #expect(!FileManager.default.fileExists(atPath: marker.path))
+    }
+
+    @Test(.timeLimit(.minutes(1))) func oldVersionWithUpdateNoticeNeverAsksForUsage() async throws {
+        let dir = try makeTempDir("agy-old-with-notice")
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let marker = dir.appendingPathComponent("ran-usage")
+        let exe = try makeScript("""
+        #!/bin/sh
+        if [ "$1" = "--version" ]; then
+            printf 'Update available: 1.1.12\\nagy 1.1.10\\n'
+            exit 0
+        fi
+        if [ "$1" = "-p" ]; then
+            touch "\(marker.path)"
+        fi
+        exit 0
+        """, in: dir)
+
+        await #expect(throws: AgentUsageError.unsupportedVersion) {
+            _ = try await AntigravityUsage(executable: exe, timeout: 5).read()
+        }
+        #expect(!FileManager.default.fileExists(atPath: marker.path))
+    }
+
+    @Test(.timeLimit(.minutes(1))) func versionLineWithExtraTokensIsRejected() {
+        #expect(!AntigravityUsage.isSupportedVersion("agy 1.1.11 (beta)"))
+        #expect(!AntigravityUsage.isSupportedVersion("1.1.11.0"))
+        #expect(!AntigravityUsage.isSupportedVersion("agy 1.1.10\n1.1.12"))
+        #expect(AntigravityUsage.isSupportedVersion("1.1.11"))
+        #expect(AntigravityUsage.isSupportedVersion("agy 1.1.11\nUpdate available: 1.1.12"))
+    }
 }

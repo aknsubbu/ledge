@@ -69,6 +69,7 @@ public struct CopilotUsage: AgentUsageReading {
 
 private struct ContentLengthJSONReader {
     private static let separator = Data([0x0D, 0x0A, 0x0D, 0x0A])
+    private static let crlf = Data([0x0D, 0x0A])
     private var buffer = Data()
     private let decoder = JSONDecoder()
 
@@ -79,11 +80,16 @@ private struct ContentLengthJSONReader {
     mutating func popMessage() throws -> JSONValue? {
         guard let sepRange = buffer.range(of: Self.separator) else { return nil }
         let headerData = buffer[buffer.startIndex ..< sepRange.lowerBound]
-        guard let headerText = String(data: headerData, encoding: .utf8) else {
-            throw AgentUsageError.failed("invalid Content-Length header encoding")
-        }
         var contentLength: Int?
-        for line in headerText.split(whereSeparator: { $0 == "\r" || $0 == "\n" }) {
+        var cursor = headerData.startIndex
+        while cursor < headerData.endIndex {
+            let lineEnd = headerData.range(of: Self.crlf, in: cursor ..< headerData.endIndex)?.lowerBound ?? headerData.endIndex
+            let lineData = headerData[cursor ..< lineEnd]
+            cursor = lineEnd < headerData.endIndex ? headerData.index(lineEnd, offsetBy: Self.crlf.count) : headerData.endIndex
+            guard !lineData.isEmpty else { continue }
+            guard let line = String(data: lineData, encoding: .utf8) else {
+                throw AgentUsageError.failed("invalid Content-Length header encoding")
+            }
             let parts = line.split(separator: ":", maxSplits: 1)
             if parts.count == 2, parts[0].trimmingCharacters(in: .whitespaces).lowercased() == "content-length" {
                 contentLength = Int(parts[1].trimmingCharacters(in: .whitespaces))

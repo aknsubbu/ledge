@@ -42,7 +42,7 @@ public actor AgentUsagePoller {
             return collected
         }
         for (index, windows, asOf) in results {
-            if let windows {
+            if let windows, !windows.isEmpty {
                 entries[index].latest = AgentUsage(agent: entries[index].reader.agent, windows: windows, asOf: asOf)
             }
         }

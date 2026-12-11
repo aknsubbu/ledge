@@ -133,4 +133,67 @@ import LedgeProto
         let windows = try await CopilotUsage(executable: exe, timeout: 5).read()
         #expect(windows == [AgentUsageWindow(label: "Monthly", usedPct: 45, resetsAt: 1798761600)])
     }
+
+    @Test(.timeLimit(.minutes(1))) func handlesContentLengthAndContentTypeSeparatedByCRLF() async throws {
+        let dir = try makeTempDir("copilot-crlf-headers")
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let exe = try makeScript(#"""
+        #!/bin/sh
+        IFS= read -r cl
+        len=$(printf '%s' "$cl" | tr -cd '0-9')
+        IFS= read -r _
+        dd bs=1 count="$len" >/dev/null 2>&1
+        resp='{"jsonrpc":"2.0","id":1,"result":{"quotaSnapshots":{"premium_interactions":{"remainingPercentage":70,"resetDate":"2027-01-01T00:00:00Z"}}}}'
+        printf 'Content-Length: %d\r\nContent-Type: application/vscode-jsonrpc; charset=utf-8\r\n\r\n%s' "${#resp}" "$resp"
+        sleep 10
+        """#, in: dir)
+
+        let windows = try await CopilotUsage(executable: exe, timeout: 5).read()
+        #expect(windows == [AgentUsageWindow(label: "Monthly", usedPct: 30, resetsAt: 1798761600)])
+    }
+
+    @Test(.timeLimit(.minutes(1))) func handlesContentTypeBeforeContentLengthSeparatedByCRLF() async throws {
+        let dir = try makeTempDir("copilot-ct-first")
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let exe = try makeScript(#"""
+        #!/bin/sh
+        IFS= read -r cl
+        len=$(printf '%s' "$cl" | tr -cd '0-9')
+        IFS= read -r _
+        dd bs=1 count="$len" >/dev/null 2>&1
+        resp='{"jsonrpc":"2.0","id":1,"result":{"quotaSnapshots":{"premium_interactions":{"remainingPercentage":70,"resetDate":"2027-01-01T00:00:00Z"}}}}'
+        printf 'Content-Type: application/vscode-jsonrpc; charset=utf-8\r\nContent-Length: %d\r\n\r\n%s' "${#resp}" "$resp"
+        sleep 10
+        """#, in: dir)
+
+        let windows = try await CopilotUsage(executable: exe, timeout: 5).read()
+        #expect(windows == [AgentUsageWindow(label: "Monthly", usedPct: 30, resetsAt: 1798761600)])
+    }
+
+    @Test(.timeLimit(.minutes(1))) func noisyStdoutOverflowsAndKillsProbe() async throws {
+        let dir = try makeTempDir("copilot-overflow")
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let pidFile = dir.appendingPathComponent("pid")
+        let exe = try makeScript("""
+        #!/bin/sh
+        echo $$ > "\(pidFile.path)"
+        printf 'Content-Length: 10485760\\r\\n\\r\\n'
+        dd if=/dev/zero bs=1048576 count=5 2>/dev/null
+        sleep 3
+        """, in: dir)
+
+        var caught: AgentUsageError?
+        do {
+            _ = try await CopilotUsage(executable: exe, timeout: 1.5).read()
+        } catch let error as AgentUsageError {
+            caught = error
+        }
+        guard case .failed = caught else {
+            Issue.record("expected failed error on overflow, got \(String(describing: caught))")
+            return
+        }
+        let pidText = try String(contentsOf: pidFile, encoding: .utf8).trimmingCharacters(in: .whitespacesAndNewlines)
+        let pid = try #require(pid_t(pidText))
+        #expect(kill(pid, 0) != 0)
+    }
 }
