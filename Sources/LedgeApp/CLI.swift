@@ -78,10 +78,7 @@ enum CLI {
             else if let home { try requireContained(target, in: home) }
             if let home { try requireContained(targetPaths.originalStatusline, in: home) }
 
-            // A config-only invocation authorizes this Claude file. Avoid the real user's
-            // saved status line unless the caller also supplied a home or isolated Ledge state.
-            let scopedState = home != nil || targetPaths.dotLedge != Paths.default().dotLedge
-            try service.uninstall(useSavedStatusline: config == nil || scopedState)
+            try service.uninstall()
             if let agentHome {
                 for agent in AgentKind.allCases where agent != .claude {
                     let file: URL

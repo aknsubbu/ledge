@@ -382,12 +382,16 @@ func sha(_ d: Data) -> String { SHA256.hash(data: d).map { String(format: "%02x"
             _ = try await rig.service.handle(action: "claude.install.apply", params: params)
         }
         let stale = try await previewID()
+        // A second window opening Settings sees the same change, so what the first one reviewed stays valid.
+        #expect(try await previewID() == stale)
+        try Data("{ }".utf8).write(to: rig.settings)
         let current = try await previewID()
         #expect(current != stale)
         do { try await apply(stale); Issue.record("stale preview applied") }
         catch let e as LedgeError { #expect(e.code == .invalidState && e.message == "preview again") }
-        #expect(try rig.settingsBytes() == Data("{}".utf8))
-        try await apply(current)
+        #expect(try rig.settingsBytes() == Data("{ }".utf8))
+        let again = try await previewID()
+        try await apply(again)
         #expect(try !rig.backups().isEmpty)
     }
 

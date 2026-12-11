@@ -155,7 +155,6 @@ public final class InstallerService: LedgeService, @unchecked Sendable {
             throw Self.badRequest(error)
         }
         planned.plan.settingsPath = settingsPath.path
-        planned.plan.previewId = UUID().uuidString
 
         var saved: JSONValue?
         var clearSaved = false
@@ -168,10 +167,14 @@ public final class InstallerService: LedgeService, @unchecked Sendable {
                 clearSaved = true
             }
         }
-        lock.withLock {
+        return lock.withLock {
+            // The same change to the same file keeps its id, so opening Settings elsewhere doesn't void a reviewed diff.
+            let old = pending[agent]
+            let unchanged = old?.stamp == stamp && old?.resolved == resolved && old?.planned.newSettings == planned.newSettings
+            planned.plan.previewId = (unchanged ? old?.planned.plan.previewId : nil) ?? UUID().uuidString
             pending[agent] = Pending(stamp: stamp, resolved: resolved, planned: planned, savedStatusLine: saved, clearSaved: clearSaved)
+            return planned.plan
         }
-        return planned.plan
     }
 
     // MARK: apply
@@ -210,7 +213,7 @@ public final class InstallerService: LedgeService, @unchecked Sendable {
 
     // MARK: uninstall
 
-    public func uninstall(agent: AgentKind = .claude, useSavedStatusline: Bool = true) throws {
+    public func uninstall(agent: AgentKind = .claude) throws {
         let settingsPath = try targetPath(for: agent)
         let resolved = settingsPath.resolvingSymlinksInPath()
         let (value, stamp) = try readSettings(resolved)
@@ -218,13 +221,9 @@ public final class InstallerService: LedgeService, @unchecked Sendable {
         let result: InstallPlanner.Uninstalled
         do {
             if agent == .claude {
-                let savedBytes = useSavedStatusline ? try? Data(contentsOf: savedStatuslinePath) : nil
-                let saved = savedBytes.flatMap { try? JSONDecoder().decode(JSONValue.self, from: $0) }
+                let saved = (try? Data(contentsOf: savedStatuslinePath)).flatMap { try? JSONDecoder().decode(JSONValue.self, from: $0) }
                 let savedStatusLine = saved?.objectValue == nil ? nil : saved
                 result = try InstallPlanner.uninstalled(settings: value, shim: shim, savedStatusLine: savedStatusLine)
-                if !useSavedStatusline, result.settings["statusLine"] != value["statusLine"] {
-                    throw LedgeError(code: .invalidState, message: "Pass --home to restore the saved status line")
-                }
             } else {
                 result = try AgentHookPlanner.uninstalled(agent, config: value, hook: agentHookPath)
             }
@@ -236,7 +235,7 @@ public final class InstallerService: LedgeService, @unchecked Sendable {
         _ = try makeBackup(of: resolved, stamp: stamp)
         let text = InstallPlanner.canonicalText(result.settings) + "\n"
         try atomicWrite(Data(text.utf8), to: resolved, mode: stamp.mode, expected: stamp)
-        if agent == .claude && useSavedStatusline {
+        if agent == .claude {
             try? FileManager.default.removeItem(at: savedStatuslinePath)
         }
         logger.log(.info, "\(agent.rawValue) hooks uninstalled")
