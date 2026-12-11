@@ -1,6 +1,6 @@
 # Usage and approvals for every coding agent
 
-Status: **waiting for the owner's approval.** No product code yet.
+Status: **approved by the owner, 2026-12-10.** No product code yet.
 Protocol facts (file formats, payloads, usage requests, what is untested) are in
 [the investigation](../../spikes/ai-agents-investigation.md). Read it alongside this.
 
@@ -57,8 +57,9 @@ The Claude tab becomes the **AI** tab. A request from any agent pops up the way 
   asks in the terminal unless you've already chosen "Always Allow" for it. Disconnect removes this.
 - **Grok with Ledge closed.** Everything but reads is denied.
 
-**Proposed, needs the owner's yes:** for those three agents, hold only while a Ledge screen is connected (Ledge
-already counts them). With none connected, answer at once with the no-tap reply, so nothing waits 50 s for a tap that
+The owner accepted the Antigravity cost.
+
+**Decided:** for those three agents, hold only while a Ledge screen is connected (Ledge already counts them). With none connected, answer at once with the no-tap reply, so nothing waits 50 s for a tap that
 can't come.
 
 ## Approaches
@@ -154,8 +155,7 @@ approval and on an incoming hook, per-agent usage, and an agent choice on connec
 
 ## Before building
 
-`audit-10dec-fixes` is not merged and changes the hook installer and the Claude screen, which this work also changes.
-**Owner's call:** merge it first (recommended), or build without it and resolve the conflicts later.
+`audit-10dec-fixes` was reviewed, fixed and merged into `main` on 2026-12-10, at the owner's request.
 
 ## Order, and proving it
 
