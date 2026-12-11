@@ -1,12 +1,11 @@
 import { useEffect } from 'react'
 import type { Approval, Session } from '../../contract'
+import { agentName, basename } from '../../lib/agents'
 import { toast, useCanAct, useSlice } from '../../store/store'
 import { Gauge } from '../../widgets/shared/Gauge'
 import './approval.css'
 import { decide, useApprovalModal } from './useApprovalModal'
 import { useNow } from './useNow'
-
-const basename = (p: string) => p.split('/').filter(Boolean).pop() ?? p
 
 export function ApprovalModal() {
   const { openId, deciding, close } = useApprovalModal()
@@ -31,6 +30,12 @@ export function ApprovalModal() {
   const secs = Math.max(0, approval.deadlineAt - now)
   const total = approval.deadlineAt - approval.createdAt
   const denyMode = settings.data?.onApprovalTimeout === 'deny'
+  const countdown =
+    approval.agent === 'grok'
+      ? `denied in ${secs}s`
+      : denyMode
+        ? `auto-deny in ${secs}s`
+        : `falls back to your terminal in ${secs}s`
   const risky = /TRUNCATED|symlink|NOT resolved/.test(approval.detail ?? '')
   const disabledProps = canAct ? {} : { disabled: true, title: 'View-only device' }
 
@@ -39,11 +44,11 @@ export function ApprovalModal() {
       <div className="w">
         <div className="r">
           <b>
-            {session?.project ?? basename(approval.cwd)} wants to use {approval.tool}
+            {agentName(approval.agent)} · {session?.project ?? basename(approval.cwd)} wants to use {approval.tool}
           </b>
           <span className="ap-count">
             <Gauge pct={total > 0 ? (secs / total) * 100 : null} color="var(--orange)" stroke={14} />
-            <span>{denyMode ? `auto-deny in ${secs}s` : `falls back to your terminal in ${secs}s`}</span>
+            <span>{countdown}</span>
           </span>
         </div>
         <pre>{approval.summary}</pre>

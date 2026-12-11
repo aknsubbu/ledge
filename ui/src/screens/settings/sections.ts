@@ -16,7 +16,7 @@ export type SectionDef = { id: string; title?: string; Component: ComponentType<
 
 // Order of cards on the Settings screen. IPadAccess (L2) renders its own card, so it has no title here.
 export const sections: SectionDef[] = [
-  { id: 'claude', title: 'Claude Code', Component: ClaudeSection },
+  { id: 'claude', title: 'AI tools', Component: ClaudeSection },
   { id: 'permissions', title: 'Permissions', Component: PermissionsSection },
   { id: 'ipad', Component: IPadAccess },
   { id: 'scanRoots', title: 'Scan roots', Component: ScanRoots },
