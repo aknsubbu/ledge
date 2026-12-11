@@ -32,6 +32,23 @@ The UI was restyled to look like iOS Home Screen widgets, with a weather forecas
 - An iPad page left open across a Ledge restart could keep the old album art: the artwork version restarted at 1. It is now derived from the image itself.
 - Flaky tests, both explained. The server tests could crash or fail at random because the test HTTP client closed its socket twice and the second close hit a server socket. The hook's 250 ms test was also timing macOS's one-off check of a newly built program.
 
+## Other coding agents (December 11)
+
+Ledge shows plan usage for Codex, Antigravity, Copilot and Grok next to Claude, and can approve their permission requests.
+Design: `docs/superpowers/specs/2026-12-10-multi-agent-usage-approvals-design.md`. Plan: `docs/superpowers/plans/2026-12-11-multi-agent-usage-approvals.md`.
+
+- Turn a tool on in Settings > AI tools: Connect, review the diff, Apply.
+- Only an Allow tap produces "allow", except for Grok's list of read-only tools. With Ledge closed, Codex, Copilot and Antigravity ask in the terminal; Grok's other commands are blocked.
+- Usage is read every 5 minutes by running each installed tool. `LEDGE_USAGE_POLL=0` turns this off; tests that start the usage service must set it.
+
+**Not yet tried against the real tools.** No hook has been installed and no live approval has run. Do the checks in Task 8, step 4 of the plan, one tool at a time. Config paths and tool names come from each tool's documentation. If every real Grok request is denied, look first at the duplicate-key rejection in `Sources/LedgeShimCore/HookEnvelope.swift`.
+
+Known gaps:
+- The hook path is written unquoted into the other tools' configs, so it breaks if the home folder path contains a space.
+- Disconnect leaves an empty `ledge.json` behind for Copilot and Grok.
+- A view-only paired device counts as someone watching, so requests wait for it although it cannot answer.
+- Grok reported 51% used while refusing work for a usage limit, so its figure can read low.
+
 ## Branch and gate state
 `main` has tags `skeleton` and `contract-v1`. The December 6 verification passed these gates:
 - `swift test` including 20 app tests and the process-runner shutdown regression
