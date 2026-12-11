@@ -47,6 +47,12 @@ Known gaps:
 - Disconnect leaves an empty `ledge.json` behind for Copilot and Grok.
 - After changing the approval timeout in Settings, press Connect again for each tool. Until then the hook still gives up after the old time.
 - Grok reported 51% used while refusing work for a usage limit, so its figure can read low.
+- Found in review and left alone:
+  - The hook trusts whatever answers on the socket named by `LEDGE_HOME` or `HOME`, so a program already running as the owner could fake an Allow. The Claude hook has always worked this way.
+  - Claude's own approval path (unchanged here) does not reject repeated JSON keys, and its Bash popup shows the command but not options such as `run_in_background`. Worth a task of its own.
+  - A paired tablet shows only the last part of the working folder, so two folders with one name look alike. Showing full paths would send more to the device.
+  - A number too large for 64 bits can display rounded. Very large config files make the diff use a lot of memory. A tool installed only through a version manager's `PATH` gets no usage row.
+- The usage readers have only run against fake programs, including the process launcher in `Sources/LedgeClaude/AgentUsage/AgentUsageReading.swift`. Check the numbers on the AI screen against each tool's own the first time.
 
 ## Branch and gate state
 `main` has tags `skeleton` and `contract-v1`. The December 6 verification passed these gates:
