@@ -197,3 +197,57 @@ struct WeatherServiceTests {
         #expect(env?.data == nil)
     }
 }
+
+private actor DelayedFirstForecast: HTTPFetching {
+    private var pending: CheckedContinuation<(Data, Int), Never>?
+    private let started: AsyncStream<Void>.Continuation
+    init(started: AsyncStream<Void>.Continuation) { self.started = started }
+
+    func get(_ url: URL, timeout: Duration) async throws -> (Data, Int) {
+        if pending == nil {
+            return await withCheckedContinuation {
+                pending = $0
+                started.yield(())
+            }
+        }
+        return (WeatherFixtures.forecast, 200)
+    }
+
+    func finish(status: Int) {
+        pending?.resume(returning: (WeatherFixtures.overcast, status))
+        pending = nil
+    }
+}
+
+extension WeatherServiceTests {
+    @Test(arguments: [200, 503]) func oldCityResponseCannotReplaceNewCity(status: Int) async throws {
+        let clock = ManualClock()
+        let hub = makeWeatherHub(clock: clock)
+        let (started, ready) = AsyncStream<Void>.makeStream()
+        let http = DelayedFirstForecast(started: ready)
+        let service = WeatherService(http: http, clock: clock)
+        await service.attach(hub: hub)
+        let first = Task { await service.refresh() }
+        var iterator = started.makeAsyncIterator()
+        _ = await iterator.next()
+        await service.applyCity(sanFrancisco)
+        let latest = await hub.snapshot()["weather"]
+        #expect(try decodeWeather(latest)?.city == sanFrancisco.label)
+        await http.finish(status: status)
+        _ = await first.value
+        #expect(await hub.snapshot()["weather"] == latest)
+    }
+
+    @Test func changingCityDropsTheOldCachedReadingOnFailure() async {
+        let clock = ManualClock()
+        let hub = makeWeatherHub(clock: clock)
+        let http = FakeHTTPFetcher([.ok(WeatherFixtures.overcast, 200), .fail])
+        let service = WeatherService(http: http, clock: clock)
+        await service.attach(hub: hub)
+        _ = await service.refresh()
+        await service.applyCity(sanFrancisco)
+        let latest = await hub.snapshot()["weather"]
+        #expect(latest?.status == .error)
+        #expect(latest?.data == nil)
+    }
+}

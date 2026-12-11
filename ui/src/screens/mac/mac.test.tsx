@@ -61,6 +61,7 @@ describe('Mac screen', () => {
     })
     fireEvent.click(screen.getByRole('button', { name: 'Meeting' }))
     await waitFor(() => expect(useToast.getState().message).toBe('2 of 3 actions failed'))
+    expect(screen.getByText('Meeting: a, c failed')).toBeTruthy()
   })
 
   it('micTileCallsSetInputMuted', async () => {

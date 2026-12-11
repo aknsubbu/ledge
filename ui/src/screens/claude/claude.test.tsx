@@ -67,6 +67,21 @@ test('PromptStrip.injectsTemplateToSelectedIdleSession', async () => {
   )
 })
 
+test('custom templates with the same label send their own saved text', async () => {
+  const settings = fx('settings')
+  const data = settings.data as { promptTemplates: { id: string; label: string; text: string }[] }
+  data.promptTemplates = [
+    { id: 'tests', label: 'Explain failures', text: 'Explain the unit tests' },
+    { id: 'custom', label: 'Explain failures', text: 'Explain the build errors' },
+  ]
+  const { actCalls } = renderScreen(<Claude />, { slices: slices({ settings }), now: NOW })
+  clickCard('scratch', 'done')
+  const buttons = screen.getAllByRole('button', { name: 'Explain failures' })
+  fireEvent.click(buttons[1]!)
+  await waitFor(() => expect(actCalls[0]?.params).toEqual({ sessionId: byStatus('done').id, text: 'Explain the build errors' }))
+  expect(screen.queryByRole('button', { name: 'Run tests' })).toBeNull()
+})
+
 test('PromptStrip.workingSessionNeedsConfirmThenForceTrue', async () => {
   const { actCalls } = renderScreen(
     <>

@@ -28,8 +28,6 @@ public struct PlannedInstall: Sendable, Equatable {
 
 /// Pure merge/unmerge of Ledge's hook and statusLine entries into a Claude `settings.json` value.
 public enum InstallPlanner {
-    /// A hook or statusLine command containing this is ours.
-    public static let marker = "/.ledge/bin/ledge-"
     /// Index 3.5 order: the one blocking event first, then the async ones.
     public static let hookEvents = [
         "PermissionRequest", "SessionStart", "SessionEnd", "UserPromptSubmit", "PreToolUse",
@@ -38,10 +36,57 @@ public enum InstallPlanner {
     /// Written when the user's statusLine has no refresh interval, so usage keeps updating while idle (S3).
     public static let refreshIntervalSec = 5
 
-    public static func isOurs(_ command: String, shim: ShimPaths) -> Bool {
-        command.contains(marker)
-            || (!shim.hook.isEmpty && command.hasPrefix(shim.hook))
-            || (!shim.statusline.isEmpty && command.hasPrefix(shim.statusline))
+    // The app writes a home-relative path, the CLI an absolute one, and people edit settings by hand. Match the whole
+    // command (executable plus its argument) however the home folder is spelled, and nothing more.
+    static func matchesShim(_ command: String, executable: String, argument: String? = nil) -> Bool {
+        guard !executable.isEmpty else { return false }
+        var rest = Substring(command.trimmingCharacters(in: .whitespaces))
+        if let argument {
+            guard rest.hasSuffix(argument) else { return false }
+            rest = rest.dropLast(argument.count)
+            guard rest.last?.isWhitespace == true else { return false }
+            while rest.last?.isWhitespace == true { rest = rest.dropLast() }
+        }
+        if rest.count > 1, let quote = rest.first, quote == "\"" || quote == "'", rest.last == quote {
+            rest = rest.dropFirst().dropLast()
+        }
+        let home = home(of: executable)
+        return expandHome(String(rest), home) == expandHome(executable, home)
+    }
+
+    /// The home folder the shim is installed under. `uninstall.sh --home` may name someone else's.
+    private static func home(of executable: String) -> String {
+        guard executable.hasPrefix("/"), let end = executable.range(of: "/.ledge/bin/", options: .backwards) else {
+            return NSHomeDirectory()
+        }
+        return String(executable[..<end.lowerBound])
+    }
+
+    private static func expandHome(_ path: String, _ home: String) -> String {
+        for prefix in ["~/", "$HOME/", "${HOME}/"] where path.hasPrefix(prefix) {
+            return home + "/" + path.dropFirst(prefix.count)
+        }
+        return path
+    }
+
+    /// True if our status line is run anywhere in the command. Saving such a command as the user's "original" would
+    /// make the wrapper run itself without end.
+    static func runsStatusline(_ command: String, shim: ShimPaths) -> Bool {
+        for name in ["/.ledge/bin/ledge-statusline", shim.statusline] where !name.isEmpty {
+            var rest = command[...]
+            while let found = rest.range(of: name) {
+                rest = rest[found.upperBound...]
+                // `ledge-statusline-custom` and friends are somebody else's programs.
+                guard let next = rest.first, next.isLetter || next.isNumber || "-_.".contains(next) else { return true }
+            }
+        }
+        return false
+    }
+
+    private static func ownsHook(_ entry: JSONValue, event: String, shim: ShimPaths) -> Bool {
+        guard hookEvents.contains(event), entry["type"]?.stringValue == "command",
+              let command = entry["command"]?.stringValue else { return false }
+        return matchesShim(command, executable: shim.hook, argument: event)
     }
 
     public static func plan(settings: JSONValue, shim: ShimPaths, cfg: InstallConfig) throws -> InstallPlan {
@@ -75,7 +120,7 @@ public enum InstallPlanner {
                 guard var group = groups[gi].objectValue, var entries = group["hooks"]?.arrayValue else { continue }
                 var groupChanged = false
                 for hi in entries.indices {
-                    guard let cmd = entries[hi]["command"]?.stringValue, isOurs(cmd, shim: shim) else {
+                    guard ownsHook(entries[hi], event: event, shim: shim) else {
                         foreign = true
                         continue
                     }
@@ -143,11 +188,15 @@ public enum InstallPlanner {
             return
         }
         let current = sl["command"]?.stringValue
-        if let current, isOurs(current, shim: shim) {
+        if let current, matchesShim(current, executable: shim.statusline) {
             guard current != shim.statusline else { return }
             sl["command"] = .string(shim.statusline)
             root["statusLine"] = .object(sl)
             changes.append(InstallChange(kind: .replaceStatusLine, detail: "Update statusLine wrapper command"))
+            return
+        }
+        if let current, runsStatusline(current, shim: shim) {
+            changes.append(InstallChange(kind: .keep, detail: "Keep statusLine (it already runs Ledge's status line)"))
             return
         }
         sl["command"] = .string(shim.statusline)
@@ -178,8 +227,7 @@ public enum InstallPlanner {
                 for group in groups {
                     guard var g = group.objectValue, let entries = g["hooks"]?.arrayValue else { kept.append(group); continue }
                     let remaining = entries.filter { entry in
-                        guard let cmd = entry["command"]?.stringValue else { return true }
-                        return !isOurs(cmd, shim: shim)
+                        !ownsHook(entry, event: event, shim: shim)
                     }
                     if remaining.count == entries.count { kept.append(group); continue }
                     groupsChanged = true
@@ -198,7 +246,7 @@ public enum InstallPlanner {
             }
         }
 
-        if let sl = root["statusLine"], let cmd = sl["command"]?.stringValue, isOurs(cmd, shim: shim) {
+        if let sl = root["statusLine"], let cmd = sl["command"]?.stringValue, sl["type"]?.stringValue == "command", matchesShim(cmd, executable: shim.statusline) {
             root["statusLine"] = savedStatusLine
             changed = true
         }

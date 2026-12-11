@@ -67,6 +67,38 @@ test('snapshotLoadPopulatesSlices', async () => {
   await vi.waitFor(() => expect(useStore.getState().slices.system?.rev).toBe(17))
 })
 
+test('an edit published during the snapshot fetch is replayed on top of the snapshot', async () => {
+  handler = async (url) => {
+    if (url === '/api/events') return sse.res
+    expect(callsTo('/api/events')).toHaveLength(1)
+    sse.push(sliceEvent('system', env(18)))
+    return json({ slices: { system: env(17) } })
+  }
+  stop = startStore()
+  await vi.waitFor(() => expect(useStore.getState().slices.system?.rev).toBe(18))
+})
+
+test('a failing snapshot does not cut off live updates, and is retried without undoing them', async () => {
+  vi.useFakeTimers()
+  let snapshotWorks = false
+  handler = async (url) => {
+    if (url === '/api/events') return sse.res
+    if (url === '/api/snapshot') return snapshotWorks ? json({ slices: { system: env(17) } }) : json({}, 500)
+    return json({ ok: true })
+  }
+  stop = startStore()
+  await flush()
+  sse.push(sliceEvent('system', env(18)))
+  await flush()
+  expect(useStore.getState().slices.system?.rev).toBe(18)
+
+  snapshotWorks = true
+  await vi.advanceTimersByTimeAsync(500)
+  expect(callsTo('/api/snapshot')).toHaveLength(2)
+  expect(callsTo('/api/events')).toHaveLength(1)
+  expect(useStore.getState().slices.system?.rev).toBe(18)
+})
+
 test('sliceEventAppliedOnlyWhenRevNewer', async () => {
   stop = startStore()
   await vi.waitFor(() => expect(useStore.getState().slices.system?.rev).toBe(17))
