@@ -41,6 +41,7 @@ export function ModeControl({ settings, lan }: { settings: SettingsSlice; lan?: 
 
   return (
     <>
+      <div className="setting-line"><span>Display mode</span>
       <fieldset className="ipad-options" role="radiogroup" aria-label="Display mode" disabled={busy}>
         {modes.map(({ id, label }) => (
           <label key={id}>
@@ -53,7 +54,7 @@ export function ModeControl({ settings, lan }: { settings: SettingsSlice; lan?: 
             {label}
           </label>
         ))}
-      </fieldset>
+      </fieldset></div>
       {lan?.urls?.map((url) => (
         <div className="ipad-address" key={url}>
           <code>{url}</code>

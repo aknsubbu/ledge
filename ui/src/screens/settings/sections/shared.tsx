@@ -1,9 +1,13 @@
-import { useClient } from '../../../store/store'
+import { useClient, useSlice } from '../../../store/store'
 import type { SettingsDraft } from '../draft'
 
 export type SectionProps = { d: SettingsDraft }
 
-export const useSettingsReadOnly = () => useClient().kind === 'lan'
+export function useSettingsReadOnly() {
+  const client = useClient()
+  const lan = useSlice('lan').data
+  return client.kind === 'lan' || (lan !== undefined && lan.port === undefined)
+}
 
 // Inline alert for every validation error at `path` or below it.
 export function FieldError({ d, path, exact = false }: { d: SettingsDraft; path: string; exact?: boolean }) {
@@ -35,7 +39,8 @@ export function TextField({
 }) {
   const readOnly = useSettingsReadOnly()
   return (
-    <div className="fld">
+    <label className="fld">
+      <span>{label}</span>
       <input
         type="text"
         aria-label={label}
@@ -44,7 +49,7 @@ export function TextField({
         onChange={(e) => d.set(path, optional && e.target.value === '' ? undefined : e.target.value)}
       />
       <FieldError d={d} path={path} />
-    </div>
+    </label>
   )
 }
 
@@ -62,7 +67,8 @@ export function NumberField({
 }) {
   const readOnly = useSettingsReadOnly()
   return (
-    <div className="fld">
+    <label className="fld">
+      <span>{label}</span>
       <input
         type="number"
         aria-label={label}
@@ -71,7 +77,7 @@ export function NumberField({
         onChange={(e) => d.set(path, e.target.value === '' ? undefined : Number(e.target.value))}
       />
       <FieldError d={d} path={path} />
-    </div>
+    </label>
   )
 }
 

@@ -118,7 +118,9 @@ export function AgentConnect({ agent }: { agent: AgentKind }) {
       <div className="r">
         <div>
           <strong>{name}</strong>
-          <div className="m">{status ? (status.alreadyInstalled ? 'Connected' : 'Not connected') : '—'}</div>
+          <div className={status?.alreadyInstalled ? 'agent-status connected' : error ? 'agent-status error' : 'agent-status'}>
+            {status ? (status.alreadyInstalled ? 'Connected' : 'Not connected') : readOnly || error ? 'Status unavailable' : 'Checking connection…'}
+          </div>
         </div>
         {!pending &&
           (status?.alreadyInstalled ? (
@@ -126,8 +128,8 @@ export function AgentConnect({ agent }: { agent: AgentKind }) {
               Disconnect
             </button>
           ) : (
-            <button type="button" disabled={readOnly || busy} onClick={() => void connect()}>
-              {`Connect to ${label}`}
+            <button type="button" aria-label={`Connect to ${label}`} disabled={readOnly || busy} onClick={() => void connect()}>
+              Connect
             </button>
           ))}
       </div>
