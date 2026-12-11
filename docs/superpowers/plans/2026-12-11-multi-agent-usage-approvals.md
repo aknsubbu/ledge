@@ -35,7 +35,7 @@
 | | Tasks | Branch (from `feat/ai-agents`, after Task 0) | Owns |
 |---|---|---|---|
 | First | 0 | `feat/ai-agents` | contract |
-| **Lane A** | 1–3 | `ai/hooks` | `Sources/LedgeShimCore/`, `Tests/LedgeShimCoreTests/`, `Sources/LedgeClaude/` and its tests except Lane B's files |
+| **Lane A** | 1–3 | `ai/hooks` | `Sources/LedgeShimCore/`, `Tests/LedgeShimCoreTests/`, `Sources/LedgeClaude/` and its tests except Lane B's files, plus the `LedgeCore`, `LedgeServer` and `LedgeApp` files Task 2 names |
 | **Lane B** | 4–7 | `ai/usage-ui` | `ui/` except `ui/src/contract/`, `Sources/LedgeClaude/AgentUsage/`, `UsageService.swift`, `StatuslineStore.swift`, tests named `*UsageTests.swift` |
 | Last | 8 | `feat/ai-agents` | merge |
 
@@ -171,7 +171,8 @@ Fill each commented body with exactly the check its comment states.
 **Files:**
 - Create: `Sources/LedgeClaude/AgentRequest.swift`
 - Modify: `Sources/LedgeClaude/ApprovalBroker.swift`, `SessionRegistry.swift`, `ClaudeService.swift`
-- Test: `Tests/LedgeClaudeTests/AgentApprovalTests.swift`
+- Modify: `Sources/LedgeCore/Hub.swift`, `Sources/LedgeServer/SSE.swift`, `Sources/LedgeApp/Composition.swift`, `AppDelegate.swift`
+- Test: `Tests/LedgeClaudeTests/AgentApprovalTests.swift`, plus one test each in `LedgeCoreTests` and `LedgeServerTests`
 
 **Interfaces:**
 - Consumes: `HookIngest.agent`.
@@ -179,7 +180,11 @@ Fill each commented body with exactly the check its comment states.
   - `struct AgentRequest: Sendable, Equatable { agent: AgentKind; sessionId, tool, summary: String; detail: String?; cwd: String; init(_ ingest: HookIngest, agent: AgentKind) }`
   - `ApprovalBroker.create(..., agent: AgentKind? = nil)`: only when `agent == nil` does a new request resolve the session's older pending ones.
   - `SessionRegistry.hold(_ request: AgentRequest) async -> HeldApproval?`: approval `sessionId` is `"<agent>:<session>"`; **no session record is created**.
-  - `ClaudeService.init(shared:, screens: (@Sendable () async -> Int)? = nil)`; the default reads `hub.connectedClients`. For `.copilot`, `.antigravity`, `.grok` with 0 screens, reply `.none` at once and create nothing.
+  - `Hub.clientConnected(remote: Bool = false)`, `clientDisconnected(remote: Bool = false)`, `var remoteClients: Int`. The SSE route passes `remote: true` on the paired-device listener (`PairedDeviceAuth`), false on loopback.
+  - `ClaudeService.init(shared:, windowVisible: @escaping @Sendable () async -> Bool = { false })`. Someone is watching when `await windowVisible()` or `hub.remoteClients > 0`. For `.copilot`, `.antigravity`, `.grok` with nobody watching, reply `.none` at once and create nothing.
+  - `AppDelegate.isWindowVisible: Bool` (the `WebWindow`'s `isVisible`), wired into `ClaudeService` in `Composition`.
+
+Do **not** use `hub.connectedClients` for this: hiding the Mac window is `orderOut`, so its web view stays connected for as long as Ledge runs.
 
 Where each field comes from (first present wins):
 
@@ -204,10 +209,14 @@ Where each field comes from (first present wins):
 }
 @Test func anUnrecognisedRequestStillShowsEverything() throws   // copilot payload {"mystery":"rm -rf x"} → tool "Tool", detail contains "rm -rf x"
 @Test func twoRequestsFromOneSessionBothStayPending() async     // two grok hooks, same session → two .pending approvals; allowing one leaves the other pending
-@Test func noScreenMeansNoWaitingForThreeAgents() async         // screens {0}: grok, copilot, antigravity → .none, no approval; codex → an approval is created
+@Test func nobodyWatchingMeansNoWaitingForThreeAgents() async   // window hidden, no remote: grok, copilot, antigravity → .none, no approval; codex → an approval is created
+@Test func aPairedDeviceOrAVisibleWindowCounts() async          // either one alone → a grok approval is created
 @Test func theTapReachesTheWaitingHook() async                  // codex hook, decide allow → HookReply(decision: .allow)
 @Test func claudeStillReplacesItsOlderRequest() async           // existing behaviour with agent nil
 ```
+
+
+  In `LedgeCoreTests`: `onlyRemoteClientsAreCountedAsRemote` (connect one local, one remote → `remoteClients == 1`; disconnect the remote → 0). In `LedgeServerTests`: `anEventStreamFromAPairedDeviceIsRemote`.
 
 - [ ] **Step 2:** Run `swift test --no-parallel --filter AgentApprovalTests`. Expected: FAIL.
 - [ ] **Step 3:** Implement. In `ClaudeService.hook`, a non-nil, non-claude `ingest.agent` takes the new path and shares the existing held-stream and cancellation handling.
@@ -223,9 +232,11 @@ Where each field comes from (first present wins):
 
 **Interfaces:**
 - Consumes: `ClaudeInstallParams`; the command line from Task 1.
-- Produces: `enum AgentHookPlanner { static func configPath(_:AgentKind, home: URL, env: [String: String]) -> URL; static func planned(_:AgentKind, config: JSONValue, hook: String, holdSec: Int) throws -> PlannedInstall; static func uninstalled(_:AgentKind, config: JSONValue, hook: String) throws -> InstallPlanner.Uninstalled }`
+- Produces: `enum AgentHookPlanner { static func configPath(_:AgentKind, home: URL, env: [String: String]) throws -> URL; static func planned(_:AgentKind, config: JSONValue, hook: String, holdSec: Int) throws -> PlannedInstall; static func uninstalled(_:AgentKind, config: JSONValue, hook: String) throws -> InstallPlanner.Uninstalled }`
 
 Paths: `~/.codex/hooks.json` (`CODEX_HOME`), `~/.copilot/hooks/ledge.json` (`COPILOT_HOME`), `~/.gemini/config/hooks.json`, `~/.grok/hooks/ledge.json`. `hook` is the **absolute** path to `ledge-hook`.
+
+`configPath` follows `InstallerService.defaultSettingsPath`: `CODEX_HOME` or `COPILOT_HOME`, when set, wins; otherwise, if `LEDGE_HOME` is set, throw `unavailable` ("Refusing to touch real agent config while LEDGE_HOME is set"). Test instances of Ledge run with `LEDGE_HOME` and must never write a real config.
 
 Fresh config with `holdSec: 50`, `H` = the hook path:
 
@@ -248,6 +259,7 @@ An entry is ours when its command runs `H` (use `InstallPlanner.matchesShim`'s h
   - `connectingTwiceChangesNothing(agent)`: second plan has `alreadyInstalled == true`.
   - `aChangedHoldTimeUpdatesInPlace(agent)`: plan with 90 after 50 → one entry, `--wait 100`, timeout 110.
   - `anInvalidConfigIsRefusedAndLeftAlone`: through `InstallerService` with a temporary home holding `not json`; preview throws `badRequest`; the file's bytes are unchanged.
+  - `refusesRealAgentConfigWhileLedgeHomeIsSet(agent)`: `configPath` with `env: ["LEDGE_HOME": "/tmp/x"]` throws for all four; with `CODEX_HOME` also set, codex resolves inside it.
   - `noParametersStillMeansClaude`: `claude.install.preview` with `{}` returns a plan whose `settingsPath` ends in `.claude/settings.json` (temporary home).
 - [ ] **Step 2:** Run `swift test --no-parallel --filter AgentHookPlannerTests`. Expected: FAIL.
 - [ ] **Step 3:** Implement, reusing `InstallerService`'s preview → apply flow, backup and "changed since preview" check. Give its test initialiser an `agentHome: URL`.
@@ -378,7 +390,7 @@ What shows:
 - Produces: `<AgentConnect agent={AgentKind} />`, the preview → "I reviewed the diff" → Apply → Disconnect flow now in `ClaudeSection`.
 
 The section is titled `AI tools` and shows Claude (with today's first-run guide) then the other four. Notes, exactly:
-- Codex: `Codex will ask you to trust the new hook once.`
+- Codex: `Codex will ask you to trust the hook, and again whenever Ledge changes it.` (It trusts by hash, and the hold time is part of the command.)
 - Antigravity: `While connected, Antigravity may ask in the terminal about commands it used to run on its own, even with Ledge closed.`
 - Grok: `Tablet approval needs grok --always-approve. In that mode Ledge is the only thing asking.`
 
@@ -404,7 +416,7 @@ The section is titled `AI tools` and shows Claude (with today's first-run guide)
 | Antigravity | ☐ | ☐ | ☐ terminal asks |
 | Grok, started with `--always-approve` | ☐ | ☐ | ☐ command blocked |
 
-If Grok's Allow still shows a terminal prompt or doesn't run the command, Grok drops to notify-only (spec, option B). Tool names in the matchers and in Grok's read list come from each tool's documentation; fix any the live check shows to be wrong.
+If Grok's Allow still shows a terminal prompt or doesn't run the command, Grok drops to notify-only (spec, option B). Config paths, tool names in the matchers and in Grok's read list all come from each tool's documentation (Antigravity's global path was pieced together from two passages); fix whatever the live check shows to be wrong.
 
 ---
 

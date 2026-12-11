@@ -59,7 +59,8 @@ The Claude tab becomes the **AI** tab. A request from any agent pops up the way 
 
 The owner accepted the Antigravity cost.
 
-**Decided:** for those three agents, hold only while a Ledge screen is connected (Ledge already counts them). With none connected, answer at once with the no-tap reply, so nothing waits 50 s for a tap that
+**Decided:** for those three agents, hold only while someone can see the request: the Mac window is showing, or a
+paired device is connected. With none connected, answer at once with the no-tap reply, so nothing waits 50 s for a tap that
 can't come.
 
 ## Approaches
@@ -146,7 +147,7 @@ The Settings card "Claude Code" becomes "AI tools", with Connect and Disconnect 
 preview the change, confirm, back up, apply. Only Ledge's own entry is added or removed.
 
 Grok's row says plainly: tablet approval needs `grok --always-approve`, and in that mode Ledge is the only thing
-asking. Codex asks you to trust the new hook once.
+asking. Codex asks you to trust the hook, and again whenever Ledge changes it.
 
 ### Shared data
 
