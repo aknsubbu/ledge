@@ -151,6 +151,13 @@ public struct InstallPlan: Codable, Sendable, Equatable {
     }
 }
 
+public struct ClaudeInstallParams: Codable, Sendable, Equatable {
+    public var agent: AgentKind?
+    public init(agent: AgentKind? = nil) {
+        self.agent = agent
+    }
+}
+
 public struct ClaudeInstallApplyResult: Codable, Sendable, Equatable {
     public var backupPath: String
     public init(backupPath: String) {

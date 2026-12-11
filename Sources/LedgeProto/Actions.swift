@@ -73,9 +73,9 @@ public struct ActionFailure: Codable, Sendable, Equatable {
 // Shared param shapes under their per-action names.
 public typealias ClaudeInterruptParams = SessionIdParams
 public typealias ClaudeFocusTerminalParams = SessionIdParams
-public typealias ClaudeInstallPreviewParams = EmptyParams
-public typealias ClaudeInstallApplyParams = EmptyParams
-public typealias ClaudeInstallUninstallParams = EmptyParams
+public typealias ClaudeInstallPreviewParams = ClaudeInstallParams
+public typealias ClaudeInstallApplyParams = ClaudeInstallParams
+public typealias ClaudeInstallUninstallParams = ClaudeInstallParams
 public typealias ServerOpenParams = ServerKeyParams
 public typealias ServerStopParams = ServerKeyParams
 public typealias ServerRestartParams = ServerKeyParams

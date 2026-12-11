@@ -211,8 +211,22 @@
             "expired",
             "resolvedElsewhere"
           ]
+        },
+        "agent": {
+          "$ref": "#/$defs/AgentKind"
         }
       }
+    },
+    "AgentKind": {
+      "title": "AgentKind",
+      "type": "string",
+      "enum": [
+        "claude",
+        "codex",
+        "copilot",
+        "antigravity",
+        "grok"
+      ]
     }
   }
 }

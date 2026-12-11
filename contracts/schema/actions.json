@@ -229,7 +229,7 @@
       ],
       "properties": {
         "request": {
-          "$ref": "#/$defs/EmptyParams"
+          "$ref": "#/$defs/ClaudeInstallParams"
         },
         "response": {
           "title": "ClaudeInstallPreviewResponse",
@@ -258,7 +258,7 @@
       ],
       "properties": {
         "request": {
-          "$ref": "#/$defs/EmptyParams"
+          "$ref": "#/$defs/ClaudeInstallParams"
         },
         "response": {
           "title": "ClaudeInstallApplyResponse",
@@ -297,7 +297,7 @@
       ],
       "properties": {
         "request": {
-          "$ref": "#/$defs/EmptyParams"
+          "$ref": "#/$defs/ClaudeInstallParams"
         },
         "response": {
           "$ref": "#/$defs/OkResponse"
@@ -1612,6 +1612,16 @@
             "terminal",
             "clipboard"
           ]
+        }
+      }
+    },
+    "ClaudeInstallParams": {
+      "title": "ClaudeInstallParams",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "agent": {
+          "$ref": "slices/claude.json#/$defs/AgentKind"
         }
       }
     }

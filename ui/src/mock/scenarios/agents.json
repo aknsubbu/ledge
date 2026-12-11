@@ -1,0 +1,4 @@
+{
+  "description": "Codex and Grok approvals with usage for all five agents.",
+  "variants": { "claude": "agents", "usage": "agents" }
+}

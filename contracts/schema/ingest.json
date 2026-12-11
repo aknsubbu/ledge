@@ -132,6 +132,9 @@
           "type": "integer",
           "minimum": 0,
           "description": "unix ns at shim start"
+        },
+        "agent": {
+          "$ref": "slices/claude.json#/$defs/AgentKind"
         }
       }
     },

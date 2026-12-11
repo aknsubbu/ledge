@@ -33,11 +33,13 @@ public struct HookIngest: Codable, Sendable, Equatable {
     public var termProgram: String?
     public var tmux: Bool?
     public var ts: Int   // unix ns at shim start
+    public var agent: AgentKind?
 
     public init(v: Int = 1, event: String, payload: JSONValue, claudePid: Int? = nil, tty: String? = nil,
-                termProgram: String? = nil, tmux: Bool? = nil, ts: Int) {
+                termProgram: String? = nil, tmux: Bool? = nil, ts: Int, agent: AgentKind? = nil) {
         self.v = v; self.event = event; self.payload = payload; self.claudePid = claudePid
         self.tty = tty; self.termProgram = termProgram; self.tmux = tmux; self.ts = ts
+        self.agent = agent
     }
 
     public var sessionId: String? { payload["session_id"]?.stringValue }
