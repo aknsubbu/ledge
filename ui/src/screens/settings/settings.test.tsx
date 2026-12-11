@@ -46,7 +46,7 @@ describe('Settings screen', () => {
     mount({ slices: slices(), respond: responder() })
     await flush()
     for (const h of [
-      'Claude Code',
+      'AI tools',
       'Permissions',
       'Scan roots',
       'Pinned servers',
@@ -143,15 +143,171 @@ describe('Settings screen', () => {
   })
 
   it('disconnectConfirmsThenUninstalls', async () => {
-    const { actCalls } = mount({ slices: slices(), respond: responder(true) })
+    const { actCalls, container } = mount({ slices: slices(), respond: responder(true) })
     await flush()
-    fireEvent.click(screen.getByRole('button', { name: 'Disconnect' }))
+    const claude = container.querySelector('[data-agent="claude"]') as HTMLElement
+    fireEvent.click(within(claude).getByRole('button', { name: 'Disconnect' }))
     await flush()
     expect(names(actCalls)).not.toContain('claude.install.uninstall')
     const dialog = document.querySelector('[data-confirm]') as HTMLElement
     fireEvent.click(within(dialog).getByRole('button', { name: 'Disconnect' }))
     await flush()
-    expect(names(actCalls)).toContain('claude.install.uninstall')
+    expect(actCalls).toContainEqual({ name: 'claude.install.uninstall', params: {} })
+  })
+
+  it('connecting Grok previews with agent grok', async () => {
+    const { actCalls, container } = mount({
+      slices: slices(),
+      respond: (name, params) => {
+        if (name === 'claude.install.preview' && (params as { agent?: string } | undefined)?.agent === 'grok') {
+          return {
+            ok: true,
+            data: {
+              settingsPath: '/tmp/.grok/hooks/ledge.json',
+              alreadyInstalled: false,
+              diff: '--- ledge.json\n+++ ledge.json\n+hook',
+              changes: [],
+              warnings: [],
+            },
+          }
+        }
+        return responder()(name)
+      },
+    })
+    await flush()
+    fireEvent.click(screen.getByRole('button', { name: 'Connect to Grok' }))
+    await flush()
+    expect(actCalls).toContainEqual({ name: 'claude.install.preview', params: { agent: 'grok' } })
+    const grok = within(container.querySelector('[data-agent="grok"]') as HTMLElement)
+    expect(grok.getByText('/tmp/.grok/hooks/ledge.json')).toBeTruthy()
+    expect(container.querySelector('[data-agent="grok"] pre')!.textContent).toBe(
+      '--- ledge.json\n+++ ledge.json\n+hook',
+    )
+  })
+
+  it("Claude's calls still send no agent", async () => {
+    const { actCalls } = mount({ slices: slices(), respond: responder() })
+    await flush()
+    fireEvent.click(screen.getByRole('button', { name: 'Connect to Claude Code' }))
+    await flush()
+    fireEvent.click(screen.getByRole('checkbox', { name: 'I reviewed the diff' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Apply' }))
+    await flush()
+    const claudePreviews = actCalls.filter(
+      (c) => c.name === 'claude.install.preview' && !(c.params as { agent?: string } | undefined)?.agent,
+    )
+    expect(claudePreviews.length).toBeGreaterThanOrEqual(2)
+    for (const call of claudePreviews) {
+      expect(call.params).toEqual({})
+    }
+    const applies = actCalls.filter((c) => c.name === 'claude.install.apply')
+    expect(applies).toEqual([{ name: 'claude.install.apply', params: {} }])
+  })
+
+  it('each agent shows its note', async () => {
+    const { container } = mount({ slices: slices(), respond: responder() })
+    await flush()
+    const order = Array.from(container.querySelectorAll('[data-agent]')).map((el) => el.getAttribute('data-agent'))
+    expect(order).toEqual(['claude', 'codex', 'copilot', 'antigravity', 'grok'])
+    const byAgent = (agent: string) => within(container.querySelector(`[data-agent="${agent}"]`) as HTMLElement)
+    expect(
+      byAgent('codex').getByText('Codex will ask you to trust the hook, and again whenever Ledge changes it.'),
+    ).toBeTruthy()
+    expect(
+      byAgent('antigravity').getByText(
+        'While connected, Antigravity may ask in the terminal about commands it used to run on its own, even with Ledge closed.',
+      ),
+    ).toBeTruthy()
+    expect(
+      byAgent('grok').getByText(
+        'Tablet approval needs grok --always-approve. In that mode Ledge is the only thing asking.',
+      ),
+    ).toBeTruthy()
+  })
+
+  it('apply stays disabled until the diff is reviewed', async () => {
+    const { container } = mount({ slices: slices(), respond: responder() })
+    await flush()
+    fireEvent.click(screen.getByRole('button', { name: 'Connect to Claude Code' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Connect to Grok' }))
+    await flush()
+    const claude = within(container.querySelector('[data-agent="claude"]') as HTMLElement)
+    const grok = within(container.querySelector('[data-agent="grok"]') as HTMLElement)
+    expect((claude.getByRole('button', { name: 'Apply' }) as HTMLButtonElement).disabled).toBe(true)
+    expect((grok.getByRole('button', { name: 'Apply' }) as HTMLButtonElement).disabled).toBe(true)
+
+    // Ticking Claude must not enable Grok's Apply.
+    fireEvent.click(claude.getByRole('checkbox', { name: 'I reviewed the diff' }))
+    expect((claude.getByRole('button', { name: 'Apply' }) as HTMLButtonElement).disabled).toBe(false)
+    expect((grok.getByRole('button', { name: 'Apply' }) as HTMLButtonElement).disabled).toBe(true)
+
+    // A new preview clears that agent's tick.
+    fireEvent.click(claude.getByRole('button', { name: 'Cancel' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Connect to Claude Code' }))
+    await flush()
+    const claudeAfter = within(container.querySelector('[data-agent="claude"]') as HTMLElement)
+    expect((claudeAfter.getByRole('checkbox', { name: 'I reviewed the diff' }) as HTMLInputElement).checked).toBe(false)
+    expect((claudeAfter.getByRole('button', { name: 'Apply' }) as HTMLButtonElement).disabled).toBe(true)
+  })
+
+  it('shows a server error only inside that agent block and sends agent on uninstall', async () => {
+    const { actCalls, container } = mount({
+      slices: slices(),
+      respond: (name, params) => {
+        const agent = (params as { agent?: string } | undefined)?.agent
+        if (name === 'claude.install.preview' && agent === 'codex') {
+          return { ok: false, error: { code: 'invalid', message: 'Invalid JSON in ~/.codex/hooks.json' } }
+        }
+        if (name === 'claude.install.preview' && agent === 'grok') {
+          return { ok: true, data: plan(true) }
+        }
+        return responder()(name)
+      },
+    })
+    await flush()
+    const codex = within(container.querySelector('[data-agent="codex"]') as HTMLElement)
+    const claude = within(container.querySelector('[data-agent="claude"]') as HTMLElement)
+    const grok = within(container.querySelector('[data-agent="grok"]') as HTMLElement)
+    expect(codex.getByRole('alert').textContent).toBe('Invalid JSON in ~/.codex/hooks.json')
+    expect(claude.queryByRole('alert')).toBeNull()
+
+    fireEvent.click(grok.getByRole('button', { name: 'Disconnect' }))
+    await flush()
+    const dialog = document.querySelector('[data-confirm]') as HTMLElement
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Disconnect' }))
+    await flush()
+    expect(actCalls).toContainEqual({ name: 'claude.install.uninstall', params: { agent: 'grok' } })
+  })
+
+  it('keeps busy and apply errors isolated per agent', async () => {
+    let resolveApply!: (res: ActionResult) => void
+    const { container } = mount({
+      slices: slices(),
+      respond: (name) => {
+        if (name === 'claude.install.apply') {
+          return new Promise<ActionResult>((resolve) => {
+            resolveApply = resolve
+          })
+        }
+        return responder()(name)
+      },
+    })
+    await flush()
+    fireEvent.click(screen.getByRole('button', { name: 'Connect to Copilot' }))
+    await flush()
+    const copilot = within(container.querySelector('[data-agent="copilot"]') as HTMLElement)
+    const grok = within(container.querySelector('[data-agent="grok"]') as HTMLElement)
+
+    fireEvent.click(copilot.getByRole('checkbox', { name: 'I reviewed the diff' }))
+    fireEvent.click(copilot.getByRole('button', { name: 'Apply' }))
+    expect((copilot.getByRole('button', { name: 'Apply' }) as HTMLButtonElement).disabled).toBe(true)
+    expect((copilot.getByRole('button', { name: 'Cancel' }) as HTMLButtonElement).disabled).toBe(true)
+    expect((grok.getByRole('button', { name: 'Connect to Grok' }) as HTMLButtonElement).disabled).toBe(false)
+
+    resolveApply({ ok: false, error: { code: 'conflict', message: 'Config changed on disk' } })
+    await flush()
+    expect(copilot.getByRole('alert').textContent).toBe('Config changed on disk')
+    expect(grok.queryByRole('alert')).toBeNull()
   })
 
   it('permissionRowsButtonsPerState', async () => {
