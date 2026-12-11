@@ -202,12 +202,15 @@ test('the real Settings screen leaves the iPad switch usable without enabling Ma
       lan: { ...fx('lan'), data: { enabled: true } },
     },
   })
+  fireEvent.click(screen.getByRole('button', { name: /^Display & iPad access/ }))
   const toggle = screen.getByRole('switch', { name: 'Keep screen on' })
   expect(toggle.matches(':disabled')).toBe(false)
-  expect(screen.getByLabelText('Weather city').matches(':disabled')).toBe(true)
   expect(screen.getByRole('button', { name: 'Save' }).matches(':disabled')).toBe(true)
   await flush(async () => fireEvent.click(toggle))
   expect(screen.getByText('Screen Wake Lock active')).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'Back' }))
+  fireEvent.click(screen.getByRole('button', { name: /^City/ }))
+  expect(screen.getByLabelText('Weather city').matches(':disabled')).toBe(true)
   expect(actCalls).toEqual([])
 })
 
@@ -216,6 +219,7 @@ test('saving a dirty Settings form preserves display and HTTPS changes received 
   const { actCalls } = renderScreen(<SettingsScreen />, {
     slices: { settings: fx('settings'), lan: fx('lan') },
   })
+  fireEvent.click(screen.getByRole('button', { name: /^Approval/ }))
   fireEvent.change(screen.getByLabelText('Approval timeout (seconds)'), { target: { value: '60' } })
   const live = {
     ...initial,
@@ -230,4 +234,16 @@ test('saving a dirty Settings form preserves display and HTTPS changes received 
     name: 'settings.set',
     params: { ...live, approvalTimeoutSec: 60 },
   })
+})
+
+test('HTTPS edits join the persistent save and discard controls', async () => {
+  renderScreen(<SettingsScreen />, { slices: { settings: fx('settings'), lan: fx('lan') } })
+  fireEvent.click(screen.getByRole('button', { name: /^Display & iPad access/ }))
+  fireEvent.change(screen.getByRole('textbox', { name: 'Additional hostnames' }), { target: { value: 'draft.local' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Back' }))
+  expect(screen.getByText('Unsaved changes')).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'Discard' }))
+  fireEvent.click(screen.getByRole('button', { name: /^Display & iPad access/ }))
+  expect((screen.getByRole('textbox', { name: 'Additional hostnames' }) as HTMLInputElement).value)
+    .toBe(settings().lan?.hostnames.join(', '))
 })

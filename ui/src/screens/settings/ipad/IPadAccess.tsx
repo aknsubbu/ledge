@@ -1,6 +1,7 @@
 import { StatusGate } from '../../../components/StatusGate'
 import { useClient, useSlice } from '../../../store/store'
 import type { SliceState } from '../../../store/types'
+import { useSettingsDraft, type SettingsDraft } from '../draft'
 import { DevicesList } from './DevicesList'
 import { ModeControl } from './ModeControl'
 import { PairingPanel } from './PairingPanel'
@@ -13,15 +14,14 @@ export function isLanClient(lan: SliceState<'lan'>): boolean {
 }
 
 // Settings registers this named export. The default export is also usable in isolation.
-export function IPadAccess() {
+export function IPadAccess({ d }: { d?: SettingsDraft }) {
   const lan = useSlice('lan')
   const settings = useSlice('settings')
   const client = useClient()
   const remote = client.kind === 'lan' || isLanClient(lan)
 
   return (
-    <div className="w ipad-access" data-section="ipad">
-      <h2>Display &amp; iPad access</h2>
+    <div className="ipad-access" data-section="ipad">
       {remote ? (
         <>
           <p className="m">Display mode, pairing and devices are managed on the Mac.</p>
@@ -40,17 +40,18 @@ export function IPadAccess() {
               </>
             )}
           </StatusGate>
-          {settings.data && (
-            <TlsPanel
-              key={JSON.stringify(settings.data.lan)}
-              settings={settings.data}
-              warn={lan.data?.enabled === true && lan.data.tls === false}
-            />
-          )}
+          {settings.data && (d
+            ? <TlsPanel d={d} warn={lan.data?.enabled === true && lan.data.tls === false} />
+            : <StandaloneTls warn={lan.data?.enabled === true && lan.data.tls === false} />)}
         </>
       )}
     </div>
   )
+}
+
+function StandaloneTls({ warn }: { warn: boolean }) {
+  const d = useSettingsDraft()
+  return <TlsPanel d={d} warn={warn} />
 }
 
 export default IPadAccess

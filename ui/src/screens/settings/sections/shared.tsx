@@ -1,9 +1,14 @@
-import { useClient } from '../../../store/store'
+import { isLanClient } from '../ipad/IPadAccess'
+import { useClient, useSlice } from '../../../store/store'
 import type { SettingsDraft } from '../draft'
 
 export type SectionProps = { d: SettingsDraft }
 
-export const useSettingsReadOnly = () => useClient().kind === 'lan'
+export function useSettingsReadOnly() {
+  const client = useClient()
+  const lan = useSlice('lan')
+  return client.kind === 'lan' || isLanClient(lan)
+}
 
 // Inline alert for every validation error at `path` or below it.
 export function FieldError({ d, path, exact = false }: { d: SettingsDraft; path: string; exact?: boolean }) {
@@ -36,13 +41,16 @@ export function TextField({
   const readOnly = useSettingsReadOnly()
   return (
     <div className="fld">
-      <input
+      <label>
+        {label}
+        <input
         type="text"
         aria-label={label}
         disabled={readOnly}
         value={value ?? ''}
         onChange={(e) => d.set(path, optional && e.target.value === '' ? undefined : e.target.value)}
       />
+      </label>
       <FieldError d={d} path={path} />
     </div>
   )
@@ -63,13 +71,16 @@ export function NumberField({
   const readOnly = useSettingsReadOnly()
   return (
     <div className="fld">
-      <input
+      <label>
+        {label}
+        <input
         type="number"
         aria-label={label}
         disabled={readOnly}
         value={value ?? ''}
         onChange={(e) => d.set(path, e.target.value === '' ? undefined : Number(e.target.value))}
       />
+      </label>
       <FieldError d={d} path={path} />
     </div>
   )
@@ -98,14 +109,14 @@ export function StringList({
       {items.map((v, i) => (
         <div className="r" key={i}>
           <TextField d={d} path={`${path}/${i}`} label={`${label} ${i + 1}`} value={v} />
-          <button type="button" disabled={readOnly} aria-label={`Remove ${label} ${i + 1}`} onClick={() => d.set(`${path}/${i}`, undefined)}>
+          <button type="button" disabled={readOnly} aria-label={`Remove ${label} ${i + 1}`} onClick={() => d.set(path, items.filter((_, idx) => idx !== i))}>
             Remove
           </button>
         </div>
       ))}
       <FieldError d={d} path={path} exact />
       <div className="r">
-        <button type="button" disabled={readOnly || full} onClick={() => d.set(`${path}/${items.length}`, '')}>
+        <button type="button" disabled={readOnly || full} onClick={() => d.set(path, [...items, ''])}>
           {`Add ${placeholder}`}
         </button>
         {full && <span className="m">{`Maximum ${max}`}</span>}

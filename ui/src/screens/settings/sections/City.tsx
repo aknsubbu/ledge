@@ -9,7 +9,8 @@ export function City({ d }: SectionProps) {
   const readOnly = useSettingsReadOnly()
   const city = d.draft.city
   const listed = findCity(city ?? DEFAULT_CITY)
-  const [other, setOther] = useState(false)
+  const matchesPreset = listed !== undefined && city !== undefined && listed.lat === city.lat && listed.lon === city.lon
+  const [other, setOther] = useState(() => d.errors.some((e) => e.path.startsWith('/city')) || (d.isEdited('city') && !matchesPreset))
 
   const pick = (value: string) => {
     setOther(value === OTHER)
@@ -20,7 +21,8 @@ export function City({ d }: SectionProps) {
   return (
     <>
       <div className="fld">
-        <select aria-label="Weather city" disabled={readOnly} value={other ? OTHER : (listed?.label ?? SAVED)} onChange={(e) => pick(e.target.value)}>
+        <label htmlFor="settings-city">Weather city</label>
+        <select id="settings-city" aria-label="Weather city" disabled={readOnly} value={other ? OTHER : (listed?.label ?? SAVED)} onChange={(e) => pick(e.target.value)}>
           {!listed && <option value={SAVED}>{city?.label || 'Custom city'}</option>}
           {CITIES.map((c) => (
             <option key={c.label} value={c.label}>
@@ -40,19 +42,22 @@ export function City({ d }: SectionProps) {
           </div>
         </>
       )}
-      <div className="seg" role="group" aria-label="Units">
-        {(['C', 'F'] as const).map((u) => (
-          <button
-            key={u}
-            type="button"
-            disabled={readOnly}
-            className={d.draft.units === u ? 'on' : undefined}
-            aria-pressed={d.draft.units === u}
-            onClick={() => d.set('/units', u)}
-          >
-            {`°${u}`}
-          </button>
-        ))}
+      <div className="set-control-row">
+        <div className="set-row-label">Temperature units</div>
+        <div className="seg" role="group" aria-label="Units">
+          {(['C', 'F'] as const).map((u) => (
+            <button
+              key={u}
+              type="button"
+              disabled={readOnly}
+              className={d.draft.units === u ? 'on' : undefined}
+              aria-pressed={d.draft.units === u}
+              onClick={() => d.set('/units', u)}
+            >
+              {`°${u}`}
+            </button>
+          ))}
+        </div>
       </div>
     </>
   )

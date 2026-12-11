@@ -1,6 +1,7 @@
 import { StatusGate } from '../../../components/StatusGate'
 import type { PermissionKind } from '../../../contract'
 import { act, useSlice } from '../../../store/store'
+import { permissionStatus } from './permissionStatus'
 import { useSettingsReadOnly } from './shared'
 
 const NAMES: Record<PermissionKind, string> = {
@@ -15,9 +16,6 @@ const NAMES: Record<PermissionKind, string> = {
   notifications: 'Notifications',
 }
 
-// macOS cannot say whether these were refused or never asked, so an ungranted one reads "unknown".
-const UNKNOWN_MEANS_NOT_GRANTED: PermissionKind[] = ['accessibility', 'screenRecording']
-
 export function PermissionsSection() {
   const perms = useSlice('permissions')
   const readOnly = useSettingsReadOnly()
@@ -25,16 +23,16 @@ export function PermissionsSection() {
     <StatusGate slice={perms} label="Permissions">
       {(d) => (
         <>
-          {d.items.map((p) => (
-            <div className="r" key={p.kind} data-testid={`perm-${p.kind}`}>
+          {[...d.items].sort((a, b) => Number(permissionStatus(b).tone === 'attention') - Number(permissionStatus(a).tone === 'attention')).map((p) => (
+            <div className="set-permission" key={p.kind} data-testid={`perm-${p.kind}`}>
               <span>{NAMES[p.kind]}</span>
-              <span className="chip">{p.state}</span>
+              <span className="set-status" data-tone={permissionStatus(p).tone}>{permissionStatus(p).label}</span>
               {p.state === 'notDetermined' && (
                 <button type="button" disabled={readOnly} onClick={() => void act('permissions.request', { kind: p.kind })}>
                   Request
                 </button>
               )}
-              {(p.state === 'denied' || (p.state === 'unknown' && UNKNOWN_MEANS_NOT_GRANTED.includes(p.kind))) && (
+              {(permissionStatus(p).tone === 'attention') && (
                 <button type="button" disabled={readOnly} onClick={() => void act('permissions.openSettings', { kind: p.kind })}>
                   Open Settings
                 </button>

@@ -1,18 +1,16 @@
-import type { AgentKind } from '../../../contract'
+import { agents, type Connections } from './connections'
 import { FirstRunGuide } from '../FirstRunGuide'
 import { AgentConnect } from './AgentConnect'
 import { useSettingsReadOnly } from './shared'
 
-const AGENTS: AgentKind[] = ['claude', 'codex', 'copilot', 'antigravity', 'grok']
-
 /** Settings section for connecting and disconnecting supported AI tools. */
-export function ClaudeSection() {
+export function ClaudeSection({ connections }: { connections: Connections }) {
   const readOnly = useSettingsReadOnly()
   return (
     <>
       {!readOnly && <FirstRunGuide />}
-      {AGENTS.map((agent) => (
-        <AgentConnect key={agent} agent={agent} />
+      {agents.map((agent) => (
+        <AgentConnect key={agent} agent={agent} connections={connections} />
       ))}
     </>
   )

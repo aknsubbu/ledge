@@ -40,7 +40,8 @@ export function ModeControl({ settings, lan }: { settings: SettingsSlice; lan?: 
   }
 
   return (
-    <>
+    <div className="row">
+      <h3>Display mode</h3>
       <fieldset className="ipad-options" role="radiogroup" aria-label="Display mode" disabled={busy}>
         {modes.map(({ id, label }) => (
           <label key={id}>
@@ -60,6 +61,6 @@ export function ModeControl({ settings, lan }: { settings: SettingsSlice; lan?: 
           <button type="button" onClick={() => void copy(url)}>Copy</button>
         </div>
       ))}
-    </>
+    </div>
   )
 }

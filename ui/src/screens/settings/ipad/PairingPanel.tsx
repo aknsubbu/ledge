@@ -22,6 +22,7 @@ export function PairingPanel({ pairing, enabled }: { pairing?: LanPairing; enabl
 
   return (
     <div className="row">
+      <h3>Pairing</h3>
       {pairing && <PairingOffer key={pairing.qrAssetId} pairing={pairing} />}
       <fieldset className="ipad-options" role="radiogroup" aria-label="Device access" disabled={!enabled || busy}>
         <label>

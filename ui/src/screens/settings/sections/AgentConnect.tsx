@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useState } from 'react'
 import { useConfirm } from '../../../components/ConfirmDialog'
 import type { AgentKind, InstallPlan } from '../../../contract'
 import { AGENT_NAMES } from '../../../lib/agents'
 import { act, toast } from '../../../store/store'
-import type { ActionResult } from '../../../store/types'
+import { agentParams, preview, type Connections } from './connections'
 import { useSettingsReadOnly } from './shared'
 
 const AGENT_NOTES: Partial<Record<AgentKind, string>> = {
@@ -14,10 +14,10 @@ const AGENT_NOTES: Partial<Record<AgentKind, string>> = {
 }
 
 /** Per-agent connect, diff review, apply, and disconnect controls for Settings. */
-export function AgentConnect({ agent }: { agent: AgentKind }) {
+export function AgentConnect({ agent, connections }: { agent: AgentKind; connections: Connections }) {
   const confirm = useConfirm()
   const readOnly = useSettingsReadOnly()
-  const [status, setStatus] = useState<InstallPlan>()
+  const status = connections.status[agent]
   const [pending, setPending] = useState<InstallPlan>()
   const [busy, setBusy] = useState(false)
   const [reviewed, setReviewed] = useState(false)
@@ -26,37 +26,12 @@ export function AgentConnect({ agent }: { agent: AgentKind }) {
   const name = AGENT_NAMES[agent]
   const label = agent === 'claude' ? 'Claude Code' : name
   const note = AGENT_NOTES[agent]
-  // Claude keeps an empty params object so existing hook installs stay compatible.
-  const params = useMemo(() => (agent === 'claude' ? {} : { agent }), [agent])
-
-  const fetchPreview = useCallback(() => act('claude.install.preview', params, { silent: true }), [params])
-
-  const applyStatusResult = useCallback((res: ActionResult) => {
-    if (res.ok) {
-      setError(undefined)
-      setStatus(res.data as InstallPlan | undefined)
-    } else {
-      setError(res.error.message)
-    }
-  }, [])
-
-  // Read-only status check on mount; nothing is written until the user clicks Apply on a shown diff.
-  useEffect(() => {
-    if (readOnly) return
-    let live = true
-    void fetchPreview().then((res) => {
-      if (live) applyStatusResult(res)
-    })
-    return () => {
-      live = false
-    }
-  }, [applyStatusResult, fetchPreview, readOnly])
-
+  const params = agentParams(agent)
   const connect = async () => {
     if (readOnly || busy) return
     setBusy(true)
     setError(undefined)
-    const res = await fetchPreview()
+    const res = await preview(agent)
     setBusy(false)
     if (res.ok && res.data) {
       setReviewed(false)
@@ -81,7 +56,7 @@ export function AgentConnect({ agent }: { agent: AgentKind }) {
     toast(`Backup saved to ${(res.data as { backupPath: string }).backupPath}`)
     setPending(undefined)
     setReviewed(false)
-    applyStatusResult(await fetchPreview())
+    await connections.refresh(agent)
   }
 
   const disconnect = async () => {
@@ -104,7 +79,7 @@ export function AgentConnect({ agent }: { agent: AgentKind }) {
       return
     }
     toast(`Disconnected from ${label}`)
-    applyStatusResult(await fetchPreview())
+    await connections.refresh(agent)
   }
 
   const cancel = () => {
@@ -118,10 +93,12 @@ export function AgentConnect({ agent }: { agent: AgentKind }) {
       <div className="r">
         <div>
           <strong>{name}</strong>
-          <div className="m">{status ? (status.alreadyInstalled ? 'Connected' : 'Not connected') : '—'}</div>
+          <div className="set-status" data-tone={error || status?.error ? 'attention' : status?.installed ? 'good' : 'quiet'}>
+            {readOnly ? 'Managed on the Mac' : status?.installed === undefined ? (status ? 'Status unavailable' : 'Checking…') : status.installed ? 'Connected' : 'Not connected'}
+          </div>
         </div>
         {!pending &&
-          (status?.alreadyInstalled ? (
+          (status?.installed ? (
             <button type="button" disabled={readOnly || busy} onClick={() => void disconnect()}>
               Disconnect
             </button>
@@ -132,9 +109,9 @@ export function AgentConnect({ agent }: { agent: AgentKind }) {
           ))}
       </div>
       {note && <div className="m">{note}</div>}
-      {error && (
+      {(error || status?.error) && (
         <div role="alert" className="serr">
-          {error}
+          {error || status?.error}
         </div>
       )}
       {pending && (

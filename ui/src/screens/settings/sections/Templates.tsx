@@ -10,11 +10,14 @@ export function Templates({ d }: SectionProps) {
         const n = `Template ${i + 1}`
         return (
           <div className="row" key={t.id}>
+            <div className="r">
+              <strong>{t.label || n}</strong>
+              <button type="button" disabled={readOnly} aria-label={`Remove ${n}`} onClick={() => d.set(p, undefined)}>
+                Remove
+              </button>
+            </div>
             <TextField d={d} path={`${p}/label`} label={`${n} label`} value={t.label} />
             <TextField d={d} path={`${p}/text`} label={`${n} text`} value={t.text} />
-            <button type="button" disabled={readOnly} aria-label={`Remove ${n}`} onClick={() => d.set(p, undefined)}>
-              Remove
-            </button>
           </div>
         )
       })}
