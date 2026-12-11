@@ -18,6 +18,11 @@ import Testing
         let settings = SettingsSlice(city: SettingsCity(label: "Test city", lat: 0, lon: 0), scanRoots: [])
         try FileManager.default.createDirectory(at: hub.paths.appSupport, withIntermediateDirectories: true)
         try JSONEncoder().encode(settings).write(to: hub.paths.appSupport.appendingPathComponent("settings.json"))
+        let previousPoll = ProcessInfo.processInfo.environment["LEDGE_USAGE_POLL"]
+        setenv("LEDGE_USAGE_POLL", "0", 1)
+        defer {
+            if let previousPoll { setenv("LEDGE_USAGE_POLL", previousPoll, 1) } else { unsetenv("LEDGE_USAGE_POLL") }
+        }
         let shared = ClaudeShared(clock: clock)
         let services = Composition.makeServices(adapters: .init(
             claudeShared: shared,

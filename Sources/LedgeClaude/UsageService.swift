@@ -11,19 +11,27 @@ public final class UsageService: LedgeService, StatuslineSink, @unchecked Sendab
     private let metricsOverride: SessionMetricsUpdating?
     private let configOverride: ConfigStore?
     private let pollerSetting: PollerSetting
+    private let agentsOverride: AgentUsagePoller?
+    private let environment: [String: String]
+    private let home: URL
 
     private let lock = NSLock()
     private var store: UsageStore?
     private var tickTask: Task<Void, Never>?
+    private var agentTask: Task<Void, Never>?
     private var poller: UsagePoller?
 
     /// How plan usage is polled. Tests pass `.off` or `.custom`; the app uses `.live`.
     public enum PollerSetting { case live, off, custom(UsagePoller) }
 
     public init(shared: ClaudeShared = .shared, clock: LedgeClock = SystemClock(),
-                metrics: SessionMetricsUpdating? = nil, config: ConfigStore? = nil, poller: PollerSetting = .live) {
+                metrics: SessionMetricsUpdating? = nil, config: ConfigStore? = nil,
+                poller: PollerSetting = .live, agents: AgentUsagePoller? = nil,
+                environment: [String: String] = ProcessInfo.processInfo.environment,
+                home: URL = FileManager.default.homeDirectoryForCurrentUser) {
         self.shared = shared; self.clock = clock; self.metricsOverride = metrics; self.configOverride = config
-        self.pollerSetting = poller
+        self.pollerSetting = poller; self.agentsOverride = agents
+        self.environment = environment; self.home = home
     }
 
     public func start(hub: Hub) async {
@@ -32,9 +40,18 @@ public final class UsageService: LedgeService, StatuslineSink, @unchecked Sendab
         await store.setPublisher { slice in await hub.publish("usage", status: .ok, message: nil, data: slice) }
         let clock = clock
         let poller: UsagePoller? = switch pollerSetting {
-        case .live: UsagePoller.live(logger: shared.logger)
+        case .live: UsagePoller.live(logger: shared.logger, environment: environment)
         case .off: nil
         case .custom(let p): p
+        }
+        let agentPoller: AgentUsagePoller?
+        if let agentsOverride {
+            agentPoller = agentsOverride
+        } else if case .live = pollerSetting, environment["LEDGE_USAGE_POLL"] != "0" {
+            let readers = AgentUsagePoller.installedReaders(env: environment, home: home)
+            agentPoller = readers.isEmpty ? nil : AgentUsagePoller(readers: readers, clock: clock)
+        } else {
+            agentPoller = nil
         }
         let task = Task {
             var first = true
@@ -48,17 +65,33 @@ public final class UsageService: LedgeService, StatuslineSink, @unchecked Sendab
                 }
             }
         }
-        lock.withLock { self.store = store; self.tickTask = task; self.poller = poller }
+        let agentTask: Task<Void, Never>? = agentPoller.map { agentPoller in
+            Task {
+                await store.ingest(agents: await agentPoller.current())
+                var first = true
+                while !Task.isCancelled {
+                    if first { first = false } else {
+                        do { try await clock.sleep(for: .seconds(300)) } catch { return }
+                    }
+                    let readings = await agentPoller.poll()
+                    if Task.isCancelled { return }
+                    await store.ingest(agents: readings)
+                }
+            }
+        }
+        lock.withLock { self.store = store; self.tickTask = task; self.agentTask = agentTask; self.poller = poller }
         shared.statuslineSink = self
     }
 
     public func stop() async {
-        let (store, task) = lock.withLock { () -> (UsageStore?, Task<Void, Never>?) in
-            let r = (self.store, self.tickTask)
+        let (store, task, agentTask) = lock.withLock { () -> (UsageStore?, Task<Void, Never>?, Task<Void, Never>?) in
+            let r = (self.store, self.tickTask, self.agentTask)
             self.tickTask = nil
+            self.agentTask = nil
             return r
         }
         task?.cancel()
+        agentTask?.cancel()
         if (shared.statuslineSink as AnyObject?) === self { shared.statuslineSink = nil }
         await store?.flush()
     }
