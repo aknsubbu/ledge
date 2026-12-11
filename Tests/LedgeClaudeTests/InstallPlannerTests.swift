@@ -66,6 +66,52 @@ func groups(_ v: JSONValue, _ event: String) -> [JSONValue] { v["hooks"]?[event]
         #expect(p.newSettings["statusLine"]?["padding"]?.intValue == 2)
     }
 
+    @Test func customCommandsSurviveInstallAndUninstall() throws {
+        let original = try parseJSON(#"{"hooks":{"Stop":[{"hooks":[{"type":"command","command":"~/.ledge/bin/ledge-hook-metrics Stop"},{"type":"command","command":"~/.ledge/bin/ledge-hook Stop && notify"}]}]},"statusLine":{"type":"command","command":"~/.ledge/bin/ledge-statusline-custom"}}"#)
+        let installed = try InstallPlanner.planned(settings: original, shim: testShim, cfg: InstallConfig())
+        #expect(groups(installed.newSettings, "Stop").first == groups(original, "Stop").first)
+        let restored = try InstallPlanner.uninstalled(settings: installed.newSettings, shim: testShim, savedStatusLine: original["statusLine"])
+        #expect(restored.settings == original)
+        #expect(try !InstallPlanner.uninstalled(settings: original, shim: testShim, savedStatusLine: nil).changed)
+    }
+
+    @Test(arguments: [
+        #"$HOME/.ledge/bin/ledge-hook Stop"#,
+        #"${HOME}/.ledge/bin/ledge-hook Stop"#,
+        #"\"$HOME/.ledge/bin/ledge-hook\" Stop"#,
+        #"~/.ledge/bin/ledge-hook   Stop"#,
+    ])
+    func otherSpellingsOfOurHookAreUpdatedNotDuplicated(_ spelling: String) throws {
+        let p = try planned(#"{"hooks":{"Stop":[{"hooks":[{"type":"command","command":"\#(spelling)"}]}]}}"#)
+        let stop = groups(p.newSettings, "Stop")
+        #expect(stop.count == 1)
+        #expect(stop.first?["hooks"]?[0]?["command"]?.stringValue == "~/.ledge/bin/ledge-hook Stop")
+    }
+
+    @Test func uninstallForAnotherHomeRemovesHomeRelativeEntries() throws {
+        let other = ShimPaths(hook: "/Users/someone-else/.ledge/bin/ledge-hook",
+                              statusline: "/Users/someone-else/.ledge/bin/ledge-statusline")
+        let installed = try planned("{}")
+        let result = try InstallPlanner.uninstalled(settings: installed.newSettings, shim: other, savedStatusLine: nil)
+        #expect(result.settings["hooks"] == nil)
+        #expect(result.settings["statusLine"] == nil)
+    }
+
+    @Test(arguments: [
+        "~/.ledge/bin/ledge-statusline | cat",
+        "$HOME/.ledge/bin/ledge-statusline --wide",
+        "echo x; ~/.ledge/bin/ledge-statusline",
+    ])
+    func aCommandThatAlreadyRunsOurStatuslineIsLeftAlone(_ command: String) throws {
+        #expect(InstallPlanner.runsStatusline(command, shim: testShim))
+        let p = try planned(#"{"statusLine":{"type":"command","command":"\#(command)"}}"#)
+        #expect(p.newSettings["statusLine"]?["command"]?.stringValue == command)
+    }
+
+    @Test func anotherProgramWithASimilarNameIsNotOurStatusline() {
+        #expect(!InstallPlanner.runsStatusline("~/.ledge/bin/ledge-statusline-custom", shim: testShim))
+    }
+
     @Test func testIdempotent() throws {
         let first = try planned(#"{"statusLine":{"type":"command","command":"x.sh"}}"#)
         let again = try InstallPlanner.planned(settings: first.newSettings, shim: testShim, cfg: InstallConfig())

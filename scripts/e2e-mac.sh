@@ -65,7 +65,7 @@ trap 'exit 143' TERM
 ledge_seed_home() {
   # Modes are edited on disk and loaded at startup. Use the harness's temporary home only.
   cat > "$LEDGE_HOME/modes.json" <<'JSON'
-{"presets":[{"id":"e2e-mac","name":"Mac E2E","actions":[
+{"active":"e2e-mac","presets":[{"id":"e2e-mac","name":"Mac E2E","actions":[
   {"action":"audio.setVolume","params":{"value":0.2}},
   {"action":"power.keepAwake","params":{"on":true}},
   {"action":"no.such.action","params":{}}
@@ -219,7 +219,7 @@ pass calendar
 
 action mode.apply '{"id":"e2e-mac"}' | jq -e \
   '[.data.results[].ok] == [true,true,false] and .data.results[2].error.code == "notFound"' >/dev/null
-wait_for_fixture '.modes.data.active == "e2e-mac"' 3
+wait_for_fixture '.modes.status == "ok" and .modes.data.active == null' 3
 pass modes
 
 png='iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aGckAAAAASUVORK5CYII='

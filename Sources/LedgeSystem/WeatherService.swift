@@ -17,8 +17,10 @@ public actor WeatherService: LedgeService {
     private let clock: LedgeClock
     private var hub: Hub?
     private var city = SettingsCity.newYork
+    private var requestGeneration = 0
     private var lastData: WeatherSlice?
-    private var tasks: [Task<Void, Never>] = []
+    private var observer: Task<Void, Never>?
+    private var polling: Task<Void, Never>?
 
     public init(http: HTTPFetching = URLSessionHTTPFetcher(), clock: LedgeClock = SystemClock()) {
         self.http = http
@@ -26,25 +28,33 @@ public actor WeatherService: LedgeService {
     }
 
     public func start(hub: Hub) async {
-        await attach(hub: hub)
         let changes = await hub.settingsChanges()
-        let observer = Task {
+        await attach(hub: hub)
+        startPolling()
+        observer = Task {
             for await settings in changes {
+                guard !Task.isCancelled else { return }
                 await self.applyCity(settings.city)
             }
         }
-        let loop = Task {
+    }
+
+    private func startPolling() {
+        polling?.cancel()
+        polling = Task {
             while !Task.isCancelled {
                 let delay = await self.refresh()
                 try? await self.clock.sleep(for: delay)
             }
         }
-        tasks = [observer, loop]
     }
 
     public func stop() async {
-        tasks.forEach { $0.cancel() }
-        tasks = []
+        requestGeneration += 1
+        observer?.cancel()
+        polling?.cancel()
+        observer = nil
+        polling = nil
     }
 
     public func handle(action: String, params: Data) async throws -> Data? { nil }
@@ -60,24 +70,35 @@ public actor WeatherService: LedgeService {
     func applyCity(_ saved: SettingsCity?) async {
         let next = saved ?? .newYork
         guard next != city else { return }
+        lastData = nil
         city = next
-        _ = await refresh()
+        requestGeneration += 1
+        if polling != nil {
+            startPolling()
+        } else {
+            _ = await refresh()
+        }
     }
 
     /// Fetches once and publishes. Returns how long to wait before the next attempt.
     @discardableResult
     func refresh() async -> Duration {
+        requestGeneration += 1
+        let generation = requestGeneration
+        let requestedCity = city
         do {
-            let url = WeatherURL.build(lat: city.lat, lon: city.lon)
+            let url = WeatherURL.build(lat: requestedCity.lat, lon: requestedCity.lon)
             let (data, status) = try await http.get(url, timeout: Self.requestTimeout)
+            guard generation == requestGeneration else { return Self.retryInterval }
             guard status == 200 else { throw LedgeError(code: .unavailable, message: "HTTP \(status)") }
             let slice = Self.slice(
-                from: try WeatherParser.parse(data), city: city.label, fetchedAt: Int(clock.now().timeIntervalSince1970)
+                from: try WeatherParser.parse(data), city: requestedCity.label, fetchedAt: Int(clock.now().timeIntervalSince1970)
             )
             lastData = slice
             await hub?.publish(name, status: .ok, message: nil, data: slice)
             return Self.successInterval
         } catch {
+            guard generation == requestGeneration else { return Self.retryInterval }
             let message = lastData == nil ? Self.failedMessage : Self.staleMessage
             await hub?.publish(name, status: .error, message: message, data: lastData)
             return Self.retryInterval

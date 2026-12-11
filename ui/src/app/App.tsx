@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo } from 'react'
+import { Activity, lazy, Suspense, useEffect, useMemo } from 'react'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { Toast } from '../components/Toast'
 import { ApprovalModal } from '../components/approval/ApprovalModal'
@@ -11,6 +11,8 @@ import { useUi } from '../store/ui'
 import { Fit } from './FitStage'
 import Nav from './Nav'
 
+const Canvas = lazy(screens.canvas.load)
+
 export default function App() {
   useEffect(() => startStore(), [])
   const screen = useUi((s) => s.screen)
@@ -21,7 +23,12 @@ export default function App() {
       <Fit>
         <Nav />
         <Suspense fallback={null}>
-          <Screen />
+          {screen !== 'canvas' && <Screen />}
+        </Suspense>
+        <Suspense fallback={null}>
+          <Activity mode={screen === 'canvas' ? 'visible' : 'hidden'}>
+            <Canvas />
+          </Activity>
         </Suspense>
         <div id="gal" />
         <MiniBar />

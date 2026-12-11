@@ -1,18 +1,16 @@
-import type { Session } from '../../contract'
+import type { PromptTemplate, Session } from '../../contract'
 import { useConfirm } from '../../components/ConfirmDialog'
 import { act, toast, useSlice } from '../../store/store'
 
 // Injection is capped at 600 bytes (S2: longer text is wrapped in paste tags).
 const MAX_PROMPT_BYTES = 600
 
-export function useInject(): { text: (label: string) => string | undefined; send: (s: Session, label: string) => Promise<void> } {
+export function useInject() {
   const confirm = useConfirm()
   const templates = useSlice('settings').data?.promptTemplates ?? []
-  const text = (label: string) => templates.find((t) => t.label === label)?.text
 
-  async function send(s: Session, label: string) {
-    const body = text(label)
-    if (body === undefined) return
+  async function send(s: Session, template: PromptTemplate) {
+    const body = template.text
     if (new TextEncoder().encode(body).length > MAX_PROMPT_BYTES) {
       toast('Prompt too long (max 600 bytes)')
       return
@@ -32,5 +30,5 @@ export function useInject(): { text: (label: string) => string | undefined; send
     const res = await act('claude.inject', { sessionId: s.id, text: body, ...(busy ? { force: true } : {}) })
     if (res.ok && (res.data as { via?: string } | undefined)?.via === 'clipboard') toast('Copied — paste into your terminal')
   }
-  return { text, send }
+  return { templates, send }
 }

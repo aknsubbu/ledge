@@ -45,6 +45,19 @@ import LedgeProto
         #expect(r.stderr.isEmpty)
     }
 
+    @Test func originalIsToldItIsAlreadyWrapped() throws {
+        let dir = try TempDir()
+        let r = try shim(dir, original: #"printf %s "$LEDGE_STATUSLINE_WRAPPED""#)
+        #expect(r.stdout == Data("1".utf8))
+    }
+
+    @Test func aNestedWrapperDoesNotRunTheOriginalAgain() throws {
+        let dir = try TempDir()
+        let r = try shim(dir, original: "printf ran", extra: ["LEDGE_STATUSLINE_WRAPPED": "1"])
+        #expect(r.stdout.isEmpty)
+        #expect(r.status == 0)
+    }
+
     @Test func testStdinReachesOriginalByteIdentical() throws {
         let dir = TempDir(); defer { dir.cleanup() }
         var bytes = [UInt8](repeating: 0, count: 8 * 1024 * 1024)

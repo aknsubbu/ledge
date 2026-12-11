@@ -17,6 +17,9 @@ public enum StatuslineMain {
     public static let maxIngest = 4 * 1024 * 1024
     public static let ingestCap = 0.150
     static let killAfterTermination: UInt64 = 1_000_000_000
+    /// Set for the original command. Finding it already set means that command ran us, so running it again would
+    /// never end.
+    static let wrappedFlag = "LEDGE_STATUSLINE_WRAPPED"
 
     /// The saved original `statusLine` object (`{"type":"command","command":…}`), or nil.
     static func originalCommand(env: ShimEnv) -> String? {
@@ -43,7 +46,7 @@ public enum StatuslineMain {
                                overall: .after(ingestCap, from: start), connectCap: ingestCap, replyWait: HookMain.nonDecisionReplyWait)
         }
 
-        guard let command = originalCommand(env: env), let child = spawn(command: command) else {
+        guard env[wrappedFlag] == nil, let command = originalCommand(env: env), let child = spawn(command: command) else {
             postIngest()   // nothing to wrap: print nothing, still feed Ledge
             return 0
         }
@@ -79,6 +82,7 @@ public enum StatuslineMain {
 
         let argv: [UnsafeMutablePointer<CChar>?] = [strdup("/bin/sh"), strdup("-c"), strdup(command), nil]
         defer { argv.forEach { free($0) } }
+        setenv(wrappedFlag, "1", 1)
         var pid: pid_t = 0
         let rc = posix_spawn(&pid, "/bin/sh", &actions, &attr, argv, environ)
         close(fds[0])

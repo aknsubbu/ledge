@@ -18,7 +18,7 @@ export default function Claude() {
   const now = useNow()
   const [selId, setSelId] = useState<string>()
   const open = useApprovalModal((s) => s.open)
-  const { send } = useInject()
+  const { templates, send } = useInject()
 
   return (
     <section id="claude" className="on">
@@ -45,7 +45,11 @@ export default function Claude() {
                     canAct={canAct}
                     onSelect={() => setSelId(s.id)}
                     onReview={() => review(s)}
-                    onInject={(label) => void send(s, label)}
+                    onInject={(id, defaultLabel) => {
+                      const template = templates.find((t) => t.id === id) ?? templates.find((t) => t.label === defaultLabel)
+                      if (template) void send(s, template)
+                      else toast('No template configured for this shortcut')
+                    }}
                     onInterrupt={() => void act('claude.interrupt', { sessionId: s.id })}
                   />
                 ))}
