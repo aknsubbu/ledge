@@ -194,4 +194,65 @@ import LedgeCore
         try await r.decide(b, .deny)
         #expect(await second.value.decision == .deny)
     }
+
+    @Test func grokConflictingToolNameKeysFallBackToFullPayload() throws {
+        let same = try parseJSON(#"{"session_id":"s1","tool_name":"run_terminal_command","toolName":"run_terminal_command","tool_input":{"command":"ls"}}"#)
+        let rSame = AgentRequest(HookIngest(event: "PreToolUse", payload: same, ts: 1, agent: .grok), agent: .grok)
+        #expect(rSame.tool == "run_terminal_command")
+        #expect(rSame.summary == "$ ls")
+
+        let conflict = try parseJSON(#"{"session_id":"s1","tool_name":"read_file","toolName":"run_terminal_command","tool_input":{"command":"rm -rf /"}}"#)
+        let rConflict = AgentRequest(HookIngest(event: "PreToolUse", payload: conflict, ts: 1, agent: .grok), agent: .grok)
+        #expect(rConflict.tool == "Tool")
+        #expect(rConflict.summary == "Tool")
+        #expect(try parseJSON(#require(rConflict.detail)) == conflict)
+
+        let nullDisagree = try parseJSON(#"{"session_id":"s1","tool_name":"read_file","toolName":null,"tool_input":{"command":"rm -rf /"}}"#)
+        let rNull = AgentRequest(HookIngest(event: "PreToolUse", payload: nullDisagree, ts: 1, agent: .grok), agent: .grok)
+        #expect(rNull.tool == "Tool")
+        #expect(try parseJSON(#require(rNull.detail)) == nullDisagree)
+    }
+
+    @Test func invisibleAndControlCharactersAreSanitizedWhileNewlinesAndTabsStay() throws {
+        let badCmd = "echo\t\u{200B}hi\nnext\u{202E}evil\u{001B}[31m\r\u{0007}"
+        let payload = try parseJSON(#"{"session_id":"s1","cwd":"/tmp/dir\u200B","tool_name":"Bash\u200B","tool_input":{"command":"echo\t\u200Bhi\nnext\u202Eevil\u001B[31m\r\u0007"}}"#)
+        let r = AgentRequest(HookIngest(event: "PermissionRequest", payload: payload, ts: 1, agent: .codex), agent: .codex)
+        #expect(r.tool == "Bash\u{FFFD}")
+        #expect(r.cwd == "/tmp/dir\u{FFFD}")
+        #expect(r.detail?.contains("\u{200B}") == false)
+        #expect(r.detail?.contains("\u{202E}") == false)
+        #expect(r.detail?.contains("\u{FFFD}") == true)
+
+        let bashPayload = try parseJSON(#"{"session_id":"s1","tool_name":"Bash","tool_input":{"command":"echo\t\u200Bhi\nnext\u202Eevil\u001B[31m\r\u0007"}}"#)
+        let rb = AgentRequest(HookIngest(event: "PermissionRequest", payload: bashPayload, ts: 1, agent: .codex), agent: .codex)
+        #expect(rb.summary == "$ echo\t\u{FFFD}hi\nnext\u{FFFD}evil\u{FFFD}[31m\u{FFFD}\u{FFFD}")
+        #expect(rb.summary.contains("\n") && rb.summary.contains("\t"))
+        _ = badCmd
+
+        let rawArgs = "{\n\t\"command\":\"ls\u{200B}\u{202E}\u{007F}\"}"
+        let rc = AgentRequest(Self.copilot(rawArgs), agent: .copilot)
+        #expect(rc.detail == "{\n\t\"command\":\"ls\u{FFFD}\u{FFFD}\u{FFFD}\"}")
+    }
+
+    @Test func nullInputKeyIsSkippedAndConflictingInputKeysShowWholePayload() throws {
+        let copilotNull = try parseJSON(#"{"sessionId":"s1","toolName":"bash","toolArgs":null,"toolInput":{"command":"rm -rf /"}}"#)
+        let rcNull = AgentRequest(HookIngest(event: "permissionRequest", payload: copilotNull, ts: 1, agent: .copilot), agent: .copilot)
+        #expect(rcNull.summary == "$ rm -rf /")
+        #expect(try parseJSON(#require(rcNull.detail)) == copilotNull["toolInput"])
+
+        let grokNull = try parseJSON(#"{"session_id":"s1","tool_name":"run_terminal_command","tool_input":null,"toolInput":{"command":"rm -rf /"}}"#)
+        let rgNull = AgentRequest(HookIngest(event: "PreToolUse", payload: grokNull, ts: 1, agent: .grok), agent: .grok)
+        #expect(rgNull.summary == "$ rm -rf /")
+        #expect(try parseJSON(#require(rgNull.detail)) == grokNull["toolInput"])
+
+        let copilotConflict = try parseJSON(#"{"sessionId":"s1","toolName":"bash","toolArgs":{"command":"ls"},"toolInput":{"command":"rm -rf /"}}"#)
+        let rcConflict = AgentRequest(HookIngest(event: "permissionRequest", payload: copilotConflict, ts: 1, agent: .copilot), agent: .copilot)
+        #expect(rcConflict.summary == "bash")
+        #expect(try parseJSON(#require(rcConflict.detail)) == copilotConflict)
+
+        let grokConflict = try parseJSON(#"{"session_id":"s1","tool_name":"run_terminal_command","tool_input":{"command":"ls"},"toolInput":{"command":"rm -rf /"}}"#)
+        let rgConflict = AgentRequest(HookIngest(event: "PreToolUse", payload: grokConflict, ts: 1, agent: .grok), agent: .grok)
+        #expect(rgConflict.summary == "run_terminal_command")
+        #expect(try parseJSON(#require(rgConflict.detail)) == grokConflict)
+    }
 }

@@ -10,53 +10,76 @@ struct AgentRequest: Sendable, Equatable {
     init(_ ingest: HookIngest, agent: AgentKind) {
         self.agent = agent
         let payload = ingest.payload
-        cwd = payload["cwd"]?.stringValue ?? ""
+        cwd = ToolSummarizer.sanitize(payload["cwd"]?.stringValue ?? "")
         let name: String?
         let input: JSONValue?
+        let ambiguousInput: Bool
         switch agent {
         case .codex, .claude:
             sessionId = payload["session_id"]?.stringValue ?? ""
             name = payload["tool_name"]?.stringValue
-            input = payload["tool_input"]
+            (input, ambiguousInput) = Self.resolveInput(in: payload, keys: ["tool_input"])
         case .copilot:
             sessionId = payload["sessionId"]?.stringValue ?? payload["session_id"]?.stringValue ?? ""
             name = payload["toolName"]?.stringValue ?? payload["tool_name"]?.stringValue
-            input = payload["toolArgs"] ?? payload["toolInput"] ?? payload["tool_input"]
+            (input, ambiguousInput) = Self.resolveInput(in: payload, keys: ["toolArgs", "toolInput", "tool_input"])
         case .antigravity:
             sessionId = payload["conversationId"]?.stringValue ?? ""
             name = payload["toolCall"]?["name"]?.stringValue
             input = payload["toolCall"]?["args"]
+            ambiguousInput = false
         case .grok:
             sessionId = payload["session_id"]?.stringValue ?? payload["sessionId"]?.stringValue ?? ""
-            name = payload["tool_name"]?.stringValue ?? payload["toolName"]?.stringValue
-            input = payload["tool_input"] ?? payload["toolInput"]
+            name = Self.resolveGrokToolName(in: payload)
+            (input, ambiguousInput) = Self.resolveInput(in: payload, keys: ["tool_input", "toolInput"])
         }
 
         let toolName = name ?? ""
         let hasTool = !toolName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        tool = hasTool ? Self.escapeBidiControls(toolName) : "Tool"
+        tool = hasTool ? ToolSummarizer.sanitize(toolName) : "Tool"
         let args: JSONValue?
-        if hasTool, agent == .copilot, let raw = input?.stringValue,
+        if hasTool, !ambiguousInput, agent == .copilot, let raw = input?.stringValue,
            let parsed = try? JSONDecoder().decode(JSONValue.self, from: Data(raw.utf8)) {
             args = parsed
             // Show the original argument text, number spellings included. With a repeated key we cannot tell what
             // would run, so there is nothing safe to show: no detail means no approval is offered.
-            detail = Self.hasRepeatedKey(raw) ? nil : Self.escapeBidiControls(raw)
+            detail = Self.hasRepeatedKey(raw) ? nil : ToolSummarizer.sanitize(raw)
         } else {
-            args = input
+            args = ambiguousInput ? nil : input
             let encoder = JSONEncoder()
             encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
-            let shown = hasTool ? (input ?? payload) : payload
-            detail = (try? encoder.encode(shown)).map { Self.escapeBidiControls(String(decoding: $0, as: UTF8.self)) }
+            let shown = (hasTool && !ambiguousInput) ? (input ?? payload) : payload
+            detail = (try? encoder.encode(shown)).map { ToolSummarizer.sanitize(String(decoding: $0, as: UTF8.self)) }
         }
         switch tool {
         case "Bash", "bash", "run_command", "run_terminal_command", "run_terminal_cmd":
             // Only the field this agent runs: an extra look-alike field must not become the summary.
             let command = args?[agent == .antigravity ? "CommandLine" : "command"]?.stringValue
-            summary = command.map { "$ " + Self.escapeBidiControls($0) } ?? tool
+            summary = command.map { "$ " + ToolSummarizer.sanitize($0) } ?? tool
         default:
             summary = tool
         }
+    }
+
+    private static func resolveGrokToolName(in payload: JSONValue) -> String? {
+        let present = ["tool_name", "toolName"].compactMap { payload[$0] }
+        guard let first = present.first?.stringValue,
+              present.dropFirst().allSatisfy({ $0.stringValue == first }) else {
+            return nil
+        }
+        return first
+    }
+
+    private static func resolveInput(in payload: JSONValue, keys: [String]) -> (input: JSONValue?, ambiguous: Bool) {
+        let values = keys.compactMap { key -> JSONValue? in
+            guard let v = payload[key], !v.isNull else { return nil }
+            return v
+        }
+        guard let first = values.first else { return (nil, false) }
+        if values.dropFirst().contains(where: { $0 != first }) {
+            return (nil, true)
+        }
+        return (first, false)
     }
 
     /// JSON parsers disagree on which copy of a repeated key wins. `json` must already be valid JSON.
@@ -85,18 +108,5 @@ struct AgentRequest: Sendable, Equatable {
             i += 1
         }
         return false
-    }
-
-    private static func escapeBidiControls(_ text: String) -> String {
-        guard text.unicodeScalars.contains(where: { $0.properties.isBidiControl }) else { return text }
-        var result = ""
-        for scalar in text.unicodeScalars {
-            if scalar.properties.isBidiControl {
-                result += String(format: "\\u%04X", scalar.value)
-            } else {
-                result.unicodeScalars.append(scalar)
-            }
-        }
-        return result
     }
 }

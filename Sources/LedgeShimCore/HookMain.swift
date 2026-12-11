@@ -1,4 +1,5 @@
 import Darwin
+import Foundation
 import LedgeProto
 
 /// Forwards hook stdin and renders a permission decision in the calling agent's format.
@@ -64,11 +65,18 @@ public enum HookMain {
         if let agent {
             guard let object = HookEnvelope.agentObject(payload) else { return fallback }
             if agent == .grok {
-                if let mode = object["permissionMode"] as? String, mode != "bypassPermissions" {
+                let modeKeys = ["permission_mode", "permissionMode"]
+                let presentModes = modeKeys.compactMap { object[$0] }
+                let modesDisagree = presentModes.count == 2 && !jsonValuesEqual(presentModes[0], presentModes[1])
+                if !modesDisagree, let mode = presentModes.first as? String, mode != "bypassPermissions" {
                     return Array(#"{"decision":"defer"}"#.utf8)
                 }
-                if let tool = object["toolName"] as? String, AgentReply.grokReadTools.contains(tool) {
-                    return AgentReply.stdout(.grok, .allow, message: nil)
+                if !modesDisagree {
+                    let toolValues = ["tool_name", "toolName"].compactMap { object[$0] }
+                    if !toolValues.isEmpty,
+                       toolValues.allSatisfy({ ($0 as? String).map(AgentReply.grokReadTools.contains) ?? false }) {
+                        return AgentReply.stdout(.grok, .allow, message: nil)
+                    }
                 }
             }
         }
@@ -87,6 +95,14 @@ public enum HookMain {
         if agent != nil, HookEnvelope.agentObject(reply.body[...]) == nil { return fallback }
         let (decision, message) = HookReplyParser.parse(reply.body)
         return AgentReply.stdout(agent ?? .claude, decision, message: message)
+    }
+
+    private static func jsonValuesEqual(_ a: Any, _ b: Any) -> Bool {
+        guard let da = try? JSONSerialization.data(withJSONObject: [a], options: [.sortedKeys]),
+              let db = try? JSONSerialization.data(withJSONObject: [b], options: [.sortedKeys]) else {
+            return false
+        }
+        return da == db
     }
 
     private static func installSignalHandlers(agent: AgentKind?, mask: sigset_t) {

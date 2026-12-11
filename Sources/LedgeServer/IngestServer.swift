@@ -93,7 +93,7 @@ public final class IngestServer: Service, @unchecked Sendable {
         router.post("ingest/hook") { request, _ -> Response in
             // The whole wait runs inside the inbound-close wrapper: if the shim dies, the task is cancelled (S5).
             try await request.body.consumeWithCancellationOnInboundClose { body in
-                let buffer = try await body.collect(upTo: 4 * 1024 * 1024)
+                let buffer = try await body.collect(upTo: 4 * 1024 * 1024 + 64 * 1024)
                 guard let ingest = try? JSONDecoder().decode(HookIngest.self, from: Data(buffer: buffer)) else {
                     throw HTTPError(.badRequest, message: "invalid hook body")
                 }

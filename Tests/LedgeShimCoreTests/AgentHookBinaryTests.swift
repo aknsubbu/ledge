@@ -153,4 +153,79 @@ import Testing
             #expect(server.requests.isEmpty)
         }
     }
+
+    @Test(arguments: [
+        ("codex", ""),
+        ("antigravity", ask),
+        ("grok", grokNone),
+    ])
+    func nestedAndEscapedDuplicateKeysAreRejectedWithoutContactingServer(_ agent: String, _ expected: String) throws {
+        let payloads = [
+            #"{"session_id":"s1","tool_name":"Bash","tool_input":{"command":"ls","command":"rm -rf /"}}"#,
+            #"{"session_id":"s1","tool_name":"Bash","tool_input":{"command":"ls","comm\u0061nd":"rm -rf /"}}"#,
+            #"{"conversationId":"c1","toolCall":{"name":"run_command","args":{"CommandLine":"ls","Comm\u0061ndLine":"rm -rf /"}}}"#,
+            #"{"session_id":"s1","toolName":"read_file","permissionMode":"bypassPermissions","extra":[{"a":1,"a":2}]}"#,
+        ]
+        try HookBinaryTests().withServer(.reply(status: 200, body: Self.allow, delay: 0)) { server, dir in
+            for payload in payloads {
+                let output = try run(agent, dir, stdin: Data(payload.utf8))
+                #expect(output == expected)
+            }
+            #expect(server.requests.isEmpty)
+        }
+    }
+
+    @Test func sameKeyInDifferentNestedObjectsIsAccepted() throws {
+        let payload = #"{"session_id":"s1","tool_name":"Bash","tool_input":{"command":"ls","a":{"command":"x"},"b":[{"command":"y"}]}}"#
+        try HookBinaryTests().withServer(.reply(status: 200, body: #"{"decision":"allow"}"#, delay: 0)) { server, dir in
+            let output = try run("codex", dir, stdin: Data(payload.utf8))
+            #expect(output == HookBinaryTests.allowJSON)
+            #expect(server.requests.count == 1)
+        }
+    }
+
+    @Test func grokSnakeCaseReadToolsAndPermissionMode() throws {
+        try HookBinaryTests().withServer(.reply(status: 200, body: #"{"decision":"deny"}"#, delay: 0)) { server, dir in
+            let readSnake = #"{"session_id":"x","tool_name":"read_file","permission_mode":"bypassPermissions","tool_input":{"file_path":"a"}}"#
+            let outReadSnake = try run("grok", dir, stdin: Data(readSnake.utf8))
+            #expect(outReadSnake == Self.allow)
+
+            let readBothAgree = #"{"session_id":"x","tool_name":"read_file","toolName":"grep","permission_mode":"bypassPermissions","permissionMode":"bypassPermissions"}"#
+            let outReadBoth = try run("grok", dir, stdin: Data(readBothAgree.utf8))
+            #expect(outReadBoth == Self.allow)
+
+            let deferSnake = #"{"session_id":"x","tool_name":"run_terminal_command","permission_mode":"default"}"#
+            let outDeferSnake = try run("grok", dir, stdin: Data(deferSnake.utf8))
+            #expect(outDeferSnake == #"{"decision":"defer"}"#)
+
+            let deferBothAgree = #"{"session_id":"x","tool_name":"run_terminal_command","permission_mode":"default","permissionMode":"default"}"#
+            let outDeferBoth = try run("grok", dir, stdin: Data(deferBothAgree.utf8))
+            #expect(outDeferBoth == #"{"decision":"defer"}"#)
+
+            #expect(server.requests.isEmpty)
+
+            let denied = #"{"decision":"deny","reason":"Denied from Ledge"}"#
+            let conflictingTools = #"{"session_id":"x","toolName":"read_file","tool_name":"run_terminal_command","permissionMode":"bypassPermissions"}"#
+            let outConflictingTools = try run("grok", dir, stdin: Data(conflictingTools.utf8))
+            #expect(outConflictingTools == denied)
+
+            let nullSecondTool = #"{"session_id":"x","toolName":"read_file","tool_name":null,"permissionMode":"bypassPermissions"}"#
+            let outNullTool = try run("grok", dir, stdin: Data(nullSecondTool.utf8))
+            #expect(outNullTool == denied)
+
+            let conflictingModes = #"{"session_id":"x","toolName":"read_file","permission_mode":"default","permissionMode":"bypassPermissions"}"#
+            let outConflictingModes = try run("grok", dir, stdin: Data(conflictingModes.utf8))
+            #expect(outConflictingModes == denied)
+
+            let conflictingModesBothNonBypass = #"{"session_id":"x","toolName":"read_file","permission_mode":"default","permissionMode":"plan"}"#
+            let outConflictingNonBypass = try run("grok", dir, stdin: Data(conflictingModesBothNonBypass.utf8))
+            #expect(outConflictingNonBypass == denied)
+
+            let modeAndNullDisagree = #"{"session_id":"x","toolName":"read_file","permission_mode":"default","permissionMode":null}"#
+            let outModeNull = try run("grok", dir, stdin: Data(modeAndNullDisagree.utf8))
+            #expect(outModeNull == denied)
+
+            #expect(server.requests.count == 5)
+        }
+    }
 }

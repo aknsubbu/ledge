@@ -85,7 +85,7 @@ func sseResponse(request: Request, context: LedgeRequestContext, env: RouteEnvir
     let hooks = context.streamHooks
     let hub = env.hub, policy = env.policy, clock = env.clock
     let updates = await hub.subscribe()
-    let remote: Bool = if case .device = principal { true } else { false }
+    let remote: Bool = if case .device(_, .control) = principal { true } else { false }
     await hub.clientConnected(remote: remote)
 
     let registryId = UUID()

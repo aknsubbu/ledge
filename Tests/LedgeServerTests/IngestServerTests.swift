@@ -93,6 +93,20 @@ enum Fixture {
         }
     }
 
+    @Test func acceptsFourMiBPayloadPlusEnvelope() async throws {
+        let h = try await IngestHarness.start(handler: RecordingHandler())
+        defer { h.server.shutdown() }
+        // Craft a HookIngest whose raw `payload` field alone is exactly 4 MiB.
+        let prefix = #"{"k":""#
+        let suffix = #""}"#
+        let valueLen = 4 * 1024 * 1024 - prefix.utf8.count - suffix.utf8.count
+        let payload = prefix + String(repeating: "a", count: valueLen) + suffix
+        #expect(payload.utf8.count == 4 * 1024 * 1024)
+        let body = Data(#"{"v":1,"event":"PreToolUse","agent":"grok","payload":\#(payload),"claudePid":null,"tty":null,"termProgram":null,"tmux":false,"ts":1}"#.utf8)
+        let reply = try await h.post("/ingest/hook", body: body)
+        #expect(reply.status == 200)
+    }
+
     @Test func testSocketIs0600AndRunDirIs0700() async throws {
         let h = try await IngestHarness.start(handler: RecordingHandler())
         let sockMode = try FileManager.default.attributesOfItem(atPath: h.socket)[.posixPermissions] as? Int

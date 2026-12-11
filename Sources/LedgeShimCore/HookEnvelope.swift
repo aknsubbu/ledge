@@ -15,34 +15,67 @@ public enum HookEnvelope {
     }
 
     /// Foundation validates the object, but permits trailing commas and collapses duplicate keys.
-    /// Require an unambiguous top-level object before using any field for an approval decision.
+    /// Require an unambiguous JSON object (no trailing commas, no repeated keys at any depth) before using it.
     static func agentObject(_ bytes: ArraySlice<UInt8>) -> [String: Any]? {
         guard let object = try? JSONSerialization.jsonObject(with: Data(bytes)) as? [String: Any] else { return nil }
-        var depth = 0
-        var fields = 0
-        var quoted = false
-        var escaped = false
+        let arr = Array(bytes)
+        var stack: [Set<String>?] = []
         var lastToken: UInt8 = 0
-        for byte in bytes {
-            if quoted {
-                if escaped { escaped = false }
-                else if byte == UInt8(ascii: "\\") { escaped = true }
-                else if byte == UInt8(ascii: "\"") { quoted = false }
-                continue
-            }
+        var i = 0
+        while i < arr.count {
+            let byte = arr[i]
             switch byte {
-            case 9, 10, 13, 32: continue
-            case UInt8(ascii: "\""): quoted = true
-            case UInt8(ascii: "{"), UInt8(ascii: "["): depth += 1
+            case 9, 10, 13, 32:
+                i += 1
+                continue
+            case UInt8(ascii: "{"):
+                stack.append([])
+            case UInt8(ascii: "["):
+                stack.append(nil)
             case UInt8(ascii: "}"), UInt8(ascii: "]"):
                 if lastToken == UInt8(ascii: ",") { return nil }
-                depth -= 1
-            case UInt8(ascii: ":") where depth == 1: fields += 1
-            default: break
+                guard !stack.isEmpty else { return nil }
+                stack.removeLast()
+            case UInt8(ascii: "\""):
+                var end = i + 1
+                var hasEscape = false
+                while end < arr.count, arr[end] != UInt8(ascii: "\"") {
+                    if arr[end] == UInt8(ascii: "\\") {
+                        hasEscape = true
+                        end += 2
+                    } else {
+                        end += 1
+                    }
+                }
+                guard end < arr.count else { return nil }
+                var next = end + 1
+                while next < arr.count, arr[next] == 9 || arr[next] == 10 || arr[next] == 13 || arr[next] == 32 {
+                    next += 1
+                }
+                if next < arr.count, arr[next] == UInt8(ascii: ":") {
+                    guard !stack.isEmpty, var keys = stack[stack.count - 1] else { return nil }
+                    let key: String
+                    if !hasEscape {
+                        key = String(decoding: arr[(i + 1)..<end], as: UTF8.self)
+                    } else if let decoded = try? JSONDecoder().decode(String.self, from: Data(arr[i...end])) {
+                        key = decoded
+                    } else {
+                        return nil
+                    }
+                    stack[stack.count - 1] = nil
+                    guard keys.insert(key).inserted else { return nil }
+                    stack[stack.count - 1] = keys
+                }
+                lastToken = UInt8(ascii: "\"")
+                i = end + 1
+                continue
+            default:
+                break
             }
             lastToken = byte
+            i += 1
         }
-        return fields == object.count ? object : nil
+        return stack.isEmpty ? object : nil
     }
 
     public static func hook(event: String, payload: ArraySlice<UInt8>, claudePid: Int32?, tty: String?,

@@ -124,7 +124,7 @@ public enum AgentHookPlanner {
     ) -> JSONValue {
         var obj: [String: JSONValue] = [
             "type": .string("command"),
-            "command": .string("\(hook) \(event) --agent \(agent.rawValue) --wait \(holdSec + 10)"),
+            "command": .string("\(shellQuoteIfNeeded(hook)) \(event) --agent \(agent.rawValue) --wait \(holdSec + 10)"),
             "timeout": .int(holdSec + 20),
         ]
         for (k, v) in extra { obj[k] = v }
@@ -219,7 +219,7 @@ public enum AgentHookPlanner {
         var entries = try arrayMember(hooksObj[event], name: "hooks.\(event)")
         let desired = JSONValue.object([
             "type": .string("command"),
-            "command": .string("\(hook) \(event) --agent copilot --wait \(holdSec + 10)"),
+            "command": .string("\(shellQuoteIfNeeded(hook)) \(event) --agent copilot --wait \(holdSec + 10)"),
             "timeoutSec": .int(holdSec + 20),
             "matcher": .string(copilotMatcher),
         ])
@@ -332,6 +332,22 @@ public enum AgentHookPlanner {
         }
         guard seenAgent, dropLastToken(&rest) == event else { return false }
         return InstallPlanner.matchesShim(String(rest), executable: hook)
+    }
+
+    private static func shellQuoteIfNeeded(_ path: String) -> String {
+        let isSafeUnquoted = !path.isEmpty && path.utf8.allSatisfy { b in
+            (b >= UInt8(ascii: "A") && b <= UInt8(ascii: "Z"))
+                || (b >= UInt8(ascii: "a") && b <= UInt8(ascii: "z"))
+                || (b >= UInt8(ascii: "0") && b <= UInt8(ascii: "9"))
+                || b == UInt8(ascii: "/") || b == UInt8(ascii: ".")
+                || b == UInt8(ascii: "-") || b == UInt8(ascii: "_")
+        }
+        if isSafeUnquoted { return path }
+        if !path.contains("'") { return "'\(path)'" }
+        if !path.contains("\""), !path.contains("$"), !path.contains("`"), !path.contains("\\") {
+            return "\"\(path)\""
+        }
+        return "'" + path.replacingOccurrences(of: "'", with: "'\\''") + "'"
     }
 
     private static func dropLastToken(_ s: inout Substring) -> String? {

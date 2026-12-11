@@ -200,4 +200,32 @@ import LedgeCore
         #expect(!p.plan.alreadyInstalled)
         #expect(p.newSettings["version"]?.intValue == 1)
     }
+
+    @Test(arguments: newAgents)
+    func hookPathWithSpacesIsQuotedIdempotentAndUninstallsCleanly(_ agent: AgentKind) throws {
+        let spacedHook = "/Users/Jane Doe/.ledge/bin/ledge-hook"
+        let start = try Self.foreignConfig(agent)
+        let first = try AgentHookPlanner.planned(agent, config: start, hook: spacedHook, holdSec: 50)
+        #expect(!first.plan.alreadyInstalled)
+
+        let cmd: String?
+        switch agent {
+        case .codex: cmd = groups(first.newSettings, "PermissionRequest").last?["hooks"]?[0]?["command"]?.stringValue
+        case .copilot: cmd = groups(first.newSettings, "permissionRequest").last?["command"]?.stringValue
+        case .antigravity: cmd = first.newSettings["ledge"]?["PreToolUse"]?[0]?["hooks"]?[0]?["command"]?.stringValue
+        case .grok: cmd = groups(first.newSettings, "PreToolUse").last?["hooks"]?[0]?["command"]?.stringValue
+        case .claude: cmd = nil
+        }
+        let command = try #require(cmd)
+        #expect(command.hasPrefix("'\(spacedHook)' ") || command.hasPrefix("\"\(spacedHook)\" "))
+
+        let second = try AgentHookPlanner.planned(agent, config: first.newSettings, hook: spacedHook, holdSec: 50)
+        #expect(second.plan.alreadyInstalled)
+        #expect(second.plan.changes.isEmpty)
+        #expect(second.newSettings == first.newSettings)
+
+        let removed = try AgentHookPlanner.uninstalled(agent, config: first.newSettings, hook: spacedHook)
+        #expect(removed.changed)
+        #expect(removed.settings == start)
+    }
 }
