@@ -85,14 +85,15 @@ func sseResponse(request: Request, context: LedgeRequestContext, env: RouteEnvir
     let hooks = context.streamHooks
     let hub = env.hub, policy = env.policy, clock = env.clock
     let updates = await hub.subscribe()
-    await hub.clientConnected()
+    let remote: Bool = if case .device = principal { true } else { false }
+    await hub.clientConnected(remote: remote)
 
     let registryId = UUID()
     let streams = env.streams
     let conn = SSEConnection(channel: context.channel, cont: cont) {
         streams.unregister(registryId)
         hooks.fire()
-        Task { await hub.clientDisconnected() }
+        Task { await hub.clientDisconnected(remote: remote) }
     }
     cont.onTermination = { _ in conn.close() }
     streams.register(id: registryId, listenerId: env.listenerId, principal: principal) { conn.close(abortTransport: true) }

@@ -43,19 +43,21 @@ public actor ApprovalBroker {
 
     /// The policy is read now: a later settings change never moves an existing deadline.
     public func create(sessionId: String, tool: String, summary: String, detail: String?, cwd: String,
-                       ts: Int = 0, matchKey: Int? = nil) async -> (Approval, AsyncStream<ApprovalDecision>) {
+                       ts: Int = 0, matchKey: Int? = nil, agent: AgentKind? = nil) async -> (Approval, AsyncStream<ApprovalDecision>) {
         let p = await policy()
         let timeout = max(1, min(p.timeoutSec, 600))
         let created = Int(clock.now().timeIntervalSince1970)
         let (stream, cont) = AsyncStream<ApprovalDecision>.makeStream(bufferingPolicy: .unbounded)
         var approval = Approval(id: UUID().uuidString, sessionId: sessionId, tool: tool, summary: summary, detail: detail, cwd: cwd,
-                                createdAt: created, deadlineAt: created + timeout, state: .pending)
+                                createdAt: created, deadlineAt: created + timeout, state: .pending, agent: agent)
         if isShutDown {
             approval.state = .expired
             cont.finish()
             return (approval, stream)
         }
-        for id in pendingIds(sessionId) { finish(id, .resolvedElsewhere, reply: .none) }
+        if agent == nil {
+            for id in pendingIds(sessionId, agent: nil) { finish(id, .resolvedElsewhere, reply: .none) }
+        }
         let id = approval.id
         let timer = Task { [clock] in
             do { try await clock.sleep(for: .seconds(timeout)) } catch { return }
@@ -97,7 +99,7 @@ public actor ApprovalBroker {
     /// that event; `matchKey` to the same tool call. Returns how many were resolved.
     @discardableResult
     public func sweep(sessionId: String, eventTs: Int?, matchKey: Int?) -> Int {
-        let ids = pendingIds(sessionId).filter { id in
+        let ids = pendingIds(sessionId, agent: nil).filter { id in
             guard let r = records[id] else { return false }
             if let eventTs, eventTs <= r.ts { return false }
             if let matchKey, r.matchKey != matchKey { return false }
@@ -107,7 +109,7 @@ public actor ApprovalBroker {
         return ids.count
     }
 
-    public func pendingCount(sessionId: String) -> Int { pendingIds(sessionId).count }
+    public func pendingCount(sessionId: String, agent: AgentKind? = nil) -> Int { pendingIds(sessionId, agent: agent).count }
 
     public func approvals() -> [Approval] {
         records.values.map(\.approval).sorted { ($0.createdAt, $0.id) < ($1.createdAt, $1.id) }
@@ -121,8 +123,8 @@ public actor ApprovalBroker {
 
     // MARK: private
 
-    private func pendingIds(_ sessionId: String) -> [String] {
-        records.filter { $0.value.approval.sessionId == sessionId && $0.value.approval.state == .pending }.map(\.key)
+    private func pendingIds(_ sessionId: String, agent: AgentKind?) -> [String] {
+        records.values.map(\.approval).filter { $0.sessionId == sessionId && $0.agent == agent && $0.state == .pending }.map(\.id)
     }
 
     private func expire(_ id: String) {

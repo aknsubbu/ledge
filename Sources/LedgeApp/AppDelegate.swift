@@ -31,6 +31,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                                                hide: { [weak self] in self?.window?.hide() },
                                                setPolicy: { _ = NSApp.setActivationPolicy($0) })
 
+    var isWindowVisible: Bool { window?.isVisible == true }
+
+    /// For services, which are built before the delegate exists.
+    nonisolated static func windowIsShowing() async -> Bool {
+        await MainActor.run { (NSApp?.delegate as? AppDelegate)?.isWindowVisible == true }
+    }
+
     init(hub: Hub, server: LedgeServer, services: [LedgeService], logger: LedgeLogging, paths: Paths) {
         self.hub = hub
         self.server = server

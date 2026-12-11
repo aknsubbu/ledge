@@ -50,6 +50,7 @@ public actor Hub {
     private var services: [LedgeService] = []
     private var assetProviders: [String: @Sendable (String) async -> AssetData?] = [:]
     private var clients = 0
+    private var remotes = 0
 
     public init(paths: Paths, clock: LedgeClock = SystemClock(), logger: LedgeLogging = NullLogger()) {
         self.paths = paths
@@ -90,8 +91,16 @@ public actor Hub {
 
     /// Live SSE clients. The SSE route calls `clientConnected()` after subscribing and `clientDisconnected()` when the stream ends.
     public var connectedClients: Int { clients }
-    public func clientConnected() { clients += 1 }
-    public func clientDisconnected() { clients = max(0, clients - 1) }
+    /// The ones on a paired device. The Mac window's own stream stays open while the window is hidden, so it never counts.
+    public var remoteClients: Int { remotes }
+    public func clientConnected(remote: Bool = false) {
+        clients += 1
+        if remote { remotes += 1 }
+    }
+    public func clientDisconnected(remote: Bool = false) {
+        clients = max(0, clients - 1)
+        if remote { remotes = max(0, remotes - 1) }
+    }
 
     // MARK: settings
 

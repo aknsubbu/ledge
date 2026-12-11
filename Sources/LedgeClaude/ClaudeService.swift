@@ -7,10 +7,22 @@ import LedgeProto
 public final class ClaudeService: LedgeService, @unchecked Sendable {
     public let name = "claude"
     private let shared: ClaudeShared
+    private let windowVisible: @Sendable () async -> Bool
 
-    public init(shared: ClaudeShared = .shared) { self.shared = shared }
+    public init(shared: ClaudeShared = .shared, windowVisible: @escaping @Sendable () async -> Bool = { false }) {
+        self.shared = shared
+        self.windowVisible = windowVisible
+    }
 
-    public func start(hub: Hub) async { await shared.attach(hub: hub) }
+    public func start(hub: Hub) async {
+        let windowVisible = windowVisible
+        // Someone can answer only while the Mac window is showing or a paired device is connected.
+        await shared.registry.setWatcher {
+            if await windowVisible() { return true }
+            return await hub.remoteClients > 0
+        }
+        await shared.attach(hub: hub)
+    }
 
     /// Runs before the ingest server stops (AppDelegate stops services first): every held PermissionRequest is released
     /// with no decision so server shutdown never waits for `approvalTimeoutSec`.
@@ -27,11 +39,14 @@ public final class ClaudeService: LedgeService, @unchecked Sendable {
 
     public func hook(_ ingest: HookIngest) async -> HookReply {
         let registry = shared.registry
-        guard ingest.event == "PermissionRequest" else {
-            _ = await registry.ingest(ingest)
-            return HookReply(decision: .none)
+        let pending: HeldApproval?
+        if let agent = ingest.agent, agent != .claude {
+            if agent != .codex, !(await registry.isWatched()) { return HookReply(decision: .none) }
+            pending = await registry.hold(AgentRequest(ingest, agent: agent))
+        } else {
+            pending = await registry.ingest(ingest)
         }
-        guard let held = await registry.ingest(ingest) else { return HookReply(decision: .none) }
+        guard let held = pending else { return HookReply(decision: .none) }
         // The ingest server cancels this task when the shim disconnects; the approval is then released within ms.
         return await withTaskCancellationHandler {
             for await decision in held.stream {

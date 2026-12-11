@@ -1,6 +1,8 @@
 import Darwin
+import Foundation
+import LedgeProto
 
-/// Hand-assembled ingest bodies (index 3.5). The payload is Claude's own stdin spliced verbatim.
+/// Hand-assembled ingest bodies (index 3.5). The hook payload is spliced verbatim.
 public enum HookEnvelope {
     /// The payload trimmed of surrounding whitespace, or `nil` unless it starts with `{` and ends with `}`.
     public static func validPayload(_ raw: [UInt8]) -> ArraySlice<UInt8>? {
@@ -12,10 +14,45 @@ public enum HookEnvelope {
         return raw[lo..<hi]
     }
 
+    /// Foundation validates the object, but permits trailing commas and collapses duplicate keys.
+    /// Require an unambiguous top-level object before using any field for an approval decision.
+    static func agentObject(_ bytes: ArraySlice<UInt8>) -> [String: Any]? {
+        guard let object = try? JSONSerialization.jsonObject(with: Data(bytes)) as? [String: Any] else { return nil }
+        var depth = 0
+        var fields = 0
+        var quoted = false
+        var escaped = false
+        var lastToken: UInt8 = 0
+        for byte in bytes {
+            if quoted {
+                if escaped { escaped = false }
+                else if byte == UInt8(ascii: "\\") { escaped = true }
+                else if byte == UInt8(ascii: "\"") { quoted = false }
+                continue
+            }
+            switch byte {
+            case 9, 10, 13, 32: continue
+            case UInt8(ascii: "\""): quoted = true
+            case UInt8(ascii: "{"), UInt8(ascii: "["): depth += 1
+            case UInt8(ascii: "}"), UInt8(ascii: "]"):
+                if lastToken == UInt8(ascii: ",") { return nil }
+                depth -= 1
+            case UInt8(ascii: ":") where depth == 1: fields += 1
+            default: break
+            }
+            lastToken = byte
+        }
+        return fields == object.count ? object : nil
+    }
+
     public static func hook(event: String, payload: ArraySlice<UInt8>, claudePid: Int32?, tty: String?,
-                            termProgram: String?, tmux: Bool, tsNs: UInt64) -> [UInt8] {
+                            termProgram: String?, tmux: Bool, tsNs: UInt64, agent: AgentKind? = nil) -> [UInt8] {
         var out = Array(#"{"v":1,"event":"#.utf8)
         out += jsonString(event)
+        if let agent {
+            out += Array(#","agent":"#.utf8)
+            out += jsonString(agent.rawValue)
+        }
         out += Array(#","payload":"#.utf8)
         out += payload
         out += Array(#","claudePid":"#.utf8)
