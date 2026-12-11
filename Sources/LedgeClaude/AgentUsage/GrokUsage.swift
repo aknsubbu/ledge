@@ -40,7 +40,7 @@ public struct GrokUsage: AgentUsageReading {
             throw AgentUsageError.failed("missing usedPercent in Grok response")
         }
         guard let used = clampUsedPct(rawUsed) else {
-            return []
+            throw AgentUsageError.failed("invalid usedPercent in Grok response")
         }
         let resetsAt = root["resetsAt"]?.stringValue.flatMap(parseAgentISO8601)
         return [AgentUsageWindow(label: "Plan", usedPct: used, resetsAt: resetsAt)]
