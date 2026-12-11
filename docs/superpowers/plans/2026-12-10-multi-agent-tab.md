@@ -1,5 +1,8 @@
 # One AI tab for every coding agent: task plan
 
+> **Superseded. Do not build from this, and do not paste its brief into another agent.** See the
+> [new design](../specs/2026-12-10-multi-agent-usage-approvals-design.md). A new plan follows its approval.
+
 Turn the Claude tab into one place to see and control Claude Code, Codex, Copilot, Grok and Antigravity.
 Protocol facts (hook files, event names, reply formats, usage requests) are in
 [`docs/spikes/ai-agents-investigation.md`](../../spikes/ai-agents-investigation.md). Read it first.
