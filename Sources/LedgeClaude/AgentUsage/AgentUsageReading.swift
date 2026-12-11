@@ -32,6 +32,7 @@ final class AgentStdioSession: @unchecked Sendable {
     private let overflowFlag = AtomicFlag()
     private let lock = NSLock()
     private let reapLock = NSLock()
+    private let stdinLock = NSLock()
     private var inWriteFd: Int32
     private var stdinClosed = false
     private var stdoutBytes = 0
@@ -70,6 +71,7 @@ final class AgentStdioSession: @unchecked Sendable {
         }
 
         _ = fcntl(inPipe.writeFd, F_SETNOSIGPIPE, 1)
+        _ = fcntl(inPipe.writeFd, F_SETFL, fcntl(inPipe.writeFd, F_GETFL) | O_NONBLOCK)
         _ = fcntl(outPipe.readFd, F_SETFL, fcntl(outPipe.readFd, F_GETFL) | O_NONBLOCK)
         _ = fcntl(errPipe.readFd, F_SETFL, fcntl(errPipe.readFd, F_GETFL) | O_NONBLOCK)
 
@@ -236,22 +238,27 @@ final class AgentStdioSession: @unchecked Sendable {
     }
 
     func write(_ data: Data) throws {
-        let fd = lock.withLock { stdinClosed ? -1 : inWriteFd }
-        guard fd >= 0 else {
-            throw AgentUsageError.failed("failed writing to \(executable): stdin closed")
-        }
-        try data.withUnsafeBytes { rawBuffer in
-            guard let base = rawBuffer.baseAddress else { return }
-            var offset = 0
-            while offset < rawBuffer.count {
-                let n = Darwin.write(fd, base.advanced(by: offset), rawBuffer.count - offset)
-                if n > 0 {
-                    offset += n
-                } else if n < 0 && errno == EINTR {
-                    continue
-                } else {
-                    let msg = n < 0 ? String(cString: strerror(errno)) : "short write"
-                    throw AgentUsageError.failed("failed writing to \(executable): \(msg)")
+        try stdinLock.withLock {
+            guard !stdinClosed, inWriteFd >= 0 else {
+                throw AgentUsageError.failed("failed writing to \(executable): stdin closed")
+            }
+            try data.withUnsafeBytes { rawBuffer in
+                guard let base = rawBuffer.baseAddress else { return }
+                var offset = 0
+                while offset < rawBuffer.count {
+                    let n = Darwin.write(inWriteFd, base.advanced(by: offset), rawBuffer.count - offset)
+                    if n > 0 {
+                        offset += n
+                    } else if n < 0 {
+                        let err = errno
+                        if err == EINTR { continue }
+                        if err == EAGAIN || err == EWOULDBLOCK {
+                            throw AgentUsageError.failed("failed writing to \(executable): write would block")
+                        }
+                        throw AgentUsageError.failed("failed writing to \(executable): \(String(cString: strerror(err)))")
+                    } else {
+                        throw AgentUsageError.failed("failed writing to \(executable): short write")
+                    }
                 }
             }
         }
@@ -326,8 +333,7 @@ final class AgentStdioSession: @unchecked Sendable {
     }
 
     private static func groupHasMembers(_ pgid: pid_t) -> Bool {
-        if Darwin.kill(-pgid, 0) == 0 { return true }
-        return errno == EPERM
+        Darwin.kill(-pgid, 0) == 0
     }
 
     func stop() async {
@@ -368,15 +374,13 @@ final class AgentStdioSession: @unchecked Sendable {
     }
 
     private func closeStdin() {
-        let fdToClose = lock.withLock { () -> Int32 in
-            if stdinClosed { return -1 }
+        stdinLock.withLock {
+            guard !stdinClosed else { return }
             stdinClosed = true
-            let fd = inWriteFd
-            inWriteFd = -1
-            return fd
-        }
-        if fdToClose >= 0 {
-            Darwin.close(fdToClose)
+            if inWriteFd >= 0 {
+                Darwin.close(inWriteFd)
+                inWriteFd = -1
+            }
         }
     }
 

@@ -42,4 +42,31 @@ import Testing
         let text = String(decoding: out, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
         #expect(text == "closed")
     }
+
+    @Test(.timeLimit(.minutes(1))) func writeLargerThanPipeBufferFailsImmediatelyInsteadOfBlocking() async throws {
+        let dir = try makeTempDir("stdio-nonblock-write")
+        defer { try? FileManager.default.removeItem(at: dir) }
+
+        let exe = dir.appendingPathComponent("ignore-stdin.sh").path
+        let script = """
+        #!/bin/sh
+        exec sleep 3
+        """
+        try Data(script.utf8).write(to: URL(fileURLWithPath: exe))
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: exe)
+
+        let payload = Data(repeating: 0x41, count: 256 * 1024)
+        var caught: AgentUsageError?
+        do {
+            _ = try await AgentStdioSession.run(executable: exe, arguments: [], timeout: 1.5) { session in
+                try session.write(payload)
+            }
+        } catch let error as AgentUsageError {
+            caught = error
+        }
+        guard case .failed = caught else {
+            Issue.record("expected failed write error on full pipe, got \(String(describing: caught))")
+            return
+        }
+    }
 }
