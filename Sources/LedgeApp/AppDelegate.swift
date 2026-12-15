@@ -176,17 +176,32 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                     return
                 }
             }
-            startup?.cancel()
-            await startup?.value
-            settingsTask?.cancel()
-            slicesTask?.cancel()
-            menuRefresh?.invalidate()
-            hotkey.stop()
-            for service in services.reversed() { await service.stop() }
-            await server.stop()
+            await shutDown()
             sender.reply(toApplicationShouldTerminate: true)
         }
         return .terminateLater
+    }
+
+    /// SIGTERM (`kill`, a rebuild) gets the same clean stop as Quit, without the question: nobody is there to
+    /// answer it, and services with helper processes must stop them.
+    func terminateForSignal() {
+        guard !terminating else { return }
+        terminating = true
+        Task {
+            await shutDown()
+            exit(0)
+        }
+    }
+
+    private func shutDown() async {
+        startup?.cancel()
+        await startup?.value
+        settingsTask?.cancel()
+        slicesTask?.cancel()
+        menuRefresh?.invalidate()
+        hotkey.stop()
+        for service in services.reversed() { await service.stop() }
+        await server.stop()
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
