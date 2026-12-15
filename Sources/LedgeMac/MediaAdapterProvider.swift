@@ -303,7 +303,11 @@ public final class AdapterProvider: NowPlayingProviding, @unchecked Sendable {
         )
     }
 
-    public init(adapterDir: URL?, streamer: LineStreaming, runner: CommandRunning, clock: LedgeClock) {
+    /// `recheckDelays`: how long to wait between asking again while nothing is playing.
+    public init(
+        adapterDir: URL?, streamer: LineStreaming, runner: CommandRunning, clock: LedgeClock,
+        recheckDelays: [Double] = [1, 2, 4, 8, 16]
+    ) {
         let (stream, continuation) = AsyncStream<NowPlaying?>.makeStream(bufferingPolicy: .bufferingNewest(16))
         self.updates = stream
         self.engine = AdapterEngine(
@@ -311,6 +315,7 @@ public final class AdapterProvider: NowPlayingProviding, @unchecked Sendable {
             streamer: streamer,
             runner: runner,
             clock: clock,
+            recheckDelays: recheckDelays,
             continuation: continuation
         )
     }
@@ -382,6 +387,8 @@ private actor AdapterEngine {
     private var cachedArtworkMime: String?
     private var latestItem: NowPlaying?
     private var artworkRetry: Task<Void, Never>?
+    private var recheckTask: Task<Void, Never>?
+    private let recheckDelays: [Double]
     /// Waits between further tries after a new song arrives without artwork.
     private static let artworkRetryDelays: [Double] = [0.5, 1, 2, 4]
 
@@ -390,8 +397,10 @@ private actor AdapterEngine {
         streamer: LineStreaming,
         runner: CommandRunning,
         clock: LedgeClock,
+        recheckDelays: [Double],
         continuation: AsyncStream<NowPlaying?>.Continuation
     ) {
+        self.recheckDelays = recheckDelays
         self.adapterDir = adapterDir
         self.streamer = streamer
         self.runner = runner
@@ -421,6 +430,8 @@ private actor AdapterEngine {
         loopTask = nil
         artworkRetry?.cancel()
         artworkRetry = nil
+        recheckTask?.cancel()
+        recheckTask = nil
         continuation.finish()
     }
 
@@ -507,6 +518,7 @@ private actor AdapterEngine {
         while running && !Task.isCancelled {
             var parser = AdapterStreamParser()
             let stream = streamer.start("/usr/bin/perl", streamArgs)
+            recheckWhileNothingPlays(scriptPath: scriptPath, frameworkPath: frameworkPath)
             do {
                 for try await line in stream {
                     if Task.isCancelled || !running { break }
@@ -514,6 +526,11 @@ private actor AdapterEngine {
                         continue
                     }
                     backoff.reset()
+                    if item.title == nil {
+                        recheckWhileNothingPlays(scriptPath: scriptPath, frameworkPath: frameworkPath)
+                    } else {
+                        recheckTask?.cancel()
+                    }
                     item = await enrichArtwork(item, rawLine: line, scriptPath: scriptPath, frameworkPath: frameworkPath)
                     latestItem = item
                     continuation.yield(item)
@@ -521,6 +538,7 @@ private actor AdapterEngine {
             } catch {
                 // Stream failed; fall through to backoff restart unless cancelled.
             }
+            recheckTask?.cancel()
 
             if Task.isCancelled || !running { break }
             let delay = backoff.next()
@@ -529,6 +547,30 @@ private actor AdapterEngine {
             } catch {
                 break
             }
+        }
+    }
+
+    /// The stream reports changes, and can open with nothing while a player is already mid-song. `get` asks
+    /// for the current state, a few times only, so an idle Mac is not polled.
+    private func recheckWhileNothingPlays(scriptPath: String, frameworkPath: String) {
+        recheckTask?.cancel()
+        recheckTask = Task { [weak self] in
+            await self?.recheck(scriptPath: scriptPath, frameworkPath: frameworkPath)
+        }
+    }
+
+    private func recheck(scriptPath: String, frameworkPath: String) async {
+        for delay in recheckDelays {
+            do { try await clock.sleep(for: .seconds(delay)) } catch { return }
+            guard running, !Task.isCancelled else { return }
+            guard let res = try? await runner.run("/usr/bin/perl", [scriptPath, frameworkPath, "get"], timeout: 5),
+                  res.status == 0,
+                  let item = AdapterStreamParser.parseGetPayload(res.stdout, fallbackNow: clock.now()),
+                  item.title != nil else { continue }
+            guard running, !Task.isCancelled else { return }   // the stream may have spoken while we asked
+            latestItem = item
+            continuation.yield(item)
+            return
         }
     }
 
