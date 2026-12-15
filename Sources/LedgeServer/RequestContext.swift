@@ -83,6 +83,12 @@ struct AuthMiddleware: RouterMiddleware {
                 try await next(request, ctx)
             }
         case .deny(let status, let code):
+            // An unpaired browser opening the app goes to the pairing form. An iOS Home Screen app has its own
+            // cookie jar and no address bar, so a bare 401 on `/` would leave it no way to pair. Loopback
+            // listeners serve `/` without a credential and never get here.
+            if status == 401, request.method == .get, request.uri.path == "/" {
+                return Response(status: .seeOther, headers: [.location: "/pair"])
+            }
             return jsonError(status: .init(code: status), code: code, message: "request refused")
         case .rateLimited(let retryAfter):
             return jsonError(status: .tooManyRequests, code: "rateLimited", message: "too many requests", extra: [.retryAfter: String(retryAfter)])

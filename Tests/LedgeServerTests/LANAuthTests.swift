@@ -113,8 +113,10 @@ import LedgeCore
         try await Harness.with { h in
             let r1 = try await httpRequest(port: h.port, path: "/api/snapshot", host: h.hostHeader)
             #expect(r1.status == 401)
+            // A Home Screen app has its own empty cookie jar and no address bar: `/` must lead to pairing.
             let r2 = try await httpRequest(port: h.port, path: "/", host: h.hostHeader)
-            #expect(r2.status == 401)
+            #expect(r2.status == 303)
+            #expect(r2.headers["location"] == "/pair")
             let r3 = try await httpRequest(port: h.port, path: "/api/snapshot", host: h.hostHeader, headers: ["Cookie": "ledge_device=wrong"])
             #expect(r3.status == 401)
         }
