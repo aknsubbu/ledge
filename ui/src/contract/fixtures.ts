@@ -74,6 +74,7 @@ import type {
   Snapshot,
   StatuslinePayload,
   SystemSliceEnvelope,
+  TimerResetParams,
   TimerSliceEnvelope,
   TimerStartParams,
   UsageSliceEnvelope,
@@ -2223,7 +2224,7 @@ export const actions = {
   } satisfies OkResponse,
   },
   "timer.reset": {
-    request: {} satisfies EmptyParams,
+    request: {} satisfies TimerResetParams,
     response: {
     "ok": true
   } satisfies OkResponse,

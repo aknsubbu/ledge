@@ -110,6 +110,21 @@ describe('Day screen', () => {
     expect(checkbox('Send invoice').checked).toBe(false)
   })
 
+  it('offers the four lengths at once and picks one with a single tap', () => {
+    const { actCalls } = renderDay({ slices: { timer: fx('timer', 'idle') } })
+    const group = screen.getByRole('group', { name: 'Focus length' })
+    expect(within(group).getAllByRole('button').map((b) => b.textContent)).toEqual(['15 min', '25 min', '45 min', '60 min'])
+    expect(within(group).getByRole('button', { name: '25 min' }).getAttribute('aria-pressed')).toBe('true')
+    fireEvent.click(within(group).getByRole('button', { name: '45 min' }))
+    expect(actCalls).toEqual([{ name: 'timer.reset', params: { durationSec: 2700 } }])
+  })
+
+  it.each(['running', 'paused'])('locks the length while %s', (state) => {
+    renderDay({ slices: { timer: fx('timer', state) } })
+    const group = screen.getByRole('group', { name: 'Focus length' })
+    for (const b of within(group).getAllByRole('button')) expect((b as HTMLButtonElement).disabled).toBe(true)
+  })
+
   it('timerShowsPausedRemaining', () => {
     renderDay({ slices: { timer: fx('timer', 'paused') }, now: NOW })
     expect(screen.getByText('10:10')).toBeTruthy()
@@ -174,6 +189,7 @@ describe('Day screen', () => {
     })
     const start = screen.getByRole('button', { name: 'Start' }) as HTMLButtonElement
     expect(start.disabled).toBe(true)
+    expect((screen.getByRole('button', { name: '45 min' }) as HTMLButtonElement).disabled).toBe(true)
     expect(start.title).toBe('View-only device')
     expect(checkbox('Send invoice').disabled).toBe(true)
     const tasks = screen.getByText('Tasks').closest('.w') as HTMLElement

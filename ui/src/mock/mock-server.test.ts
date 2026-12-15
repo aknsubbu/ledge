@@ -89,6 +89,22 @@ describe('mock backend', () => {
     expect(await second.json()).toEqual({ ok: false, error: { code: 'invalidState', message: expect.any(String) } })
   })
 
+  it('timer.reset accepts a length only when idle or done', async () => {
+    const action = async (name: string, params = {}) => (await fetch(`${base}/api/actions/timer.${name}`, {
+      method: 'POST', body: JSON.stringify(params),
+    })).json()
+    await action('reset')
+    expect((await action('reset', { durationSec: 10_860 })).error?.code).toBe('badRequest')
+    expect(await action('reset', { durationSec: 3600 })).toEqual({ ok: true })
+    await action('start')
+    expect((await action('reset', { durationSec: 900 })).error?.code).toBe('invalidState')
+    await action('pause')
+    expect((await action('reset', { durationSec: 900 })).error?.code).toBe('invalidState')
+    await action('reset')
+    const snapshot = await (await fetch(`${base}/api/snapshot`)).json()
+    expect(snapshot.slices.timer.data).toEqual({ state: 'idle', durationSec: 3600 })
+  })
+
   it('SSE delivers a slice event after a POST', async () => {
     const ac = new AbortController()
     const res = await fetch(`${base}/api/events`, { signal: ac.signal })

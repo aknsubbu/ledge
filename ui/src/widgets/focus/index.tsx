@@ -3,6 +3,7 @@ import { MediaIcon } from '../../components/media/icons'
 import type { TimerSlice } from '../../contract'
 import { fmtClock } from '../../lib/format'
 import type { ScreenName } from '../../screens'
+import { FocusLengthTap } from '../../screens/day/FocusLengthPicker'
 import { fmtTimer, remainingFrom } from '../../screens/day/timer'
 import { useNow } from '../../screens/day/useNow'
 import { act, useCanAct, useSlice } from '../../store/store'
@@ -35,7 +36,11 @@ export function Component({ rect = defaultRect }: Partial<WidgetProps>) {
         const left = remainingFrom(t, now)
         const pct = left === null || !t.durationSec ? null : (left / t.durationSec) * 100
         const running = t.state === 'running'
-        const time = <div className="fc-time">{fmtTimer(left)}</div>
+        const time = (
+          <FocusLengthTap timer={t}>
+            <span className="fc-time">{fmtTimer(left)}</span>
+          </FocusLengthTap>
+        )
         return (
           <div className="wg wg-focus" data-size={size}>
             {size !== 'm' && (

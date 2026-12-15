@@ -59,10 +59,34 @@ test('reset sends timer.reset', async () => {
   await waitFor(() => expect(actCalls.map((c) => c.name)).toEqual(['timer.reset']))
 })
 
-test('1x1 has no buttons', () => {
+test('1x1 has no start or reset buttons', () => {
   renderScreen(<Component rect={[0, 0, 1, 1]} />, { slices: { timer: env(timer('idle')) }, now: NOW })
   expect(screen.getByText('25:00')).toBeTruthy()
-  expect(screen.queryByRole('button')).toBeNull()
+  expect(screen.queryByRole('button', { name: /Start|Reset/ })).toBeNull()
+})
+
+test.each([
+  [15, 25],
+  [25, 45],
+  [45, 60],
+  [60, 15],
+  [30, 45],
+])('1x1 tap moves the length from %i to %i minutes without starting', (from, to) => {
+  const data = { ...timer('idle'), durationSec: from * 60 }
+  const { actCalls } = renderScreen(<Component rect={[0, 0, 1, 1]} />, { slices: { timer: env(data) } })
+  fireEvent.click(screen.getByRole('button', { name: `Focus length: ${from} min` }))
+  expect(actCalls).toEqual([{ name: 'timer.reset', params: { durationSec: to * 60 } }])
+})
+
+test('the large time is the length control, with no separate pill', () => {
+  renderScreen(<Component rect={[0, 0, 1, 1]} />, { slices: { timer: env(timer('idle')) }, now: NOW })
+  expect(screen.getByRole('button', { name: 'Focus length: 25 min' }).textContent).toBe('25:00')
+  expect(screen.queryByText('25 min')).toBeNull()
+})
+
+test.each(['running', 'paused'])('the time is not tappable while %s', (state) => {
+  renderScreen(<Component rect={[0, 0, 1, 1]} />, { slices: { timer: env(timer(state)) }, now: NOW })
+  expect(screen.queryByRole('button', { name: /Focus length/ })).toBeNull()
 })
 
 test('view-only disables both buttons', () => {
