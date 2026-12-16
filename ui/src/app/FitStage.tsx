@@ -7,8 +7,9 @@ import { stageSize } from './fit'
 export function Fit({ children }: { children: ReactNode }) {
   const viewport = useStageViewport()
   const screen = useUi((s) => s.screen)
-  // Settings reflows to the device width and keeps its controls at native touch size.
-  const stage = screen === 'settings'
+  // Below 900px Settings reflows to one column (settings.css), unscaled. Wider than that it scales like every
+  // other screen, so the sidebar and mini player do not change size between tabs.
+  const stage = screen === 'settings' && viewport.width <= 900
     ? { width: viewport.width, height: viewport.height, scale: 1 }
     : stageSize(viewport.width, viewport.height)
   return (
