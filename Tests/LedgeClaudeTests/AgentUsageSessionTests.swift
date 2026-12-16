@@ -12,15 +12,10 @@ import Testing
         try #require(srcFd >= 0)
         defer { Darwin.close(srcFd) }
 
-        var highFd: Int32 = -1
-        for candidate: Int32 in 40..<100 {
-            if fcntl(candidate, F_GETFD) == -1 && errno == EBADF {
-                highFd = candidate
-                break
-            }
-        }
+        // Picked and claimed in one step. Checking for a free number and then `dup2`ing onto it could overwrite, and
+        // later close, a descriptor another test had opened in between.
+        let highFd = fcntl(srcFd, F_DUPFD, 40)
         try #require(highFd >= 40)
-        try #require(dup2(srcFd, highFd) == highFd)
         defer { Darwin.close(highFd) }
         #expect((fcntl(highFd, F_GETFD) & FD_CLOEXEC) == 0)
 
