@@ -1,0 +1,63 @@
+{
+  "rev": 17,
+  "status": "ok",
+  "updatedAt": 1795694400,
+  "data": {
+    "fiveHour": {
+      "usedPct": 37.5,
+      "resetsAt": 1795699800
+    },
+    "sevenDay": {
+      "usedPct": 12.5,
+      "resetsAt": 1795953600
+    },
+    "asOf": 1795694380,
+    "source": "statusline",
+    "agents": [
+      {
+        "agent": "codex",
+        "windows": [
+          {
+            "label": "5-hour",
+            "usedPct": 12,
+            "resetsAt": 1795699800
+          },
+          {
+            "label": "Weekly",
+            "usedPct": 8,
+            "resetsAt": 1795953600
+          }
+        ],
+        "asOf": 1795694380
+      },
+      {
+        "agent": "antigravity",
+        "windows": [
+          {
+            "label": "5-hour",
+            "usedPct": 0
+          },
+          {
+            "label": "Weekly",
+            "usedPct": 0
+          }
+        ],
+        "asOf": 1795694380
+      },
+      {
+        "agent": "copilot",
+        "windows": [
+          {
+            "label": "Monthly",
+            "usedPct": 30
+          }
+        ],
+        "asOf": 1795694380
+      },
+      {
+        "agent": "grok",
+        "windows": []
+      }
+    ]
+  }
+}

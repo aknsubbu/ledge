@@ -229,7 +229,7 @@
       ],
       "properties": {
         "request": {
-          "$ref": "#/$defs/EmptyParams"
+          "$ref": "#/$defs/ClaudeInstallParams"
         },
         "response": {
           "title": "ClaudeInstallPreviewResponse",
@@ -258,7 +258,7 @@
       ],
       "properties": {
         "request": {
-          "$ref": "#/$defs/EmptyParams"
+          "$ref": "#/$defs/ClaudeInstallApplyParams"
         },
         "response": {
           "title": "ClaudeInstallApplyResponse",
@@ -297,7 +297,7 @@
       ],
       "properties": {
         "request": {
-          "$ref": "#/$defs/EmptyParams"
+          "$ref": "#/$defs/ClaudeInstallParams"
         },
         "response": {
           "$ref": "#/$defs/OkResponse"
@@ -1082,7 +1082,18 @@
       ],
       "properties": {
         "request": {
-          "$ref": "#/$defs/EmptyParams"
+          "title": "TimerResetParams",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "durationSec": {
+              "description": "Choose a new length in whole minutes while idle or done. Omit to reset to the existing length in any state.",
+              "type": "integer",
+              "minimum": 60,
+              "maximum": 10800,
+              "multipleOf": 60
+            }
+          }
         },
         "response": {
           "$ref": "#/$defs/OkResponse"
@@ -1612,6 +1623,29 @@
             "terminal",
             "clipboard"
           ]
+        }
+      }
+    },
+    "ClaudeInstallApplyParams": {
+      "title": "ClaudeInstallApplyParams",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "agent": {
+          "$ref": "slices/claude.json#/$defs/AgentKind"
+        },
+        "previewId": {
+          "type": "string"
+        }
+      }
+    },
+    "ClaudeInstallParams": {
+      "title": "ClaudeInstallParams",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "agent": {
+          "$ref": "slices/claude.json#/$defs/AgentKind"
         }
       }
     }

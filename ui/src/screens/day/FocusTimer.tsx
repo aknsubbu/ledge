@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import { StatusGate } from '../../components/StatusGate'
 import { act, toast, useCanAct, useSlice } from '../../store/store'
 import { Gauge } from '../../widgets/shared/Gauge'
+import { FocusLengthSegments } from './FocusLengthPicker'
 import { fmtTimer, remainingFrom } from './timer'
 import { useNow } from './useNow'
 
@@ -52,6 +53,7 @@ export function FocusTimer() {
           {running ? 'Pause' : 'Start'}
         </button>
       </div>
+      {slice.status === 'ok' && slice.data && <FocusLengthSegments timer={slice.data} />}
     </div>
   )
 }

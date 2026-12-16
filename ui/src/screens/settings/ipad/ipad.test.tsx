@@ -7,7 +7,7 @@ import { acquireWakeLock, isVideoFallbackEnabled, releaseWakeLock, setVideoFallb
 import { useStore, useToast } from '../../../store/store'
 import { fx, renderScreen } from '../../../test/harness'
 import SettingsScreen from '..'
-import { IPadAccess } from './IPadAccess'
+const openCategory = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
 
 vi.mock('../../../lib/pwa/wakeLock', () => ({
   acquireWakeLock: vi.fn(),
@@ -26,9 +26,11 @@ beforeEach(() => {
 })
 
 function renderAccess(data = lanFixture(), config = settings()) {
-  return renderScreen(<><IPadAccess /><ConfirmDialog /><Toast /></>, {
+  const view = renderScreen(<><SettingsScreen /><ConfirmDialog /><Toast /></>, {
     slices: { settings: { ...fx('settings'), data: config }, lan: { ...fx('lan'), data } },
   })
+  openCategory('Display & iPad access')
+  return view
 }
 
 test('renders three modes and applies changes with the full live settings', async () => {
@@ -147,7 +149,7 @@ test('saves HTTPS fields only when both paths are present or both absent', async
   const cert = screen.getByRole('textbox', { name: 'Certificate path' })
   const key = screen.getByRole('textbox', { name: 'Key path' })
   const hostnames = screen.getByRole('textbox', { name: 'Additional hostnames' })
-  const save = screen.getByRole('button', { name: 'Save HTTPS settings' }) as HTMLButtonElement
+  const save = screen.getByRole('button', { name: 'Save' }) as HTMLButtonElement
   fireEvent.change(cert, { target: { value: '' } })
   fireEvent.change(key, { target: { value: '' } })
   expect(save.disabled).toBe(false)
@@ -167,9 +169,23 @@ test('saves HTTPS fields only when both paths are present or both absent', async
   })
 })
 
+test('clearing Additional hostnames returns to clean state when hostnames started empty', () => {
+  const base = settings()
+  const config = { ...base, lan: { ...base.lan!, hostnames: [] } }
+  renderAccess(lanFixture(), config)
+  const hostnames = screen.getByRole('textbox', { name: 'Additional hostnames' })
+  const save = screen.getByRole('button', { name: 'Save' }) as HTMLButtonElement
+  expect(save.disabled).toBe(true)
+  fireEvent.change(hostnames, { target: { value: 'mac.local' } })
+  expect(save.disabled).toBe(false)
+  fireEvent.change(hostnames, { target: { value: '' } })
+  expect(save.disabled).toBe(true)
+})
+
 test('shows a listener failure and leaves its configuration available', () => {
   const lan = { ...fx('lan', 'unavailable'), message: 'TLS certificate unreadable' }
-  renderScreen(<IPadAccess />, { slices: { settings: fx('settings'), lan } })
+  renderScreen(<SettingsScreen />, { slices: { settings: fx('settings'), lan } })
+  openCategory('Display & iPad access')
   expect(screen.getByText('TLS certificate unreadable')).toBeTruthy()
   expect(screen.getByRole('textbox', { name: 'Certificate path' })).toBeTruthy()
 })
@@ -202,12 +218,14 @@ test('the real Settings screen leaves the iPad switch usable without enabling Ma
       lan: { ...fx('lan'), data: { enabled: true } },
     },
   })
+  openCategory('Display & iPad access')
   const toggle = screen.getByRole('switch', { name: 'Keep screen on' })
   expect(toggle.matches(':disabled')).toBe(false)
-  expect(screen.getByLabelText('Weather city').matches(':disabled')).toBe(true)
   expect(screen.getByRole('button', { name: 'Save' }).matches(':disabled')).toBe(true)
   await flush(async () => fireEvent.click(toggle))
   expect(screen.getByText('Screen Wake Lock active')).toBeTruthy()
+  openCategory('City')
+  expect(screen.getByLabelText('Weather city').matches(':disabled')).toBe(true)
   expect(actCalls).toEqual([])
 })
 
@@ -216,6 +234,7 @@ test('saving a dirty Settings form preserves display and HTTPS changes received 
   const { actCalls } = renderScreen(<SettingsScreen />, {
     slices: { settings: fx('settings'), lan: fx('lan') },
   })
+  openCategory('Approval')
   fireEvent.change(screen.getByLabelText('Approval timeout (seconds)'), { target: { value: '60' } })
   const live = {
     ...initial,

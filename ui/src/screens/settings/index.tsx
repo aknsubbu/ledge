@@ -1,55 +1,93 @@
+import { Fragment, useRef, useState } from 'react'
 import { StatusGate } from '../../components/StatusGate'
-import { useClient, useSlice } from '../../store/store'
+import { useSlice } from '../../store/store'
 import { useSettingsDraft } from './draft'
-import { isLanClient } from './ipad/IPadAccess'
 import { sections } from './sections'
+import { useSettingsReadOnly } from './sections/shared'
 import './settings.css'
 
 export default function Screen() {
   const settings = useSlice('settings')
-  const lan = useSlice('lan')
-  const readOnly = useClient().kind === 'lan' || isLanClient(lan)
-
   return (
     <section id="settings" className="on" data-screen="settings">
       <StatusGate slice={settings} label="Settings">
-        {() => <SettingsBody readOnly={readOnly} />}
+        {() => <SettingsBody />}
       </StatusGate>
     </section>
   )
 }
 
-function SettingsBody({ readOnly }: { readOnly: boolean }) {
+function SettingsBody() {
   const d = useSettingsDraft()
+  const readOnly = useSettingsReadOnly()
+  const permissions = useSlice('permissions')
+  const blocked = permissions.data?.items.filter((p) => p.state === 'denied').length ?? 0
+  const [selected, select] = useState(sections[0]!)
+  const [detailOpen, setDetailOpen] = useState(false)
+  const title = useRef<HTMLHeadingElement>(null)
+  const currentButton = useRef<HTMLButtonElement>(null)
+  const { Component } = selected
+  const status = readOnly ? 'Change settings on the Mac' : d.saving ? 'Saving…' :
+    d.dirty ? (d.errors.length ? 'Unsaved changes · Check highlighted fields' : 'Unsaved changes') : 'All changes saved'
 
   return (
-    <>
-      <div className="set-head r">
-        <div className="l">Settings</div>
-        <div className="r">
-          {readOnly && <span className="m">Change settings on the Mac</span>}
-          <button
-            type="button"
-            className="on"
-            disabled={readOnly || !d.dirty || d.errors.length > 0}
-            onClick={() => void d.save()}
-          >
-            Save
-          </button>
+    <div className="settings-shell" data-detail={detailOpen}>
+      <aside className="settings-sidebar">
+        <h1>Settings</h1>
+        <div role="navigation" aria-label="Settings categories" className="category-list">
+          {sections.map((item, i) => {
+            const dirty = item.fields.some((field) => d.changed.includes(field))
+            const invalid = d.errors.some((error) => item.fields.some((field) => error.path.split('/')[1] === field))
+            const count = item.id === 'permissions' ? blocked : 0
+            const note = [count && `${count} blocked`, dirty && 'Unsaved changes', invalid && 'Check fields'].filter(Boolean).join(', ')
+            return (
+              <Fragment key={item.id}>
+                {sections[i - 1]?.group !== item.group && <h2 className="category-group">{item.group}</h2>}
+                <button type="button" className="category" aria-current={selected === item ? 'page' : undefined}
+                  ref={selected === item ? currentButton : undefined} aria-description={note || undefined}
+                  onClick={() => {
+                    select(item)
+                    setDetailOpen(true)
+                    requestAnimationFrame(() => title.current?.focus())
+                  }}>
+                  <span className="category-icon" style={{ color: `var(--${item.color})` }} aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><path d={item.icon} /></svg>
+                  </span>
+                  {item.title}
+                  {count > 0 && <span className="blocked-count" aria-hidden="true">{count}</span>}
+                  {dirty && <span className={invalid ? 'edit-mark invalid' : 'edit-mark'} aria-hidden="true" />}
+                </button>
+              </Fragment>
+            )
+          })}
+        </div>
+      </aside>
+      <div className="settings-detail">
+        <header className="detail-heading">
+          <button type="button" className="category-back" onClick={() => {
+            setDetailOpen(false)
+            requestAnimationFrame(() => currentButton.current?.focus())
+          }}><span aria-hidden="true">‹</span> Back</button>
+          <h2 ref={title} tabIndex={-1}>{selected.title}</h2>
+        </header>
+        <div className="category-body" key={selected.id}>
+          <fieldset data-section={selected.id} className="settings-fields" aria-label={selected.title}
+            disabled={d.saving || (readOnly && selected.id !== 'ipad')}>
+            <Component d={d} />
+          </fieldset>
         </div>
       </div>
-      <div className="set-grid">
-        {sections.map(({ id, title, Component }) =>
-          title ? (
-            <fieldset key={id} className="w set-card" data-section={id} disabled={readOnly}>
-              <h2>{title}</h2>
-              <Component d={d} />
-            </fieldset>
-          ) : (
-            <Component key={id} d={d} />
-          ),
-        )}
-      </div>
-    </>
+      <footer className="settings-save">
+        <span
+          role="status"
+          className={d.dirty ? (d.errors.length ? 'draft-state changed invalid' : 'draft-state changed') : 'draft-state'}
+        >
+          {status}
+        </span>
+        <button type="button" disabled={readOnly || !d.dirty || d.saving} onClick={d.discard}>Discard</button>
+        <button type="button" className="save-primary" disabled={readOnly || !d.dirty || d.saving || d.errors.length > 0}
+          onClick={() => void d.save()}>Save</button>
+      </footer>
+    </div>
   )
 }

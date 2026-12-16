@@ -12,6 +12,9 @@
     "warnings"
   ],
   "properties": {
+    "previewId": {
+      "type": "string"
+    },
     "settingsPath": {
       "type": "string"
     },

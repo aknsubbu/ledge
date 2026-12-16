@@ -137,7 +137,8 @@ import LedgeProto
         let clock = ManualClock()
         let streamer = MediaLineStreamFake()
         let runner = FakeCommandRunner()
-        let provider = AdapterProvider(adapterDir: Self.fakeAdapterDir, streamer: streamer, runner: runner, clock: clock)
+        // No re-asking here: its timer would look like the restart delay this test steps through.
+        let provider = AdapterProvider(adapterDir: Self.fakeAdapterDir, streamer: streamer, runner: runner, clock: clock, recheckDelays: [])
 
         let c1 = streamer.enqueueStream()
         let c2 = streamer.enqueueStream()
@@ -338,6 +339,50 @@ import LedgeProto
 
         cont.finish()
         await h.service.stop()
+    }
+
+    // Seen on a restart: the stream opened with nothing while Music was playing, and stayed silent until
+    // Music's next event.
+    @Test func testAdapterAsksAgainWhenTheStreamSaysNothingIsPlaying() async throws {
+        let clock = ManualClock()
+        let streamer = MediaLineStreamFake()
+        let runner = FakeCommandRunner { _, args in
+            guard args.contains("get") else { return CommandResult(status: 0) }
+            let json = #"{"bundleIdentifier":"com.apple.Music","title":"Song","playing":true}"#
+            return CommandResult(status: 0, stdout: Data(json.utf8))
+        }
+        let provider = AdapterProvider(adapterDir: Self.fakeAdapterDir, streamer: streamer, runner: runner, clock: clock)
+        let cont = streamer.enqueueStream()
+        let h = try MediaHarness(providers: [provider])
+        await h.start()
+
+        cont.yield(Data(#"{"type":"data","diff":false,"payload":{}}"#.utf8))
+        #expect(await macDrive(clock, step: .seconds(1)) { runner.calls.contains { $0.args.contains("get") } })
+        let s = try #require(await h.media { $0.status == .ok && $0.decoded(MediaSlice.self)?.title == "Song" })
+        #expect(s.state == .playing)
+
+        cont.finish()
+        await h.service.stop()
+    }
+
+    @Test func testAdapterStopsAskingAfterAFewTriesWhenNothingPlays() async throws {
+        let clock = ManualClock()
+        let streamer = MediaLineStreamFake()
+        let runner = FakeCommandRunner { _, args in
+            CommandResult(status: 0, stdout: args.contains("get") ? Data("null".utf8) : Data())
+        }
+        let provider = AdapterProvider(adapterDir: Self.fakeAdapterDir, streamer: streamer, runner: runner, clock: clock)
+        let cont = streamer.enqueueStream()
+        await provider.start()
+
+        @Sendable func asked() -> Int { runner.calls.filter { $0.args.last == "get" }.count }
+        #expect(await macDrive(clock, step: .seconds(16)) { asked() == 5 })
+        clock.advance(by: .seconds(600))
+        try await Task.sleep(for: .milliseconds(20))
+        #expect(asked() == 5)
+
+        cont.finish()
+        await provider.stop()
     }
 
     // Right after a song changes its artwork is often not ready; it arrives a fraction of a second later.

@@ -2,6 +2,11 @@
 
 export type SliceStatus = "ok" | "loading" | "denied" | "unavailable" | "error";
 /**
+ * This interface was referenced by `ClaudeSliceEnvelope`'s JSON-Schema
+ * via the `definition` "AgentKind".
+ */
+export type AgentKind = "claude" | "codex" | "copilot" | "antigravity" | "grok";
+/**
  * This interface was referenced by `PermissionsSliceEnvelope`'s JSON-Schema
  * via the `definition` "PermissionKind".
  */
@@ -124,15 +129,15 @@ export interface LedgeContract {
       response?: ClaudeNewSessionResponse;
     };
     "claude.install.preview"?: {
-      request?: EmptyParams;
+      request?: ClaudeInstallParams;
       response?: ClaudeInstallPreviewResponse;
     };
     "claude.install.apply"?: {
-      request?: EmptyParams;
+      request?: ClaudeInstallApplyParams;
       response?: ClaudeInstallApplyResponse;
     };
     "claude.install.uninstall"?: {
-      request?: EmptyParams;
+      request?: ClaudeInstallParams;
       response?: OkResponse;
     };
     "proc.terminate"?: {
@@ -252,7 +257,7 @@ export interface LedgeContract {
       response?: OkResponse;
     };
     "timer.reset"?: {
-      request?: EmptyParams;
+      request?: TimerResetParams;
       response?: OkResponse;
     };
     "lan.pairing.start"?: {
@@ -517,6 +522,7 @@ export interface Approval {
    */
   deadlineAt: number;
   state: "pending" | "allowed" | "denied" | "expired" | "resolvedElsewhere";
+  agent?: AgentKind;
 }
 export interface UsageSliceEnvelope {
   rev: number;
@@ -540,6 +546,7 @@ export interface UsageSlice {
    */
   asOf?: number;
   source: "statusline" | "none";
+  agents?: AgentUsage[];
 }
 /**
  * This interface was referenced by `UsageSliceEnvelope`'s JSON-Schema
@@ -551,6 +558,30 @@ export interface UsageWindow {
    * unix seconds
    */
   resetsAt: number;
+}
+/**
+ * This interface was referenced by `UsageSliceEnvelope`'s JSON-Schema
+ * via the `definition` "AgentUsage".
+ */
+export interface AgentUsage {
+  agent: AgentKind;
+  windows: AgentUsageWindow[];
+  /**
+   * unix seconds
+   */
+  asOf?: number;
+}
+/**
+ * This interface was referenced by `UsageSliceEnvelope`'s JSON-Schema
+ * via the `definition` "AgentUsageWindow".
+ */
+export interface AgentUsageWindow {
+  label: string;
+  usedPct: number;
+  /**
+   * unix seconds
+   */
+  resetsAt?: number;
 }
 export interface CalendarSliceEnvelope {
   rev: number;
@@ -1256,12 +1287,15 @@ export interface ClaudeNewSessionResponse {
 export interface ClaudeNewSessionResult {
   sessionId?: string;
 }
-export interface EmptyParams {}
+export interface ClaudeInstallParams {
+  agent?: AgentKind;
+}
 export interface ClaudeInstallPreviewResponse {
   ok: true;
   data: InstallPlan;
 }
 export interface InstallPlan {
+  previewId?: string;
   settingsPath: string;
   alreadyInstalled: boolean;
   /**
@@ -1275,6 +1309,10 @@ export interface InstallChange {
   kind: "addHook" | "replaceStatusLine" | "keep";
   event?: string;
   detail: string;
+}
+export interface ClaudeInstallApplyParams {
+  agent?: AgentKind;
+  previewId?: string;
 }
 export interface ClaudeInstallApplyResponse {
   ok: true;
@@ -1333,6 +1371,7 @@ export interface AudioSetOutputParams {
 export interface DisplaySetBrightnessParams {
   value: number;
 }
+export interface EmptyParams {}
 export interface PowerKeepAwakeParams {
   on: boolean;
 }
@@ -1384,6 +1423,12 @@ export interface NoteSetParams {
   text: string;
 }
 export interface TimerStartParams {
+  durationSec?: number;
+}
+export interface TimerResetParams {
+  /**
+   * Choose a new length in whole minutes while idle or done. Omit to reset to the existing length in any state.
+   */
   durationSec?: number;
 }
 /**
@@ -1497,6 +1542,7 @@ export interface HookIngest {
    * unix ns at shim start
    */
   ts: number;
+  agent?: AgentKind;
 }
 export interface HookPayload {
   session_id: string;

@@ -32,6 +32,28 @@ The UI was restyled to look like iOS Home Screen widgets, with a weather forecas
 - An iPad page left open across a Ledge restart could keep the old album art: the artwork version restarted at 1. It is now derived from the image itself.
 - Flaky tests, both explained. The server tests could crash or fail at random because the test HTTP client closed its socket twice and the second close hit a server socket. The hook's 250 ms test was also timing macOS's one-off check of a newly built program.
 
+## Other coding agents (December 11)
+
+Ledge shows plan usage for Codex, Antigravity, Copilot and Grok next to Claude, and can approve their permission requests.
+Design: `docs/superpowers/specs/2026-12-10-multi-agent-usage-approvals-design.md`. Plan: `docs/superpowers/plans/2026-12-11-multi-agent-usage-approvals.md`.
+
+- Turn a tool on in Settings > AI tools: Connect, review the diff, Apply.
+- Only an Allow tap produces "allow", except for Grok's list of read-only tools. With Ledge closed, Codex, Copilot and Antigravity ask in the terminal; Grok's other commands are blocked.
+- Usage is read every 5 minutes by running each installed tool. `LEDGE_USAGE_POLL=0` turns this off; tests that start the usage service must set it.
+
+**Not yet tried against the real tools.** No hook has been installed and no live approval has run. Do the checks in Task 8, step 4 of the plan, one tool at a time. Config paths and tool names come from each tool's documentation. If every real Grok request is denied, look first at the duplicate-key rejection in `Sources/LedgeShimCore/HookEnvelope.swift`.
+
+Known gaps:
+- Disconnect leaves an empty `ledge.json` behind for Copilot and Grok.
+- After changing the approval timeout in Settings, press Connect again for each tool. Until then the hook still gives up after the old time.
+- Grok reported 51% used while refusing work for a usage limit, so its figure can read low.
+- Found in review and left alone:
+  - The hook trusts whatever answers on the socket named by `LEDGE_HOME` or `HOME`, so a program already running as the owner could fake an Allow. The Claude hook has always worked this way.
+  - Claude's own approval path (unchanged here) does not reject repeated JSON keys, and its Bash popup shows the command but not options such as `run_in_background`. Worth a task of its own.
+  - A paired tablet shows only the last part of the working folder, so two folders with one name look alike. Showing full paths would send more to the device.
+  - A number too large for 64 bits can display rounded. Very large config files make the diff use a lot of memory. A tool installed only through a version manager's `PATH` gets no usage row.
+- The usage readers have only run against fake programs, including the process launcher in `Sources/LedgeClaude/AgentUsage/AgentUsageReading.swift`. Check the numbers on the AI screen against each tool's own the first time.
+
 ## Branch and gate state
 `main` has tags `skeleton` and `contract-v1`. The December 6 verification passed these gates:
 - `swift test` including 20 app tests and the process-runner shutdown regression

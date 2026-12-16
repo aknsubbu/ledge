@@ -1,6 +1,6 @@
 import { StatusGate } from '../../../components/StatusGate'
-import { useClient, useSlice } from '../../../store/store'
-import type { SliceState } from '../../../store/types'
+import { useSlice } from '../../../store/store'
+import { useSettingsReadOnly, type SectionProps } from '../sections/shared'
 import { DevicesList } from './DevicesList'
 import { ModeControl } from './ModeControl'
 import { PairingPanel } from './PairingPanel'
@@ -8,20 +8,13 @@ import { ThisDevice } from './ThisDevice'
 import { TlsPanel } from './TlsPanel'
 import './ipad.css'
 
-export function isLanClient(lan: SliceState<'lan'>): boolean {
-  return lan.data !== undefined && lan.data.port === undefined
-}
-
-// Settings registers this named export. The default export is also usable in isolation.
-export function IPadAccess() {
+export function IPadAccess({ d }: SectionProps) {
   const lan = useSlice('lan')
   const settings = useSlice('settings')
-  const client = useClient()
-  const remote = client.kind === 'lan' || isLanClient(lan)
+  const remote = useSettingsReadOnly()
 
   return (
-    <div className="w ipad-access" data-section="ipad">
-      <h2>Display &amp; iPad access</h2>
+    <div className="ipad-access">
       {remote ? (
         <>
           <p className="m">Display mode, pairing and devices are managed on the Mac.</p>
@@ -42,8 +35,7 @@ export function IPadAccess() {
           </StatusGate>
           {settings.data && (
             <TlsPanel
-              key={JSON.stringify(settings.data.lan)}
-              settings={settings.data}
+              d={d}
               warn={lan.data?.enabled === true && lan.data.tls === false}
             />
           )}

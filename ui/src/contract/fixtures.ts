@@ -20,7 +20,9 @@ import type {
   ClaudeInjectImageResponse,
   ClaudeInjectParams,
   ClaudeInjectResponse,
+  ClaudeInstallApplyParams,
   ClaudeInstallApplyResponse,
+  ClaudeInstallParams,
   ClaudeInstallPreviewResponse,
   ClaudeNewSessionParams,
   ClaudeNewSessionResponse,
@@ -72,6 +74,7 @@ import type {
   Snapshot,
   StatuslinePayload,
   SystemSliceEnvelope,
+  TimerResetParams,
   TimerSliceEnvelope,
   TimerStartParams,
   UsageSliceEnvelope,
@@ -380,6 +383,38 @@ export const slices = {
   } satisfies ReposSliceEnvelope,
   },
   claude: {
+    agents: {
+    "rev": 17,
+    "status": "ok",
+    "updatedAt": 1795694400,
+    "data": {
+      "sessions": [],
+      "approvals": [
+        {
+          "id": "appr-codex",
+          "sessionId": "codex-session",
+          "tool": "exec_command",
+          "summary": "Run npm test",
+          "cwd": "/Users/me/Dev/ledge",
+          "createdAt": 1795694388,
+          "deadlineAt": 1795694438,
+          "state": "pending",
+          "agent": "codex"
+        },
+        {
+          "id": "appr-grok",
+          "sessionId": "grok-session",
+          "tool": "bash",
+          "summary": "Run swift build",
+          "cwd": "/Users/me/Dev/ledge",
+          "createdAt": 1795694392,
+          "deadlineAt": 1795694442,
+          "state": "pending",
+          "agent": "grok"
+        }
+      ]
+    }
+  } satisfies ClaudeSliceEnvelope,
     empty: {
     "rev": 18,
     "status": "ok",
@@ -519,6 +554,69 @@ export const slices = {
   } satisfies ClaudeSliceEnvelope,
   },
   usage: {
+    agents: {
+    "rev": 17,
+    "status": "ok",
+    "updatedAt": 1795694400,
+    "data": {
+      "fiveHour": {
+        "usedPct": 37.5,
+        "resetsAt": 1795699800
+      },
+      "sevenDay": {
+        "usedPct": 12.5,
+        "resetsAt": 1795953600
+      },
+      "asOf": 1795694380,
+      "source": "statusline",
+      "agents": [
+        {
+          "agent": "codex",
+          "windows": [
+            {
+              "label": "5-hour",
+              "usedPct": 12,
+              "resetsAt": 1795699800
+            },
+            {
+              "label": "Weekly",
+              "usedPct": 8,
+              "resetsAt": 1795953600
+            }
+          ],
+          "asOf": 1795694380
+        },
+        {
+          "agent": "antigravity",
+          "windows": [
+            {
+              "label": "5-hour",
+              "usedPct": 0
+            },
+            {
+              "label": "Weekly",
+              "usedPct": 0
+            }
+          ],
+          "asOf": 1795694380
+        },
+        {
+          "agent": "copilot",
+          "windows": [
+            {
+              "label": "Monthly",
+              "usedPct": 30
+            }
+          ],
+          "asOf": 1795694380
+        },
+        {
+          "agent": "grok",
+          "windows": []
+        }
+      ]
+    }
+  } satisfies UsageSliceEnvelope,
     "expired-window": {
     "rev": 18,
     "status": "ok",
@@ -1832,7 +1930,7 @@ export const actions = {
   } satisfies ClaudeNewSessionResponse,
   },
   "claude.install.preview": {
-    request: {} satisfies EmptyParams,
+    request: {} satisfies ClaudeInstallParams,
     response: {
     "ok": true,
     "data": {
@@ -1866,7 +1964,7 @@ export const actions = {
   } satisfies ClaudeInstallPreviewResponse,
   },
   "claude.install.apply": {
-    request: {} satisfies EmptyParams,
+    request: {} satisfies ClaudeInstallApplyParams,
     response: {
     "ok": true,
     "data": {
@@ -1875,7 +1973,7 @@ export const actions = {
   } satisfies ClaudeInstallApplyResponse,
   },
   "claude.install.uninstall": {
-    request: {} satisfies EmptyParams,
+    request: {} satisfies ClaudeInstallParams,
     response: {
     "ok": true
   } satisfies OkResponse,
@@ -2126,7 +2224,7 @@ export const actions = {
   } satisfies OkResponse,
   },
   "timer.reset": {
-    request: {} satisfies EmptyParams,
+    request: {} satisfies TimerResetParams,
     response: {
     "ok": true
   } satisfies OkResponse,

@@ -262,4 +262,156 @@ func sha(_ d: Data) -> String { SHA256.hash(data: d).map { String(format: "%02x"
         let v = try JSONDecoder().decode(JSONValue.self, from: Data(contentsOf: settings))
         #expect(groups(v, "PermissionRequest")[0]["hooks"]?[0]?["timeout"]?.intValue == 110)
     }
+
+    @Test func perAgentPendingPreviewIsIsolated() async throws {
+        let home = try makeTempDir("c4p")
+        let claudeSettings = home.appendingPathComponent(".claude/settings.json")
+        let svc = InstallerService(
+            settingsPath: claudeSettings,
+            savedStatuslinePath: home.appendingPathComponent(".ledge/original-statusline.json"),
+            shim: ShimPaths(hook: home.appendingPathComponent(".ledge/bin/ledge-hook").path,
+                            statusline: home.appendingPathComponent(".ledge/bin/ledge-statusline").path),
+            deployer: nil,
+            clock: SystemClock(),
+            agentHome: home
+        )
+        let claudeParams = try JSONEncoder().encode(ClaudeInstallParams(agent: .claude))
+        let codexParams = try JSONEncoder().encode(ClaudeInstallParams(agent: .codex))
+        let grokParams = try JSONEncoder().encode(ClaudeInstallParams(agent: .grok))
+
+        // Previewing Claude does not allow applying Codex.
+        _ = try await svc.handle(action: "claude.install.preview", params: claudeParams)
+        do {
+            _ = try await svc.handle(action: "claude.install.apply", params: codexParams)
+            Issue.record("apply for codex should require codex preview")
+        } catch let e as LedgeError {
+            #expect(e.code == .invalidState)
+        }
+
+        // Previewing and uninstalling Grok does not clear Claude's pending preview.
+        _ = try await svc.handle(action: "claude.install.preview", params: grokParams)
+        _ = try await svc.handle(action: "claude.install.uninstall", params: grokParams)
+
+        // Previewing Codex alongside Claude keeps both independent.
+        _ = try await svc.handle(action: "claude.install.preview", params: codexParams)
+        _ = try await svc.handle(action: "claude.install.apply", params: codexParams)
+        #expect(!FileManager.default.fileExists(atPath: claudeSettings.path))
+        let codexPath = try AgentHookPlanner.configPath(.codex, home: home, env: [:])
+        #expect(FileManager.default.fileExists(atPath: codexPath.path))
+
+        // Claude's earlier preview is still intact and applies to Claude only.
+        _ = try await svc.handle(action: "claude.install.apply", params: claudeParams)
+        #expect(FileManager.default.fileExists(atPath: claudeSettings.path))
+        let grokPath = try AgentHookPlanner.configPath(.grok, home: home, env: [:])
+        #expect(!FileManager.default.fileExists(atPath: grokPath.path))
+    }
+
+    @Test(arguments: AgentKind.allCases)
+    func applyDeploysShimForEveryAgent(_ agent: AgentKind) async throws {
+        let root = try makeTempDir("c4s")
+        let home = root.appendingPathComponent("home", isDirectory: true)
+        let helpersDir = root.appendingPathComponent("Ledge.app/Contents/Helpers", isDirectory: true)
+        try FileManager.default.createDirectory(at: helpersDir, withIntermediateDirectories: true)
+        try Data("HOOK-BIN".utf8).write(to: helpersDir.appendingPathComponent("ledge-hook"))
+        try Data("SL-BIN".utf8).write(to: helpersDir.appendingPathComponent("ledge-statusline"))
+
+        let binDir = root.appendingPathComponent("dot/bin", isDirectory: true)
+        let runner = FakeCommandRunner()
+        let deployer = ShimDeployer(binDir: binDir, helpersDir: helpersDir, runner: runner)
+        let hookPath = binDir.appendingPathComponent("ledge-hook").path
+        let statuslinePath = binDir.appendingPathComponent("ledge-statusline").path
+        let svc = InstallerService(
+            settingsPath: home.appendingPathComponent(".claude/settings.json"),
+            savedStatuslinePath: root.appendingPathComponent("dot/original-statusline.json"),
+            shim: ShimPaths(hook: hookPath, statusline: statuslinePath),
+            deployer: deployer,
+            clock: SystemClock(),
+            agentHome: home
+        )
+
+        let params = try JSONEncoder().encode(ClaudeInstallParams(agent: agent))
+        let previewData = try #require(try await svc.handle(action: "claude.install.preview", params: params))
+        let plan = try JSONDecoder().decode(InstallPlan.self, from: previewData)
+        #expect(!FileManager.default.fileExists(atPath: hookPath))
+
+        _ = try await svc.handle(action: "claude.install.apply", params: params)
+
+        #expect(FileManager.default.fileExists(atPath: hookPath))
+        #expect(try Data(contentsOf: URL(fileURLWithPath: hookPath)) == Data("HOOK-BIN".utf8))
+        #expect(runner.calls.contains { $0.args.contains(hookPath) && $0.args.last == "--selftest" })
+        let configText = try String(contentsOfFile: plan.settingsPath, encoding: .utf8)
+        #expect(configText.contains(hookPath))
+    }
+
+    @Test(arguments: [AgentKind.codex, .copilot, .antigravity, .grok])
+    func nonClaudeRoundTripWithBackup(_ agent: AgentKind) async throws {
+        let home = try makeTempDir("c4rt")
+        let hookPath = home.appendingPathComponent(".ledge/bin/ledge-hook").path
+        let svc = InstallerService(
+            settingsPath: home.appendingPathComponent(".claude/settings.json"),
+            savedStatuslinePath: home.appendingPathComponent(".ledge/original-statusline.json"),
+            shim: ShimPaths(hook: hookPath, statusline: home.appendingPathComponent(".ledge/bin/ledge-statusline").path),
+            deployer: nil,
+            clock: SystemClock(),
+            agentHome: home
+        )
+        let configURL = try AgentHookPlanner.configPath(agent, home: home, env: [:])
+        try FileManager.default.createDirectory(at: configURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+        let original = try AgentHookPlannerTests.foreignConfig(agent)
+        try Data((InstallPlanner.canonicalText(original) + "\n").utf8).write(to: configURL)
+
+        let params = try JSONEncoder().encode(ClaudeInstallParams(agent: agent))
+        _ = try await svc.handle(action: "claude.install.preview", params: params)
+        let applyData = try #require(try await svc.handle(action: "claude.install.apply", params: params))
+        let applyRes = try JSONDecoder().decode(ClaudeInstallApplyResult.self, from: applyData)
+        #expect(applyRes.backupPath.contains(".ledge-backup-"))
+        #expect(try JSONDecoder().decode(JSONValue.self, from: Data(contentsOf: configURL)) != original)
+
+        _ = try await svc.handle(action: "claude.install.uninstall", params: params)
+        #expect(try JSONDecoder().decode(JSONValue.self, from: Data(contentsOf: configURL)) == original)
+    }
+
+    @Test func reviewApplyRequiresTheReturnedPreviewId() async throws {
+        let rig = try InstallRig(initial: "{}")
+        func previewID() async throws -> String {
+            let data = try await rig.call("claude.install.preview")
+            return try #require(JSONDecoder().decode(JSONValue.self, from: data)["previewId"]?.stringValue)
+        }
+        func apply(_ id: String) async throws {
+            let params = try JSONEncoder().encode(["previewId": id])
+            _ = try await rig.service.handle(action: "claude.install.apply", params: params)
+        }
+        let stale = try await previewID()
+        // A second window opening Settings sees the same change, so what the first one reviewed stays valid.
+        #expect(try await previewID() == stale)
+        try Data("{ }".utf8).write(to: rig.settings)
+        let current = try await previewID()
+        #expect(current != stale)
+        do { try await apply(stale); Issue.record("stale preview applied") }
+        catch let e as LedgeError { #expect(e.code == .invalidState && e.message == "preview again") }
+        #expect(try rig.settingsBytes() == Data("{ }".utf8))
+        let again = try await previewID()
+        try await apply(again)
+        #expect(try !rig.backups().isEmpty)
+    }
+
+    @Test func reviewDuplicateKeysInUTF16Config() async throws {
+        let rig = try InstallRig()
+        let clean = try #require(#"{"set":[{"key":1},{"key":2}]}"#.data(using: .utf16LittleEndian))
+        try clean.write(to: rig.settings)
+        _ = try await rig.preview()
+        let repeated = try #require(#"{"set":[{"key":1,"key":2}]}"#.data(using: .utf16LittleEndian))
+        try repeated.write(to: rig.settings)
+        await #expect(throws: LedgeError.self) { _ = try await rig.preview() }
+        #expect(try rig.settingsBytes() == repeated)
+    }
+
+    @Test(arguments: [#"{"same":1,"same":2}"#, #"{"objects":[{"key":true,"\u006bey":false}]}"#])
+    func reviewDuplicateConfigRefused(_ input: String) async throws {
+        let rig = try InstallRig(initial: input)
+        await #expect(throws: LedgeError.self) { _ = try await rig.preview() }
+        #expect(try rig.settingsBytes() == Data(input.utf8))
+        #expect(try rig.backups().isEmpty)
+    }
+
 }

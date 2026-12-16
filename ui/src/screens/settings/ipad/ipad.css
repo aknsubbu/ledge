@@ -1,9 +1,3 @@
-#settings .set-card {
-  border: 0;
-  margin: 0;
-  min-width: 0;
-}
-
 #settings .ipad-access h3 {
   font-size: 15px;
   font-weight: 600;
@@ -68,15 +62,15 @@
 }
 
 .ipad-scope {
-  border: 1px solid #ffffff26;
+  border: 1px solid var(--sep);
   border-radius: 12px;
   padding: 2px 8px;
   font-size: 12px;
 }
 
 .ipad-tls-warning {
-  background: #ff9f0a20;
-  color: #ffc35e;
+  background: color-mix(in srgb, var(--orange) 14%, transparent);
+  color: color-mix(in srgb, var(--orange) 75%, var(--fg));
   padding: 9px;
   border-radius: 8px;
 }
@@ -88,4 +82,9 @@
 
 .ipad-tls-form button {
   justify-self: start;
+}
+
+#settings .ipad-actions input[type='text'] {
+  flex: 1 1 180px;
+  width: auto;
 }

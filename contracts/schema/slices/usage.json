@@ -55,6 +55,12 @@
             "statusline",
             "none"
           ]
+        },
+        "agents": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/AgentUsage"
+          }
         }
       }
     },
@@ -67,6 +73,62 @@
         "resetsAt"
       ],
       "properties": {
+        "usedPct": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "resetsAt": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "unix seconds"
+        }
+      }
+    },
+    "AgentUsage": {
+      "title": "AgentUsage",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "agent",
+        "windows"
+      ],
+      "properties": {
+        "agent": {
+          "$ref": "claude.json#/$defs/AgentKind"
+        },
+        "windows": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/AgentUsageWindow"
+          }
+        },
+        "asOf": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "unix seconds"
+        }
+      },
+      "not": {
+        "properties": {
+          "agent": {
+            "const": "claude"
+          }
+        }
+      }
+    },
+    "AgentUsageWindow": {
+      "title": "AgentUsageWindow",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "label",
+        "usedPct"
+      ],
+      "properties": {
+        "label": {
+          "type": "string"
+        },
         "usedPct": {
           "type": "number",
           "minimum": 0,

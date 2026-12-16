@@ -137,17 +137,35 @@ public struct InstallChange: Codable, Sendable, Equatable {
 }
 
 public struct InstallPlan: Codable, Sendable, Equatable {
+    public var previewId: String?
     public var settingsPath: String
     public var alreadyInstalled: Bool
     public var diff: String
     public var changes: [InstallChange]
     public var warnings: [String]
-    public init(settingsPath: String, alreadyInstalled: Bool, diff: String, changes: [InstallChange], warnings: [String]) {
+    public init(settingsPath: String, alreadyInstalled: Bool, diff: String, changes: [InstallChange], warnings: [String], previewId: String? = nil) {
+        self.previewId = previewId
         self.settingsPath = settingsPath
         self.alreadyInstalled = alreadyInstalled
         self.diff = diff
         self.changes = changes
         self.warnings = warnings
+    }
+}
+
+public struct ClaudeInstallParams: Codable, Sendable, Equatable {
+    public var agent: AgentKind?
+    public init(agent: AgentKind? = nil) {
+        self.agent = agent
+    }
+}
+
+public struct ClaudeInstallApplyParams: Codable, Sendable, Equatable {
+    public var agent: AgentKind?
+    public var previewId: String?
+    public init(agent: AgentKind? = nil, previewId: String? = nil) {
+        self.agent = agent
+        self.previewId = previewId
     }
 }
 

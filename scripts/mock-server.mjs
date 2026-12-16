@@ -107,6 +107,9 @@ async function runAction(name, params) {
   log.push({ action: name, params })
   const now = Math.floor(Date.now() / 1000)
 
+  if (name.startsWith('timer.') && slices.appinfo.data?.client?.scope === 'view') {
+    return { ok: false, error: { code: 'denied', message: 'View-only device' } }
+  }
   if (name === 'claude.decide') {
     const claude = slices.claude.data
     const appr = claude.approvals.find((a) => a.id === params.approvalId)
@@ -131,15 +134,30 @@ async function runAction(name, params) {
   } else if (name === 'layout.set') {
     publish('layout', { version: 1, placed: params.placed })
   } else if (name === 'timer.start') {
-    const durationSec = params.durationSec ?? slices.timer.data.durationSec
-    publish('timer', { durationSec, state: 'running', endsAt: now + durationSec })
+    const t = slices.timer.data
+    if (t.state === 'running') {
+      return { ok: false, error: { code: 'invalidState', message: 'timer is already running' } }
+    }
+    const durationSec = t.state === 'paused' ? t.durationSec : params.durationSec ?? t.durationSec
+    const remaining = t.state === 'paused' ? t.pausedRemainingSec : durationSec
+    publish('timer', { durationSec, state: 'running', endsAt: now + remaining })
   } else if (name === 'timer.pause') {
     const t = slices.timer.data
     if (t.state === 'running') {
       publish('timer', { durationSec: t.durationSec, state: 'paused', pausedRemainingSec: Math.max(0, t.endsAt - now) })
     }
   } else if (name === 'timer.reset') {
-    publish('timer', { durationSec: slices.timer.data.durationSec, state: 'idle' })
+    const t = slices.timer.data
+    const duration = params.durationSec
+    if (duration !== undefined) {
+      if (!Number.isInteger(duration) || duration < 60 || duration > 10800 || duration % 60 !== 0) {
+        return { ok: false, error: { code: 'badRequest', message: 'durationSec must be 1 to 180 whole minutes' } }
+      }
+      if (t.state !== 'idle' && t.state !== 'done') {
+        return { ok: false, error: { code: 'invalidState', message: 'Reset the timer before changing its length' } }
+      }
+    }
+    publish('timer', { durationSec: duration ?? t.durationSec, state: 'idle' })
   }
   return JSON.parse(fs.readFileSync(actionFixtures.get(name), 'utf8'))
 }
@@ -181,7 +199,11 @@ const server = http.createServer(async (req, res) => {
     } catch {
       return send(res, 400, { ok: false, error: { code: 'badRequest', message: 'invalid JSON' } })
     }
-    return send(res, 200, await runAction(m[1], params))
+    if (params === null || typeof params !== 'object' || Array.isArray(params)) {
+      return send(res, 200, { ok: false, error: { code: 'badRequest', message: 'Expected a JSON object' } })
+    }
+    const result = await runAction(m[1], params)
+    return send(res, result.error?.code === 'denied' ? 403 : 200, result)
   }
   if (url.startsWith('/api/')) {
     return send(res, 404, { ok: false, error: { code: 'notFound', message: 'no such route' } })

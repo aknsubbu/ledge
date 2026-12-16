@@ -69,6 +69,7 @@ actor UsageStore {
     private let config: ConfigStore
     private let clock: LedgeClock
     private var five: Stored?, seven: Stored?
+    private var agents: [AgentUsage]?
     private var publisher: (@Sendable (UsageSlice) async -> Void)?
     private var lastPublished: UsageSlice?
     private var lastPersist: Date?
@@ -106,6 +107,13 @@ actor UsageStore {
         if anyChanged { await publish() }
     }
 
+    func ingest(agents newAgents: [AgentUsage]) async {
+        let normalized: [AgentUsage]? = newAgents.isEmpty ? nil : newAgents
+        guard normalized != agents else { return }
+        agents = normalized
+        await publish()
+    }
+
     /// 30 s tick: drops windows whose `resetsAt` has passed.
     func tick() async {
         if dropExpired() { persist() }
@@ -121,10 +129,10 @@ actor UsageStore {
     func currentSlice() -> UsageSlice {
         let now = nowSec
         let f = five.flatMap { $0.resetsAt > now ? $0 : nil }, s = seven.flatMap { $0.resetsAt > now ? $0 : nil }
-        guard f != nil || s != nil else { return UsageSlice(source: .none) }
+        guard f != nil || s != nil else { return UsageSlice(source: .none, agents: agents) }
         return UsageSlice(fiveHour: f.map { UsageWindow(usedPct: $0.usedPct, resetsAt: $0.resetsAt) },
                           sevenDay: s.map { UsageWindow(usedPct: $0.usedPct, resetsAt: $0.resetsAt) },
-                          asOf: max(f?.asOf ?? 0, s?.asOf ?? 0), source: .statusline)
+                          asOf: max(f?.asOf ?? 0, s?.asOf ?? 0), source: .statusline, agents: agents)
     }
 
     // MARK: private

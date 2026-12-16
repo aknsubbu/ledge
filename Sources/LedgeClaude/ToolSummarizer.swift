@@ -76,7 +76,7 @@ enum ToolSummarizer {
     }
 
     /// Replaces control and bidi/format characters (other than newline and tab) that could disguise what is shown.
-    private static func sanitize(_ text: String) -> String {
+    static func sanitize(_ text: String) -> String {
         String(String.UnicodeScalarView(text.unicodeScalars.map { u in
             if u == "\n" || u == "\t" { return u }
             switch u.properties.generalCategory {

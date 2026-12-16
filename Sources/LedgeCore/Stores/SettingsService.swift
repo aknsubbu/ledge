@@ -184,7 +184,7 @@ private actor Engine {
         case "modes.setActive": return try await setActiveModeAction(params)
         case "timer.start": return try await startTimer(params)
         case "timer.pause": return try await pauseTimer()
-        case "timer.reset": return try await resetTimer()
+        case "timer.reset": return try await resetTimer(params)
         default: return nil
         }
     }
@@ -300,9 +300,18 @@ private actor Engine {
         return Data("{}".utf8)
     }
 
-    private func resetTimer() async throws -> Data {
+    private func resetTimer(_ params: Data) async throws -> Data {
         let hub = try requireHub()
-        let next = TimerSlice(durationSec: timer.durationSec, state: .idle)
+        let decoded: TimerResetParams = try Self.decodeParams(params)
+        if let duration = decoded.durationSec {
+            guard (60...10_800).contains(duration), duration.isMultiple(of: 60) else {
+                throw LedgeError(code: .badRequest, message: "durationSec must be 1 to 180 whole minutes")
+            }
+            guard timer.state == .idle || timer.state == .done else {
+                throw LedgeError(code: .invalidState, message: "Reset the timer before changing its length")
+            }
+        }
+        let next = TimerSlice(durationSec: decoded.durationSec ?? timer.durationSec, state: .idle)
         try persist { try hub.config.write(next, to: "timer.json") }
         timer = next
         timerTask?.cancel()

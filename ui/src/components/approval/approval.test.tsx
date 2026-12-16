@@ -120,3 +120,24 @@ test('Approval.warnsWhenDetailIsTruncatedOrSymlinked', async () => {
   await open()
   expect(screen.getByRole('alert').textContent).toContain('Check it in the terminal')
 })
+
+test('the popup names the agent', async () => {
+  const claude = fx('claude', 'agents')
+  const d = claude.data as ClaudeData
+  d.approvals[0]!.deadlineAt = NOW + 38
+  renderScreen(<ApprovalModal />, { slices: { claude, settings: fx('settings') } as never, now: NOW })
+  useApprovalModal.setState({ openId: undefined, deciding: undefined })
+  await rtlAct(() => useApprovalModal.getState().open('appr-codex'))
+  expect(screen.getByText('Codex · ledge wants to use exec_command')).toBeTruthy()
+})
+
+test('a Grok request says it will be denied', async () => {
+  const claude = fx('claude', 'agents')
+  const d = claude.data as ClaudeData
+  d.approvals[1]!.deadlineAt = NOW + 42
+  renderScreen(<ApprovalModal />, { slices: { claude, settings: fx('settings') } as never, now: NOW })
+  useApprovalModal.setState({ openId: undefined, deciding: undefined })
+  await rtlAct(() => useApprovalModal.getState().open('appr-grok'))
+  expect(screen.getByText(/denied in \d+s/)).toBeTruthy()
+  expect(document.body.textContent).not.toContain('terminal')
+})

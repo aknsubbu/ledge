@@ -1,6 +1,7 @@
 import Foundation
 import LedgeCore
 import LedgeClaude
+import LedgeProto
 
 enum CLI {
     private struct PathOutput: Encodable {
@@ -23,7 +24,7 @@ enum CLI {
 
     static func run(
         arguments: [String], paths: Paths, env: [String: String] = ProcessInfo.processInfo.environment,
-        uninstall: (URL, Paths) throws -> Void = uninstallHooks
+        uninstall: ((URL, Paths) throws -> Void)? = nil
     ) -> Int32? {
         guard let command = arguments.first else { return nil }
         if arguments == ["--print-paths"] {
@@ -56,10 +57,43 @@ enum CLI {
                 Paths(appSupport: $0.appendingPathComponent("Library/Application Support/Ledge"),
                       dotLedge: $0.appendingPathComponent(".ledge"))
             } ?? paths
-            try uninstall(target, targetPaths)
+            if let uninstall {
+                try uninstall(target, targetPaths)
+                return 0
+            }
+
+            let agentHome = home ?? (config == nil ? FileManager.default.homeDirectoryForCurrentUser : nil)
+            let agentEnv = home.map { root in
+                env.filter { key, value in
+                    (key == "CODEX_HOME" || key == "COPILOT_HOME") && value.hasPrefix("/") &&
+                        URL(fileURLWithPath: value).pathComponents.starts(with: root.pathComponents)
+                }
+            } ?? env
+            let shim = ShimPaths(hook: targetPaths.binDir.appendingPathComponent("ledge-hook").path,
+                                 statusline: targetPaths.binDir.appendingPathComponent("ledge-statusline").path)
+            let service = InstallerService(settingsPath: target, savedStatuslinePath: targetPaths.originalStatusline,
+                                          shim: shim, deployer: nil, logger: StderrLogger(), agentHome: agentHome, agentEnv: agentEnv)
+
+            if let config { try requireContained(target, in: URL(fileURLWithPath: config)) }
+            else if let home { try requireContained(target, in: home) }
+            if let home { try requireContained(targetPaths.originalStatusline, in: home) }
+
+            try service.uninstall()
+            if let agentHome {
+                for agent in AgentKind.allCases where agent != .claude {
+                    let file: URL
+                    do { file = try AgentHookPlanner.configPath(agent, home: agentHome, env: agentEnv) }
+                    catch let error as LedgeError where error.code == .unavailable {
+                        // LEDGE_HOME with no agent config override has no safe target.
+                        continue
+                    }
+                    if let home { try requireContained(file, in: home) }
+                    try service.uninstall(agent: agent)
+                }
+            }
             return 0
         } catch {
-            StderrLogger().log(.error, "cannot uninstall Claude hooks: \(error)")
+            StderrLogger().log(.error, "cannot uninstall Ledge hooks: \(error)")
             return 1
         }
     }
@@ -69,10 +103,10 @@ enum CLI {
         return 64
     }
 
-    private static func uninstallHooks(_ target: URL, _ paths: Paths) throws {
-        let shim = ShimPaths(hook: paths.binDir.appendingPathComponent("ledge-hook").path,
-                             statusline: paths.binDir.appendingPathComponent("ledge-statusline").path)
-        try InstallerService(settingsPath: target, savedStatuslinePath: paths.originalStatusline,
-                             shim: shim, deployer: nil, logger: StderrLogger()).uninstall()
+    private static func requireContained(_ file: URL, in root: URL) throws {
+        let directory = root.resolvingSymlinksInPath().standardizedFileURL.pathComponents
+        guard file.resolvingSymlinksInPath().standardizedFileURL.pathComponents.starts(with: directory) else {
+            throw LedgeError(code: .badRequest, message: "Config path resolves outside the requested directory")
+        }
     }
 }

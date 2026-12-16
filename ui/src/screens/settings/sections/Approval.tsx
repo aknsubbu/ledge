@@ -6,7 +6,8 @@ export function Approval({ d }: SectionProps) {
     <>
       <div className="m">How long a Claude approval waits for you (10 to 120 seconds).</div>
       <NumberField d={d} path="/approvalTimeoutSec" label="Approval timeout (seconds)" value={d.draft.approvalTimeoutSec} />
-      <div className="fld">
+      <label className="fld">
+        <span>When the timeout passes</span>
         <select
           aria-label="When the timeout passes"
           disabled={readOnly}
@@ -17,7 +18,7 @@ export function Approval({ d }: SectionProps) {
           <option value="deny">Auto-deny</option>
         </select>
         <FieldError d={d} path="/onApprovalTimeout" />
-      </div>
+      </label>
     </>
   )
 }

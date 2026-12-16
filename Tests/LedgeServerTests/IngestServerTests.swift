@@ -70,6 +70,43 @@ enum Fixture {
 }
 
 @Suite struct IngestServerTests {
+    @Test func taggedAgentEventsReturnDecisionBodies() async throws {
+        struct DenyingHandler: IngestHandling {
+            func hook(_ ingest: HookIngest) async -> HookReply { HookReply(decision: .deny, message: "owner denied") }
+            func statusline(_ ingest: StatuslineIngest) async {}
+        }
+        let h = try await IngestHarness.start(handler: DenyingHandler())
+        defer { h.server.shutdown() }
+        let cases: [(String, AgentKind?, Int)] = [
+            ("PreToolUse", .grok, 200), ("permissionRequest", .copilot, 200),
+            ("PreToolUse", nil, 204), ("PreToolUse", .claude, 204),
+        ]
+        for (event, agent, status) in cases {
+            let ingest = HookIngest(event: event, payload: .object([:]), ts: 1, agent: agent)
+            let reply = try await h.post("/ingest/hook", body: JSONEncoder().encode(ingest))
+            #expect(reply.status == status)
+            if status == 200 {
+                #expect((try? JSONDecoder().decode(HookReply.self, from: reply.body)) == HookReply(decision: .deny, message: "owner denied"))
+            } else {
+                #expect(reply.body.isEmpty)
+            }
+        }
+    }
+
+    @Test func acceptsFourMiBPayloadPlusEnvelope() async throws {
+        let h = try await IngestHarness.start(handler: RecordingHandler())
+        defer { h.server.shutdown() }
+        // Craft a HookIngest whose raw `payload` field alone is exactly 4 MiB.
+        let prefix = #"{"k":""#
+        let suffix = #""}"#
+        let valueLen = 4 * 1024 * 1024 - prefix.utf8.count - suffix.utf8.count
+        let payload = prefix + String(repeating: "a", count: valueLen) + suffix
+        #expect(payload.utf8.count == 4 * 1024 * 1024)
+        let body = Data(#"{"v":1,"event":"PreToolUse","agent":"grok","payload":\#(payload),"claudePid":null,"tty":null,"termProgram":null,"tmux":false,"ts":1}"#.utf8)
+        let reply = try await h.post("/ingest/hook", body: body)
+        #expect(reply.status == 200)
+    }
+
     @Test func testSocketIs0600AndRunDirIs0700() async throws {
         let h = try await IngestHarness.start(handler: RecordingHandler())
         let sockMode = try FileManager.default.attributesOfItem(atPath: h.socket)[.posixPermissions] as? Int

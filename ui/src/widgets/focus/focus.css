@@ -19,6 +19,7 @@
   font-weight: 600;
 }
 .fc-time {
+  display: block;
   font-family: var(--sfr);
   font-weight: 500;
   font-size: clamp(40px, 36cqh, 68px);
@@ -26,6 +27,9 @@
   color: var(--orange);
 }
 .fc-status {
+  display: flex;
+  align-items: center;
+  gap: 4px;
   font-size: 13px;
   color: var(--label2);
 }
@@ -35,10 +39,11 @@
   flex: none;
 }
 .fc-btn {
+  --fc-btn-size: min(max(52px, var(--min-touch-size, 44px)), 60cqh, calc((100cqw - 10px) / 2));
   display: grid;
   place-items: center;
-  width: 52px;
-  height: 52px;
+  width: var(--fc-btn-size);
+  height: var(--fc-btn-size);
   padding: 0;
   border-radius: 50%;
   background: rgba(255, 159, 10, 0.28);
@@ -61,6 +66,12 @@
 .wg-focus[data-size='m'] .fc-body {
   text-align: right;
 }
+.wg-focus[data-size='m'] .fc-time {
+  font-size: min(36cqh, 14cqw, 68px);
+}
+.wg-focus[data-size='m'] .fc-status {
+  justify-content: flex-end;
+}
 
 /* Narrow sizes: ring in the middle with the time inside. */
 .wg-focus[data-size='s'],
@@ -69,6 +80,13 @@
   flex-direction: column;
   justify-content: center;
   gap: 8px;
+}
+.wg-focus[data-size='s'] .fc-status,
+.wg-focus[data-size='t'] .fc-status {
+  flex-direction: column;
+  gap: 2px;
+  font-size: 12px;
+  line-height: 1.2;
 }
 .wg-focus[data-size='s'] .gauge {
   width: min(78cqh, 100cqw);

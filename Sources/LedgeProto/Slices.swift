@@ -26,6 +26,10 @@ public enum SessionStatus: String, Codable, Sendable, Equatable, CaseIterable {
     case idle
 }
 
+public enum AgentKind: String, Codable, Sendable, CaseIterable {
+    case claude, codex, copilot, antigravity, grok
+}
+
 public enum ApprovalState: String, Codable, Sendable, Equatable, CaseIterable {
     case pending
     case allowed
@@ -295,7 +299,9 @@ public struct Approval: Codable, Sendable, Equatable {
     public var createdAt: Int
     public var deadlineAt: Int
     public var state: ApprovalState
-    public init(id: String, sessionId: String, tool: String, summary: String, detail: String? = nil, cwd: String, createdAt: Int, deadlineAt: Int, state: ApprovalState) {
+    /// Missing on Claude approvals from older hooks.
+    public var agent: AgentKind?
+    public init(id: String, sessionId: String, tool: String, summary: String, detail: String? = nil, cwd: String, createdAt: Int, deadlineAt: Int, state: ApprovalState, agent: AgentKind? = nil) {
         self.id = id
         self.sessionId = sessionId
         self.tool = tool
@@ -305,6 +311,7 @@ public struct Approval: Codable, Sendable, Equatable {
         self.createdAt = createdAt
         self.deadlineAt = deadlineAt
         self.state = state
+        self.agent = agent
     }
 }
 
@@ -326,16 +333,42 @@ public struct UsageWindow: Codable, Sendable, Equatable {
     }
 }
 
+public struct AgentUsageWindow: Codable, Sendable, Equatable {
+    public var label: String
+    public var usedPct: Double
+    public var resetsAt: Int?
+    public init(label: String, usedPct: Double, resetsAt: Int? = nil) {
+        self.label = label
+        self.usedPct = usedPct
+        self.resetsAt = resetsAt
+    }
+}
+
+public struct AgentUsage: Codable, Sendable, Equatable {
+    public var agent: AgentKind
+    public var windows: [AgentUsageWindow]
+    /// Unix seconds of the last reading, or nil before the first reading.
+    public var asOf: Int?
+    public init(agent: AgentKind, windows: [AgentUsageWindow], asOf: Int? = nil) {
+        self.agent = agent
+        self.windows = windows
+        self.asOf = asOf
+    }
+}
+
 public struct UsageSlice: Codable, Sendable, Equatable {
     public var fiveHour: UsageWindow?
     public var sevenDay: UsageWindow?
     public var asOf: Int?
     public var source: UsageSource
-    public init(fiveHour: UsageWindow? = nil, sevenDay: UsageWindow? = nil, asOf: Int? = nil, source: UsageSource) {
+    /// Usage for agents other than Claude. Claude uses fiveHour and sevenDay.
+    public var agents: [AgentUsage]?
+    public init(fiveHour: UsageWindow? = nil, sevenDay: UsageWindow? = nil, asOf: Int? = nil, source: UsageSource, agents: [AgentUsage]? = nil) {
         self.fiveHour = fiveHour
         self.sevenDay = sevenDay
         self.asOf = asOf
         self.source = source
+        self.agents = agents
     }
 }
 

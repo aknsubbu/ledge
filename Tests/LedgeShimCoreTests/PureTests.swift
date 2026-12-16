@@ -115,6 +115,30 @@ struct FakeTree: ProcessTree {
         #expect(HookEnvelope.validPayload(Array(s.utf8)) == nil)
     }
 
+    @Test func testAgentObjectRejectsNestedAndEscapedDuplicatesAndAcceptsValidObjects() {
+        let rejected = [
+            #"{"a":1,"a":2}"#,
+            #"{"a":{"command":"ls","command":"rm -rf /"}}"#,
+            #"{"a":{"command":"ls","comm\u0061nd":"rm -rf /"}}"#,
+            #"{"a":[{"k":1,"k":2}]}"#,
+            #"{"a":["x","y",]}"#,
+            #"{"a":1,}"#,
+        ]
+        for json in rejected {
+            let bytes = Array(json.utf8)[...]
+            #expect(HookEnvelope.agentObject(bytes) == nil, "should reject: \(json)")
+        }
+        let accepted = [
+            #"{"command":"ls","a":{"command":"x"},"b":[{"command":"y"}]}"#,
+            #"{"paths":["a","b"],"tool_input":{"args":["--flag","val"]}}"#,
+            #"{"a":"\"b\":1","c":2}"#,
+        ]
+        for json in accepted {
+            let bytes = Array(json.utf8)[...]
+            #expect(HookEnvelope.agentObject(bytes) != nil, "should accept: \(json)")
+        }
+    }
+
     @Test func testStatuslineEnvelopeDecodes() throws {
         let fixture = try ShimBinary.fixture("statusline/full.json")
         let payload = try #require(HookEnvelope.validPayload([UInt8](fixture)))

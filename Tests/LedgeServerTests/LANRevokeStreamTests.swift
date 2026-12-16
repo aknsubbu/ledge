@@ -5,6 +5,41 @@ import LedgeCore
 @testable import LedgeServer
 
 @Suite struct LANRevokeStreamTests {
+    @Test func anEventStreamFromAPairedDeviceIsRemote() async throws {
+        let h = try await ServerHarness.start()
+        do {
+            let local = try openRequest(port: h.port, path: "/api/events", headers: h.authHeaders)
+            defer { local.close() }
+            #expect(await eventually { await h.hub.connectedClients == 1 })
+            #expect(await h.hub.remoteClients == 0)
+
+            let port = try reserveLoopbackPort()
+            let clock = SystemClock()
+            let store = DeviceStore(file: h.parentDir.appendingPathComponent("devices.json"), clock: clock, onRevoke: { _ in })
+            let (_, token) = try store.add(name: "tablet", scope: .control)
+            let (_, viewToken) = try store.add(name: "viewer", scope: .view)
+            let hosts = HostAllowList(port: port, addresses: { ["127.0.0.1"] }, hostnames: { [] })
+            let auth = PairedDeviceAuth(devices: store, hosts: hosts, clock: clock, tls: false)
+            _ = try await h.registry.add(ListenerSpec(id: "tablet", bind: .hostname("127.0.0.1", port: port), auth: auth))
+            let viewer = try openRequest(port: port, path: "/api/events", host: "127.0.0.1:\(port)",
+                                         headers: ["Cookie": "ledge_device=\(viewToken)"])
+            defer { viewer.close() }
+            #expect(await eventually { await h.hub.connectedClients == 2 })
+            #expect(await h.hub.remoteClients == 0)
+
+            let remote = try openRequest(port: port, path: "/api/events", host: "127.0.0.1:\(port)",
+                                         headers: ["Cookie": "ledge_device=\(token)"])
+            #expect(await eventually { await h.hub.remoteClients == 1 })
+            remote.close()
+            #expect(await eventually { await h.hub.remoteClients == 0 })
+            #expect(await h.hub.connectedClients == 2)
+        } catch {
+            await h.registry.removeAll()
+            throw error
+        }
+        await h.registry.removeAll()
+    }
+
     @Test func testRevokeClosesThatDevicesSSEWithin1s() async throws {
         let clock = SystemClock()
         let hub = Hub(paths: try makeTestPaths(), clock: clock)

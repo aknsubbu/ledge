@@ -1,0 +1,32 @@
+{
+  "rev": 17,
+  "status": "ok",
+  "updatedAt": 1795694400,
+  "data": {
+    "sessions": [],
+    "approvals": [
+      {
+        "id": "appr-codex",
+        "sessionId": "codex-session",
+        "tool": "exec_command",
+        "summary": "Run npm test",
+        "cwd": "/Users/me/Dev/ledge",
+        "createdAt": 1795694388,
+        "deadlineAt": 1795694438,
+        "state": "pending",
+        "agent": "codex"
+      },
+      {
+        "id": "appr-grok",
+        "sessionId": "grok-session",
+        "tool": "bash",
+        "summary": "Run swift build",
+        "cwd": "/Users/me/Dev/ledge",
+        "createdAt": 1795694392,
+        "deadlineAt": 1795694442,
+        "state": "pending",
+        "agent": "grok"
+      }
+    ]
+  }
+}

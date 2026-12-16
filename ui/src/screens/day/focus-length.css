@@ -1,0 +1,47 @@
+/* The widget's time, tappable without looking like a button. */
+.focus-length {
+  display: inline-block;
+  min-width: 0;
+  min-height: 0;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.focus-length:active {
+  opacity: 0.5;
+}
+.focus-segments {
+  display: flex;
+  align-self: center;
+  width: min(100%, 360px);
+  padding: 3px;
+  gap: 3px;
+  border-radius: 99px;
+  background: var(--fill2);
+}
+.focus-segments button {
+  flex: 1;
+  min-width: 0;
+  height: var(--min-touch-size, 44px);
+  padding: 0;
+  border: 0;
+  border-radius: 99px;
+  background: transparent;
+  color: var(--label2);
+  font: 600 14px var(--sf);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.focus-segments button[aria-pressed='true'] {
+  background: rgba(255, 159, 10, 0.3);
+  color: var(--orange);
+}
+.focus-segments button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}

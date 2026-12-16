@@ -37,17 +37,72 @@ const mount = (opts: Parameters<typeof renderScreen>[1]) =>
     </>,
     opts,
   )
+const openCategory = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
 const names = (calls: { name: string }[]) => calls.map((c) => c.name)
 
 afterEach(() => useToast.setState({ message: undefined }))
 
 describe('Settings screen', () => {
+  it('keeps all categories in reach and identifies the blocked permission on arrival', async () => {
+    mount({ slices: slices(), respond: responder() })
+    await flush()
+    const list = within(screen.getByRole('navigation', { name: 'Settings categories' }))
+    expect(list.getAllByRole('button')).toHaveLength(11)
+    expect(list.getByRole('button', { name: 'Permissions' }).getAttribute('aria-description')).toContain('1 blocked')
+    expect(within(screen.getByTestId('perm-accessibility')).getByText('Blocked')).toBeTruthy()
+    expect(within(screen.getByTestId('perm-screenRecording')).getByText('Not requested')).toBeTruthy()
+    expect(screen.queryByRole('textbox', { name: 'Ledge display' })).toBeNull()
+  })
+
+  it('marks changed categories and discards the entire draft from another category', async () => {
+    const { actCalls } = mount({ slices: slices(), respond: responder() })
+    await flush()
+    openCategory('Approval')
+    fireEvent.change(screen.getByLabelText('Approval timeout (seconds)'), { target: { value: '61' } })
+    openCategory('City')
+    fireEvent.click(screen.getByRole('button', { name: '°F' }))
+    expect(screen.getByRole('button', { name: 'Approval' }).getAttribute('aria-description')).toContain('Unsaved')
+    fireEvent.click(screen.getByRole('button', { name: 'Discard' }))
+    expect(screen.getByRole('button', { name: 'Save' }).matches(':disabled')).toBe(true)
+    openCategory('Approval')
+    expect((screen.getByLabelText('Approval timeout (seconds)') as HTMLInputElement).value).toBe('50')
+    expect(names(actCalls)).not.toContain('settings.set')
+  })
+
+  it('opens detail and returns to the category list with Back', async () => {
+    const { container } = mount({ slices: slices(), respond: responder() })
+    await flush()
+    const shell = container.querySelector('.settings-shell') as HTMLElement
+    expect(shell.getAttribute('data-detail')).toBe('false')
+    openCategory('Approval')
+    expect(shell.getAttribute('data-detail')).toBe('true')
+    fireEvent.click(screen.getByRole('button', { name: /Back/ }))
+    expect(shell.getAttribute('data-detail')).toBe('false')
+  })
+
+  it('adds a scan root cleanly when scanRoots is omitted', async () => {
+    const env = fx('settings')
+    delete (env.data as { scanRoots?: unknown }).scanRoots
+    const { actCalls } = mount({ slices: slices({ settings: env }), respond: responder() })
+    await flush()
+    openCategory('Scan roots')
+    fireEvent.click(screen.getByRole('button', { name: 'Add folder' }))
+    const input = screen.getByLabelText('Scan root 1') as HTMLInputElement
+    fireEvent.change(input, { target: { value: '~/Code' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await flush()
+    const saves = actCalls.filter((c) => c.name === 'settings.set')
+    expect(saves).toHaveLength(1)
+    expect((saves[0]!.params as { scanRoots?: string[] }).scanRoots).toEqual(['~/Code'])
+  })
+
   it('sectionsRenderFromFixture', async () => {
     mount({ slices: slices(), respond: responder() })
     await flush()
     for (const h of [
-      'Claude Code',
+      'AI tools',
       'Permissions',
+      'Display & iPad access',
       'Scan roots',
       'Pinned servers',
       'City',
@@ -57,21 +112,29 @@ describe('Settings screen', () => {
       'Approval',
       'Prompt templates',
     ]) {
+      openCategory(h)
       expect(screen.getByRole('heading', { name: h })).toBeTruthy()
     }
+    openCategory('City')
     expect((screen.getByLabelText('Weather city') as HTMLSelectElement).value).toBe('Amsterdam')
+    openCategory('Pinned servers')
     expect((screen.getByLabelText('Pinned server 1 label') as HTMLInputElement).value).toBe('Vite dev')
+    openCategory('Approval')
     expect((screen.getByLabelText('Approval timeout (seconds)') as HTMLInputElement).value).toBe('50')
+    openCategory('Prompt templates')
     expect((screen.getByLabelText('Template 2 label') as HTMLInputElement).value).toBe('Review diff')
   })
 
   it('invalidFieldShowsInlineAlertAndDisablesSave', async () => {
     mount({ slices: slices(), respond: responder() })
+    openCategory('Approval')
     await flush()
     const save = screen.getByRole('button', { name: 'Save' }) as HTMLButtonElement
     expect(save.disabled).toBe(true) // clean
     fireEvent.change(screen.getByLabelText('Approval timeout (seconds)'), { target: { value: '9' } })
     expect(screen.getAllByRole('alert').length).toBeGreaterThan(0)
+    expect(screen.getByRole('button', { name: 'Approval' }).getAttribute('aria-description')).toContain('Check fields')
+    expect(screen.getByRole('status').textContent).toContain('Check highlighted fields')
     expect(save.disabled).toBe(true)
     fireEvent.change(screen.getByLabelText('Approval timeout (seconds)'), { target: { value: '60' } })
     expect(screen.queryAllByRole('alert')).toHaveLength(0)
@@ -80,6 +143,7 @@ describe('Settings screen', () => {
 
   it('saveSendsFullMergedValue', async () => {
     const { actCalls } = mount({ slices: slices(), respond: responder() })
+    openCategory('Approval')
     await flush()
     fireEvent.change(screen.getByLabelText('Approval timeout (seconds)'), { target: { value: '60' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
@@ -91,6 +155,7 @@ describe('Settings screen', () => {
 
   it('shows the first-run steps in order', async () => {
     const { container } = mount({ slices: slices(), respond: responder() })
+    openCategory('AI tools')
     await flush()
     const steps = Array.from(container.querySelectorAll('[data-section="claude"] details li'))
     expect(steps.map((step) => step.textContent)).toEqual([
@@ -103,6 +168,7 @@ describe('Settings screen', () => {
 
   it('claudePreviewShowsDiffVerbatimAndApplyNotCalledUntilClick', async () => {
     const { actCalls, container } = mount({ slices: slices(), respond: responder() })
+    openCategory('AI tools')
     await flush()
     expect(names(actCalls)).toContain('claude.install.preview')
     expect(container.querySelector('pre')).toBeNull()
@@ -123,6 +189,7 @@ describe('Settings screen', () => {
 
   it('applyCallsInstallApplyThenToastsBackupPath', async () => {
     mount({ slices: slices(), respond: responder() })
+    openCategory('AI tools')
     await flush()
     fireEvent.click(screen.getByRole('button', { name: 'Connect to Claude Code' }))
     await flush()
@@ -133,6 +200,7 @@ describe('Settings screen', () => {
 
   it('cancelDiscardsPreview', async () => {
     const { actCalls, container } = mount({ slices: slices(), respond: responder() })
+    openCategory('AI tools')
     await flush()
     fireEvent.click(screen.getByRole('button', { name: 'Connect to Claude Code' }))
     await flush()
@@ -143,15 +211,197 @@ describe('Settings screen', () => {
   })
 
   it('disconnectConfirmsThenUninstalls', async () => {
-    const { actCalls } = mount({ slices: slices(), respond: responder(true) })
+    const { actCalls, container } = mount({ slices: slices(), respond: responder(true) })
+    openCategory('AI tools')
     await flush()
-    fireEvent.click(screen.getByRole('button', { name: 'Disconnect' }))
+    const claude = container.querySelector('[data-agent="claude"]') as HTMLElement
+    fireEvent.click(within(claude).getByRole('button', { name: 'Disconnect' }))
     await flush()
     expect(names(actCalls)).not.toContain('claude.install.uninstall')
     const dialog = document.querySelector('[data-confirm]') as HTMLElement
     fireEvent.click(within(dialog).getByRole('button', { name: 'Disconnect' }))
     await flush()
-    expect(names(actCalls)).toContain('claude.install.uninstall')
+    expect(actCalls).toContainEqual({ name: 'claude.install.uninstall', params: {} })
+  })
+
+  it('connecting Grok previews with agent grok', async () => {
+    const { actCalls, container } = mount({
+      slices: slices(),
+      respond: (name, params) => {
+        if (name === 'claude.install.preview' && (params as { agent?: string } | undefined)?.agent === 'grok') {
+          return {
+            ok: true,
+            data: {
+              settingsPath: '/tmp/.grok/hooks/ledge.json',
+              alreadyInstalled: false,
+              diff: '--- ledge.json\n+++ ledge.json\n+hook',
+              changes: [],
+              warnings: [],
+            },
+          }
+        }
+        return responder()(name)
+      },
+    })
+    openCategory('AI tools')
+    await flush()
+    fireEvent.click(screen.getByRole('button', { name: 'Connect to Grok' }))
+    await flush()
+    expect(actCalls).toContainEqual({ name: 'claude.install.preview', params: { agent: 'grok' } })
+    const grok = within(container.querySelector('[data-agent="grok"]') as HTMLElement)
+    expect(grok.getByText('/tmp/.grok/hooks/ledge.json')).toBeTruthy()
+    expect(container.querySelector('[data-agent="grok"] pre')!.textContent).toBe(
+      '--- ledge.json\n+++ ledge.json\n+hook',
+    )
+  })
+
+  it("Claude's calls still send no agent", async () => {
+    const { actCalls } = mount({ slices: slices(), respond: responder() })
+    openCategory('AI tools')
+    await flush()
+    fireEvent.click(screen.getByRole('button', { name: 'Connect to Claude Code' }))
+    await flush()
+    fireEvent.click(screen.getByRole('checkbox', { name: 'I reviewed the diff' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Apply' }))
+    await flush()
+    const claudePreviews = actCalls.filter(
+      (c) => c.name === 'claude.install.preview' && !(c.params as { agent?: string } | undefined)?.agent,
+    )
+    expect(claudePreviews.length).toBeGreaterThanOrEqual(2)
+    for (const call of claudePreviews) {
+      expect(call.params).toEqual({})
+    }
+    const applies = actCalls.filter((c) => c.name === 'claude.install.apply')
+    expect(applies).toEqual([{ name: 'claude.install.apply', params: {} }])
+  })
+
+  it('each agent shows its note', async () => {
+    const { container } = mount({ slices: slices(), respond: responder() })
+    openCategory('AI tools')
+    await flush()
+    const order = Array.from(container.querySelectorAll('[data-agent]')).map((el) => el.getAttribute('data-agent'))
+    expect(order).toEqual(['claude', 'codex', 'copilot', 'antigravity', 'grok'])
+    const byAgent = (agent: string) => within(container.querySelector(`[data-agent="${agent}"]`) as HTMLElement)
+    expect(
+      byAgent('codex').getByText('Codex will ask you to trust the hook, and again whenever Ledge changes it.'),
+    ).toBeTruthy()
+    expect(
+      byAgent('antigravity').getByText(
+        'While connected, Antigravity may ask in the terminal about commands it used to run on its own, even with Ledge closed.',
+      ),
+    ).toBeTruthy()
+    expect(
+      byAgent('grok').getByText(
+        'Tablet approval needs grok --always-approve. In that mode Ledge is the only thing asking.',
+      ),
+    ).toBeTruthy()
+  })
+
+  it('apply stays disabled until the diff is reviewed', async () => {
+    const { container } = mount({ slices: slices(), respond: responder() })
+    openCategory('AI tools')
+    await flush()
+    fireEvent.click(screen.getByRole('button', { name: 'Connect to Claude Code' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Connect to Grok' }))
+    await flush()
+    const claude = within(container.querySelector('[data-agent="claude"]') as HTMLElement)
+    const grok = within(container.querySelector('[data-agent="grok"]') as HTMLElement)
+    expect((claude.getByRole('button', { name: 'Apply' }) as HTMLButtonElement).disabled).toBe(true)
+    expect((grok.getByRole('button', { name: 'Apply' }) as HTMLButtonElement).disabled).toBe(true)
+
+    // Ticking Claude must not enable Grok's Apply.
+    fireEvent.click(claude.getByRole('checkbox', { name: 'I reviewed the diff' }))
+    expect((claude.getByRole('button', { name: 'Apply' }) as HTMLButtonElement).disabled).toBe(false)
+    expect((grok.getByRole('button', { name: 'Apply' }) as HTMLButtonElement).disabled).toBe(true)
+
+    // A new preview clears that agent's tick.
+    fireEvent.click(claude.getByRole('button', { name: 'Cancel' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Connect to Claude Code' }))
+    await flush()
+    const claudeAfter = within(container.querySelector('[data-agent="claude"]') as HTMLElement)
+    expect((claudeAfter.getByRole('checkbox', { name: 'I reviewed the diff' }) as HTMLInputElement).checked).toBe(false)
+    expect((claudeAfter.getByRole('button', { name: 'Apply' }) as HTMLButtonElement).disabled).toBe(true)
+  })
+
+  it('shows a server error only inside that agent block and sends agent on uninstall', async () => {
+    const { actCalls, container } = mount({
+      slices: slices(),
+      respond: (name, params) => {
+        const agent = (params as { agent?: string } | undefined)?.agent
+        if (name === 'claude.install.preview' && agent === 'codex') {
+          return { ok: false, error: { code: 'invalid', message: 'Invalid JSON in ~/.codex/hooks.json' } }
+        }
+        if (name === 'claude.install.preview' && agent === 'grok') {
+          return { ok: true, data: plan(true) }
+        }
+        return responder()(name)
+      },
+    })
+    openCategory('AI tools')
+    await flush()
+    const codex = within(container.querySelector('[data-agent="codex"]') as HTMLElement)
+    const claude = within(container.querySelector('[data-agent="claude"]') as HTMLElement)
+    const grok = within(container.querySelector('[data-agent="grok"]') as HTMLElement)
+    expect(codex.getByRole('alert').textContent).toBe('Invalid JSON in ~/.codex/hooks.json')
+    expect(codex.getByText('Status unavailable').className).toContain('error')
+    expect(claude.queryByRole('alert')).toBeNull()
+
+    fireEvent.click(grok.getByRole('button', { name: 'Disconnect' }))
+    await flush()
+    const dialog = document.querySelector('[data-confirm]') as HTMLElement
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Disconnect' }))
+    await flush()
+    expect(actCalls).toContainEqual({ name: 'claude.install.uninstall', params: { agent: 'grok' } })
+  })
+
+  it('keeps busy and apply errors isolated per agent', async () => {
+    let resolveApply!: (res: ActionResult) => void
+    const { container } = mount({
+      slices: slices(),
+      respond: (name) => {
+        if (name === 'claude.install.apply') {
+          return new Promise<ActionResult>((resolve) => {
+            resolveApply = resolve
+          })
+        }
+        return responder()(name)
+      },
+    })
+    openCategory('AI tools')
+    await flush()
+    fireEvent.click(screen.getByRole('button', { name: 'Connect to Copilot' }))
+    await flush()
+    const copilot = within(container.querySelector('[data-agent="copilot"]') as HTMLElement)
+    const grok = within(container.querySelector('[data-agent="grok"]') as HTMLElement)
+
+    fireEvent.click(copilot.getByRole('checkbox', { name: 'I reviewed the diff' }))
+    fireEvent.click(copilot.getByRole('button', { name: 'Apply' }))
+    expect((copilot.getByRole('button', { name: 'Apply' }) as HTMLButtonElement).disabled).toBe(true)
+    expect((copilot.getByRole('button', { name: 'Cancel' }) as HTMLButtonElement).disabled).toBe(true)
+    expect((grok.getByRole('button', { name: 'Connect to Grok' }) as HTMLButtonElement).disabled).toBe(false)
+
+    resolveApply({ ok: false, error: { code: 'conflict', message: 'Config changed on disk' } })
+    await flush()
+    expect(copilot.getByRole('alert').textContent).toBe('Config changed on disk')
+    expect(grok.queryByRole('alert')).toBeNull()
+  })
+
+  it('applies the exact preview reviewed in Settings', async () => {
+    const { actCalls, container } = mount({
+      slices: slices(),
+      respond: (name) => name === 'claude.install.preview'
+        ? { ok: true, data: { ...plan(), previewId: 'reviewed-preview' } }
+        : responder()(name),
+    })
+    openCategory('AI tools')
+    await flush()
+    const row = within(container.querySelector('[data-agent="grok"]') as HTMLElement)
+    fireEvent.click(row.getByRole('button', { name: 'Connect to Grok' }))
+    await flush()
+    fireEvent.click(row.getByRole('checkbox', { name: 'I reviewed the diff' }))
+    fireEvent.click(row.getByRole('button', { name: 'Apply' }))
+    await flush()
+    expect(actCalls).toContainEqual({ name: 'claude.install.apply', params: { agent: 'grok', previewId: 'reviewed-preview' } })
   })
 
   it('permissionRowsButtonsPerState', async () => {
@@ -188,11 +438,15 @@ describe('Settings screen', () => {
     await flush()
     expect(screen.getByText('Change settings on the Mac')).toBeTruthy()
     expect(names(actCalls)).not.toContain('claude.install.preview')
+    openCategory('Approval')
     expect((screen.getByLabelText('Approval timeout (seconds)') as HTMLInputElement).disabled).toBe(true)
     expect((screen.getByLabelText('When the timeout passes') as HTMLSelectElement).disabled).toBe(true)
     expect((screen.getByRole('button', { name: 'Save' }) as HTMLButtonElement).disabled).toBe(true)
+    openCategory('AI tools')
     expect((screen.getByRole('button', { name: 'Connect to Claude Code' }) as HTMLButtonElement).disabled).toBe(true)
+    openCategory('City')
     expect((screen.getByLabelText('Weather city') as HTMLSelectElement).disabled).toBe(true)
+    openCategory('Permissions')
     expect((within(screen.getByTestId('perm-accessibility')).getByRole('button', { name: 'Open Settings' }) as HTMLButtonElement).disabled).toBe(true)
   })
 
@@ -207,6 +461,7 @@ describe('Settings screen', () => {
 
   it('pickingACitySavesItsCoordinates', async () => {
     const { actCalls } = mount({ slices: slices(), respond: responder() })
+    openCategory('City')
     await flush()
     fireEvent.change(picker(), { target: { value: 'New York' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
@@ -217,6 +472,7 @@ describe('Settings screen', () => {
 
   it('noSavedCityShowsNewYorkWithoutManualFields', async () => {
     mount({ slices: slices({ settings: settingsWithCity(undefined) }), respond: responder() })
+    openCategory('City')
     await flush()
     expect(picker().value).toBe('New York')
     expect(screen.queryByLabelText('Latitude')).toBeNull()
@@ -225,12 +481,14 @@ describe('Settings screen', () => {
 
   it('aSavedCityThatIsNotInTheListStaysSelected', async () => {
     mount({ slices: slices({ settings: settingsWithCity({ label: 'Reykjavík', lat: 64.15, lon: -21.94 }) }), respond: responder() })
+    openCategory('City')
     await flush()
     expect(picker().selectedOptions[0]!.textContent).toBe('Reykjavík')
   })
 
   it('otherCityShowsTheManualFields', async () => {
     mount({ slices: slices(), respond: responder() })
+    openCategory('City')
     await flush()
     fireEvent.change(picker(), { target: { value: 'other' } })
     expect((screen.getByLabelText('City label') as HTMLInputElement).value).toBe('Amsterdam')

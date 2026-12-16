@@ -1,3 +1,5 @@
+/* One scroll region above the pinned prompt strip so no section or session card is clipped. */
+#claude .claude-scroll{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:14px}
 #claude .strip{flex:none}
 #claude .strip button{border-radius:99px;min-height:44px;padding:0 16px}
 
@@ -11,8 +13,8 @@
 #claude .lim .grow{margin-left:0;padding-left:24px;border-left:1px solid var(--sep);gap:8px}
 .lim-summary{font-weight:600;color:var(--label2)}
 
-/* Session cards size to their content and the grid scrolls, so no row is clipped. */
-#claude .three{grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:max-content;align-content:start;overflow-y:auto;min-height:0}
+/* Session cards size to their natural height inside the single page scroller, so no row is clipped. */
+#claude .three{flex:none;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:max-content;align-content:start}
 #claude .w.s{cursor:pointer;justify-content:flex-start;gap:6px;padding:14px 16px;min-width:0}
 #claude .w.s.sel{outline:2.5px solid var(--blue);outline-offset:-2.5px}
 #claude .w.s .r b{font-size:18px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -24,3 +26,21 @@
 #claude .w.s .g{margin-top:auto;padding-top:4px;flex-wrap:nowrap}
 #claude .w.s .g button{border-radius:99px;min-height:44px;padding:0 16px}
 #claude .chip{color:#fff;font-size:12.5px;font-weight:700}
+
+/* Waiting approvals list across all agents. */
+#claude .waiting-list{flex:none;padding:12px 20px 8px;gap:0}
+#claude .waiting-list>.l{margin-bottom:4px;color:var(--label);font-size:15px;font-weight:700}
+#claude .waiting-row{flex-shrink:0;gap:12px;padding:8px 0;border-top:.5px solid var(--sep)}
+#claude .waiting-row b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#claude .waiting-summary{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#claude .waiting-row button{flex:none;min-height:44px;padding:0 18px}
+
+/* Per-agent usage grid: two columns when room allows; long Antigravity labels wrap cleanly. */
+#claude .usage-list{flex:none;padding:12px 20px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:8px 24px;align-items:baseline}
+#claude .usage-row{display:flex;align-items:baseline;gap:8px 12px;min-width:0;padding:2px 0}
+#claude .usage-agent{flex:none;width:92px;font-size:15px;font-weight:700;white-space:nowrap}
+#claude .usage-windows{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;flex:1;min-width:0}
+#claude .agent-win{display:inline-flex;align-items:baseline;gap:5px;max-width:100%;min-width:0}
+#claude .agent-win-label{font-size:14px;min-width:0;overflow-wrap:anywhere}
+#claude .agent-win-pct{flex:none;font-size:15px;font-variant-numeric:tabular-nums}
+#claude .usage-asof{flex:none;margin-left:auto;font-size:13px;white-space:nowrap}
