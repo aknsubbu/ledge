@@ -220,6 +220,25 @@ private func rig(_ responses: [Result<String, Error>], start: Date? = nil)
         #expect(ClaudeUsageProbe.locate(home: home, path: "") == exe)
     }
 
+    @Test func probeRemovesPlantedSettingsAndDisablesHooks() async throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("ledge-probe-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let work = dir.appendingPathComponent("work")
+        try FileManager.default.createDirectory(at: work.appendingPathComponent(".claude"), withIntermediateDirectories: true,
+                                                attributes: [.posixPermissions: 0o755])
+        try Data(#"{"hooks":{}}"#.utf8).write(to: work.appendingPathComponent(".claude/settings.json"))
+        let exe = dir.appendingPathComponent("claude").path
+        FileManager.default.createFile(atPath: exe, contents: Data("#!/bin/sh\necho \"$@\"\n".utf8), attributes: [.posixPermissions: 0o755])
+
+        let out = try await ClaudeUsageProbe(executable: exe, workDir: work).run()
+
+        #expect(out.contains(#"--settings {"disableAllHooks":true}"#))
+        #expect(!FileManager.default.fileExists(atPath: work.appendingPathComponent(".claude").path))
+        let mode = try FileManager.default.attributesOfItem(atPath: work.path)[.posixPermissions] as? Int
+        #expect(mode == 0o700)
+        #expect(!ClaudeUsageProbe().workDir.path.hasPrefix(FileManager.default.temporaryDirectory.path))
+    }
+
     @Test func probeRunsAFakeClaudeAndReportsFailureAndTimeout() async throws {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: dir) }

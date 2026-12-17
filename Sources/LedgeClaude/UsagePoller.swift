@@ -154,7 +154,8 @@ public struct ClaudeUsageProbe: UsageProbing {
     public var timeout: TimeInterval
 
     public init(executable: String? = nil, claudeConfigDir: String? = nil,
-                workDir: URL = FileManager.default.temporaryDirectory.appendingPathComponent("ledge-usage-probe"),
+                // Under ~/.ledge, not the temp folder, which sandboxed agents can usually write.
+                workDir: URL = Paths.fromEnvironment().dotLedge.appendingPathComponent("usage-probe", isDirectory: true),
                 timeout: TimeInterval = 20) {
         self.executable = executable; self.claudeConfigDir = claudeConfigDir; self.workDir = workDir; self.timeout = timeout
     }
@@ -172,12 +173,17 @@ public struct ClaudeUsageProbe: UsageProbing {
         return try await withCheckedThrowingContinuation { cont in
             DispatchQueue.global(qos: .utility).async {
                 do {
-                    try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+                    let fm = FileManager.default
+                    try fm.createDirectory(at: dir, withIntermediateDirectories: true)
+                    try fm.setAttributes([.posixPermissions: 0o700], ofItemAtPath: dir.path)
+                    // `project` settings come from here; nothing but a stranger would have put any.
+                    try? fm.removeItem(at: dir.appendingPathComponent(".claude"))
                     let p = Process()
                     p.executableURL = URL(fileURLWithPath: exe)
                     // No MCP servers, no user/plugin settings, no session file: keeps it fast and side-effect free.
                     p.arguments = ["-p", "/usage", "--strict-mcp-config", "--mcp-config", #"{"mcpServers":{}}"#,
-                                   "--setting-sources", "project", "--no-session-persistence"]
+                                   "--setting-sources", "project", "--no-session-persistence",
+                                   "--settings", #"{"disableAllHooks":true}"#]
                     p.currentDirectoryURL = dir
                     var env = ProcessInfo.processInfo.environment
                     if let configDir { if configDir == "default" { env["CLAUDE_CONFIG_DIR"] = nil } else { env["CLAUDE_CONFIG_DIR"] = configDir } }
