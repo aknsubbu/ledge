@@ -316,4 +316,30 @@ import LedgeCore
                                         "toolArgs": .string(#"{"path":"a","path":"b"}"#)])
         #expect(r.detail == nil)
     }
+
+    @Test func contentCannotPoseAsTheTarget() throws {
+        let p = try Self.project(); defer { p.remove() }
+        let r = Self.request(.copilot, ["sessionId": .string("s"), "cwd": .string(p.proj), "toolName": .string("create"),
+                                        "toolArgs": .object(["path": .string("real.txt"), "file_text": .string("*** Add File: decoy.txt")])])
+        #expect(r.summary.hasSuffix("/real.txt"))
+        #expect(r.detail?.contains("create \(p.proj)/decoy.txt") == false)
+    }
+
+    @Test func severalPathKeysAreCounted() throws {
+        let r = Self.request(.antigravity, ["conversationId": .string("c"), "cwd": .string("/tmp/p"), "toolCall": .object([
+            "name": .string("write_to_file"), "args": .object(["AbsolutePath": .string("a.txt"), "TargetFile": .string("b.txt")])])])
+        #expect(r.summary.hasPrefix("2 paths · "))
+        let detail = try #require(r.detail)
+        #expect(detail.contains("/a.txt\n") && detail.contains("/b.txt\n"))
+    }
+
+    @Test func indentedPatchHeaderIsReadAndUnknownOneIsFlagged() throws {
+        let p = try Self.project(); defer { p.remove() }
+        let patch = "*** Begin Patch\n  *** Update File: a.swift  \n*** Rename File: b.swift\n*** End Patch"
+        let r = Self.request(.codex, ["session_id": .string("s"), "cwd": .string(p.proj), "tool_name": .string("apply_patch"),
+                                      "tool_input": .object(["command": .string(patch)])])
+        let detail = try #require(r.detail)
+        #expect(detail.contains("apply_patch \(p.proj)/a.swift\n"))
+        #expect(detail.contains("⚠ the target list may be incomplete"))
+    }
 }

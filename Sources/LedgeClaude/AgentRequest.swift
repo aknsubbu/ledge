@@ -60,15 +60,22 @@ struct AgentRequest: Sendable, Equatable {
             summary = command.map { "$ " + ToolSummarizer.sanitize($0) } ?? tool
         case let name where Self.fileTools.contains(name.lowercased()):
             // Name what will really be written, ahead of the content, as the Claude dialog does.
-            let targets = Self.filePaths(args: args).map { ToolSummarizer.standardize($0, cwd: rawCwd) }
-            summary = targets.first.map { ToolSummarizer.clipKeepingTail(Self.oneLine("\(name) \($0)")) } ?? name
+            let found = Self.targets(tool: name.lowercased(), args: args)
+            // Which key an agent really uses is its business, so with several we show all and say how many.
+            let count = found.paths.count > 1 ? "\(found.paths.count) paths · " : ""
+            summary = found.paths.first.map {
+                count + ToolSummarizer.clipKeepingTail(Self.oneLine("\(name) \(ToolSummarizer.standardize($0, cwd: rawCwd))"))
+            } ?? name
             var lines: [String] = []
-            for target in targets {
+            for raw in found.paths {
+                let target = ToolSummarizer.standardize(raw, cwd: rawCwd)
                 lines.append(Self.oneLine("\(name) \(target)"))
-                let real = ToolSummarizer.resolveSymlinks(target)
+                // From the path as written: the kernel follows a symlink before applying the `..` after it.
+                let real = ToolSummarizer.resolveSymlinks(ToolSummarizer.absolute(raw, cwd: rawCwd))
                 if real != target { lines.append(Self.oneLine("⚠ resolves via symlink to \(real)")) }
             }
-            if targets.isEmpty { lines = ["⚠ target path not identified: read the input below"] }
+            if found.paths.isEmpty { lines = ["⚠ target path not identified: read the input below"] }
+            if found.incomplete { lines.append("⚠ the target list may be incomplete: read the input below") }
             // No detail means no approval is offered; a header must not turn that into an approvable request.
             detail = detail.map { lines.joined(separator: "\n") + "\n\n" + $0 }
         default:
@@ -83,11 +90,24 @@ struct AgentRequest: Sendable, Equatable {
     ]
     private static let pathKeys: Set<String> = ["path", "filepath", "targetfile", "absolutepath", "notebookpath", "filename"]
     private static let patchMarkers = ["*** Add File: ", "*** Update File: ", "*** Delete File: ", "*** Move to: "]
+    private static let patchFraming: Set<String> = ["*** Begin Patch", "*** End Patch", "*** End of File"]
 
-    /// Every path a file tool names: under a path-like key, or in a patch header inside any string.
-    static func filePaths(args: JSONValue?) -> [String] {
+    /// Every path a file tool names: under a path-like key and, for `apply_patch`, in the patch headers. Patch-like
+    /// lines in another tool's file content are content, and must not be shown as targets. `incomplete` = a patch
+    /// header this does not understand.
+    private static func targets(tool: String, args: JSONValue?) -> (paths: [String], incomplete: Bool) {
         var found: [String] = []
+        var incomplete = false
         func add(_ path: String) { if !path.isEmpty, !found.contains(path) { found.append(path) } }
+        func header(_ raw: Substring) {
+            let line = raw.trimmingCharacters(in: .whitespaces)
+            guard line.hasPrefix("***") else { return }
+            if let marker = patchMarkers.first(where: line.hasPrefix) {
+                add(line.dropFirst(marker.count).trimmingCharacters(in: .whitespaces))
+            } else if !patchFraming.contains(line) {
+                incomplete = true
+            }
+        }
         func walk(_ value: JSONValue, key: String) {
             switch value {
             case .object(let fields):
@@ -96,15 +116,13 @@ struct AgentRequest: Sendable, Equatable {
                 for item in items { walk(item, key: key) }
             case .string(let s):
                 if pathKeys.contains(key.lowercased().replacingOccurrences(of: "_", with: "")) { add(s) }
-                for line in s.split(whereSeparator: \.isNewline) {
-                    for marker in patchMarkers where line.hasPrefix(marker) { add(String(line.dropFirst(marker.count))) }
-                }
+                if tool == "apply_patch" { s.split(whereSeparator: \.isNewline).forEach(header) }
             default:
                 break
             }
         }
         if let args { walk(args, key: "") }
-        return found
+        return (found, incomplete)
     }
 
     /// Sanitised, and unable to start a new line of its own in the dialog.

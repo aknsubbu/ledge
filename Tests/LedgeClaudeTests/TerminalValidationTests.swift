@@ -129,7 +129,7 @@ import LedgeCore
     }
 
     @Test func shellModePromptsAreRejected() throws {
-        for text in ["!ls", "  !ls", "\u{00A0}!ls"] {
+        for text in ["!ls", "  !ls", "\u{00A0}!ls", "!\u{0301};id", "!\u{FE0F};id", "!\u{200D};id", "\u{FEFF}!id"] {
             #expect(throws: LedgeError.self) { try InjectValidator.validate(text) }
         }
         try InjectValidator.validate("fix this!")

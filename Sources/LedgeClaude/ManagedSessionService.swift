@@ -329,7 +329,7 @@ public final class ManagedSessionService: LedgeService, @unchecked Sendable {
 
     /// The prompt is a bare argv element of the `claude` CLI, so a leading `-` would be read as a flag.
     private static func rejectOption(_ prompt: String) throws {
-        guard !prompt.hasPrefix("-") else { throw LedgeError(code: .badRequest, message: "Prompts cannot start with -") }
+        guard prompt.unicodeScalars.first != "-" else { throw LedgeError(code: .badRequest, message: "Prompts cannot start with -") }
     }
 
     private func rejectManagedUnsupported(_ params: Data, message: String) async throws -> Data? {

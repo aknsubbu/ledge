@@ -125,7 +125,7 @@ public actor SessionRegistry: SessionMetricsUpdating, SessionReading, SessionMan
             if let m = ev.permissionMode { e.session.permissionMode = m }
             if let m = ev.model { e.session.model = m }
             if entry != nil, ev.kind == .stop || ev.kind == .userPromptSubmit, let cwd = ev.cwd, let g = git.resolve(cwd: cwd) {
-                e.session.branch = g.branch
+                e.session.branch = g.branch.map(ToolSummarizer.sanitize)
             }
             sessions[id] = e
         }
@@ -154,7 +154,7 @@ public actor SessionRegistry: SessionMetricsUpdating, SessionReading, SessionMan
         let g = git.resolve(cwd: cwd)
         let project = g.map { ($0.root as NSString).lastPathComponent } ?? (cwd as NSString).lastPathComponent
         let session = Session(id: id, pid: pid, tty: TTY.normalise(tty), terminal: terminal, canInject: false, cwd: cwd,
-                              project: project, branch: g?.branch, startedAt: now, lastEventAt: now, status: .idle, activity: "")
+                              project: ToolSummarizer.sanitize(project), branch: g?.branch.map(ToolSummarizer.sanitize), startedAt: now, lastEventAt: now, status: .idle, activity: "")
         return Entry(session: session, lastTs: 0)
     }
 

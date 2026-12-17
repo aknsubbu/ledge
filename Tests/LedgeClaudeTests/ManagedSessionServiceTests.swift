@@ -579,7 +579,7 @@ private final class FakeExternalSessionSink: ExternalSessionSink, @unchecked Sen
         )
         let rig = makeRig(sessions: [managed], externalIds: ["d440e3c3"])
         let newP = try JSONEncoder().encode(ClaudeNewSessionParams(dir: Self.defaultDir, managed: true, prompt: "--dangerously-skip-permissions"))
-        let injectP = try JSONEncoder().encode(ClaudeInjectParams(sessionId: "d440e3c3", text: "-h"))
+        let injectP = try JSONEncoder().encode(ClaudeInjectParams(sessionId: "d440e3c3", text: "-\u{0301}h"))
         for (action, params) in [("claude.newSession", newP), ("claude.inject", injectP)] {
             do {
                 _ = try await rig.service.handle(action: action, params: params)

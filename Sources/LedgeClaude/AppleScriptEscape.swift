@@ -33,7 +33,11 @@ public enum InjectValidator {
             }
         }
         // Claude Code (and Codex) run a prompt that starts with `!` as a shell command, with no permission request.
-        guard text.drop(while: { $0.isWhitespace }).first != "!" else {
+        // Compared by scalar, past anything invisible: `!` plus a combining mark is one `Character` that is not "!".
+        let lead = text.unicodeScalars.first {
+            !$0.properties.isWhitespace && !$0.properties.isDefaultIgnorableCodePoint && $0.properties.generalCategory != .format
+        }
+        guard lead != "!" else {
             throw LedgeError(code: .badRequest, message: "Prompts cannot start with ! (shell mode)")
         }
         guard text.utf8.count <= maxBytes else {
