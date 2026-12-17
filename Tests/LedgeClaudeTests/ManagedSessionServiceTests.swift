@@ -571,4 +571,23 @@ private final class FakeExternalSessionSink: ExternalSessionSink, @unchecked Sen
         await terminal.stop()
         await claude.stop()
     }
+
+    @Test func managedPromptCannotBeAnOption() async throws {
+        let managed = Session(
+            id: "d440e3c3", pid: nil, tty: nil, terminal: .unknown, canInject: true, cwd: Self.defaultDir,
+            project: "ledge", startedAt: 100, lastEventAt: 100, status: .idle, activity: "", managed: true
+        )
+        let rig = makeRig(sessions: [managed], externalIds: ["d440e3c3"])
+        let newP = try JSONEncoder().encode(ClaudeNewSessionParams(dir: Self.defaultDir, managed: true, prompt: "--dangerously-skip-permissions"))
+        let injectP = try JSONEncoder().encode(ClaudeInjectParams(sessionId: "d440e3c3", text: "-h"))
+        for (action, params) in [("claude.newSession", newP), ("claude.inject", injectP)] {
+            do {
+                _ = try await rig.service.handle(action: action, params: params)
+                Issue.record("Expected badRequest from \(action)")
+            } catch let err as LedgeError {
+                #expect(err.code == .badRequest)
+            }
+        }
+        #expect(rig.commands.calls.isEmpty)
+    }
 }

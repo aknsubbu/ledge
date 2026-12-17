@@ -127,4 +127,12 @@ import LedgeCore
         let exact150Emoji = String(repeating: "😀", count: 150) // 600 UTF-8 bytes
         try InjectValidator.validate(exact150Emoji)
     }
+
+    @Test func shellModePromptsAreRejected() throws {
+        for text in ["!ls", "  !ls", "\u{00A0}!ls"] {
+            #expect(throws: LedgeError.self) { try InjectValidator.validate(text) }
+        }
+        try InjectValidator.validate("fix this!")
+        try InjectValidator.validate("add a -v flag")
+    }
 }

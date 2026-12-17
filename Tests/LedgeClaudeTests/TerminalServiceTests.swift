@@ -267,6 +267,18 @@ private func makeSession(
         let driver = TerminalAppDriver()
         try await driver.inject(tty: tty, text: "echo ledge-live-ok")
     }
+
+    @Test func captionCannotStartShellMode() async throws {
+        let rig = try makeRig(sessions: [makeSession(status: .idle)])
+        try FileManager.default.createDirectory(at: rig.paths.captures, withIntermediateDirectories: true)
+        let image = rig.paths.captures.appendingPathComponent("a.png")
+        try Data([0x89, 0x50]).write(to: image)
+        let params = try JSONEncoder().encode(ClaudeInjectImageParams(sessionId: "s1", path: image.path, caption: "!id"))
+        await #expect(throws: LedgeError.self) {
+            _ = try await rig.service.handle(action: "claude.injectImage", params: params)
+        }
+        #expect(rig.driver.events.isEmpty)
+    }
 }
 
 @Suite struct InterruptGateTests {

@@ -32,6 +32,10 @@ public enum InjectValidator {
                 throw LedgeError(code: .badRequest, message: "Prompt contains invalid control characters")
             }
         }
+        // Claude Code (and Codex) run a prompt that starts with `!` as a shell command, with no permission request.
+        guard text.drop(while: { $0.isWhitespace }).first != "!" else {
+            throw LedgeError(code: .badRequest, message: "Prompts cannot start with ! (shell mode)")
+        }
         guard text.utf8.count <= maxBytes else {
             throw LedgeError(code: .badRequest, message: "Prompt too long (max 600 bytes)")
         }
