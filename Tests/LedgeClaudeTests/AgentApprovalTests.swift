@@ -342,4 +342,11 @@ import LedgeCore
         #expect(detail.contains("apply_patch \(p.proj)/a.swift\n"))
         #expect(detail.contains("⚠ the target list may be incomplete"))
     }
+
+    @Test func patchPathWithALineSeparatorIsFlaggedFirst() throws {
+        let patch = "*** Begin Patch\r\n*** Update File: a\u{2028}.swift\r\n*** End Patch\r\n"
+        let r = Self.request(.codex, ["session_id": .string("s"), "cwd": .string("/tmp/p"), "tool_name": .string("apply_patch"),
+                                      "tool_input": .object(["command": .string(patch)])])
+        #expect(r.detail?.hasPrefix("⚠ the target list may be incomplete") == true)
+    }
 }

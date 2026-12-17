@@ -156,4 +156,24 @@ import LedgeProto
         let s = ToolSummarizer.summarize(tool: "Write", input: Self.obj("file_path", root + "/proj/link/../x.txt"), cwd: root + "/proj")
         #expect(try #require(s.detail).contains("⚠ resolves via symlink to \(root)/outside/x.txt"))
     }
+
+    @Test func symlinkBehindAMissingDirectoryIsStillResolved() throws {
+        let base = FileManager.default.temporaryDirectory.appendingPathComponent("ledge-missing-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: base) }
+        for dir in ["proj", "outside"] {
+            try FileManager.default.createDirectory(at: base.appendingPathComponent(dir), withIntermediateDirectories: true)
+        }
+        let real = try #require(realpath(base.path, nil))
+        defer { free(real) }
+        let root = String(cString: real)
+        try FileManager.default.createSymbolicLink(atPath: root + "/proj/link", withDestinationPath: root + "/outside")
+        let s = ToolSummarizer.summarize(tool: "Write", input: Self.obj("file_path", root + "/proj/missing/../link/x.txt"), cwd: root + "/proj")
+        #expect(try #require(s.detail).contains("⚠ resolves via symlink to \(root)/outside/x.txt"))
+    }
+
+    @Test func tabsAndWideCharactersCountAsColumns() {
+        for command in ["echo" + String(repeating: "\t", count: 200) + "; rm x", "echo " + String(repeating: "漢", count: 500)] {
+            #expect(Self.detail(Self.obj("command", command)).contains("lines — scroll to read all"))
+        }
+    }
 }

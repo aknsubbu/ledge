@@ -70,12 +70,12 @@ struct AgentRequest: Sendable, Equatable {
             for raw in found.paths {
                 let target = ToolSummarizer.standardize(raw, cwd: rawCwd)
                 lines.append(Self.oneLine("\(name) \(target)"))
-                // From the path as written: the kernel follows a symlink before applying the `..` after it.
-                let real = ToolSummarizer.resolveSymlinks(ToolSummarizer.absolute(raw, cwd: rawCwd))
-                if real != target { lines.append(Self.oneLine("⚠ resolves via symlink to \(real)")) }
+                for real in ToolSummarizer.destinations(of: raw, cwd: rawCwd, shown: target) {
+                    lines.append(Self.oneLine("⚠ resolves via symlink to \(real)"))
+                }
             }
             if found.paths.isEmpty { lines = ["⚠ target path not identified: read the input below"] }
-            if found.incomplete { lines.append("⚠ the target list may be incomplete: read the input below") }
+            if found.incomplete { lines.insert("⚠ the target list may be incomplete: read the input below", at: 0) }
             // No detail means no approval is offered; a header must not turn that into an approvable request.
             detail = detail.map { lines.joined(separator: "\n") + "\n\n" + $0 }
         default:
@@ -91,6 +91,12 @@ struct AgentRequest: Sendable, Equatable {
     private static let pathKeys: Set<String> = ["path", "filepath", "targetfile", "absolutepath", "notebookpath", "filename"]
     private static let patchMarkers = ["*** Add File: ", "*** Update File: ", "*** Delete File: ", "*** Move to: "]
     private static let patchFraming: Set<String> = ["*** Begin Patch", "*** End Patch", "*** End of File"]
+    private static func disguises(_ u: Unicode.Scalar) -> Bool {
+        switch u.properties.generalCategory {
+        case .control, .format, .lineSeparator, .paragraphSeparator: return true
+        default: return false
+        }
+    }
 
     /// Every path a file tool names: under a path-like key and, for `apply_patch`, in the patch headers. Patch-like
     /// lines in another tool's file content are content, and must not be shown as targets. `incomplete` = a patch
@@ -103,7 +109,10 @@ struct AgentRequest: Sendable, Equatable {
             let line = raw.trimmingCharacters(in: .whitespaces)
             guard line.hasPrefix("***") else { return }
             if let marker = patchMarkers.first(where: line.hasPrefix) {
-                add(line.dropFirst(marker.count).trimmingCharacters(in: .whitespaces))
+                let path = line.dropFirst(marker.count).trimmingCharacters(in: .whitespaces)
+                // A separator or format character in a path can make it read as something else.
+                if path.unicodeScalars.contains(where: disguises) { incomplete = true }
+                add(path)
             } else if !patchFraming.contains(line) {
                 incomplete = true
             }
@@ -116,7 +125,13 @@ struct AgentRequest: Sendable, Equatable {
                 for item in items { walk(item, key: key) }
             case .string(let s):
                 if pathKeys.contains(key.lowercased().replacingOccurrences(of: "_", with: "")) { add(s) }
-                if tool == "apply_patch" { s.split(whereSeparator: \.isNewline).forEach(header) }
+                // Lines end at LF only, as the tool applying the patch reads them.
+                if tool == "apply_patch" {
+                    for var line in s.unicodeScalars.split(separator: "\n") {
+                        if line.last == "\r" { line = line.dropLast() }
+                        header(Substring(line))
+                    }
+                }
             default:
                 break
             }

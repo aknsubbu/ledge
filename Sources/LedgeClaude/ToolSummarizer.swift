@@ -21,7 +21,7 @@ enum ToolSummarizer {
             if input?["dangerouslyDisableSandbox"] == .bool(true) { warnings += "⚠ SANDBOX DISABLED for this command\n" }
             let shown = bounded(command)
             let rows = shown.unicodeScalars.split(separator: "\n", omittingEmptySubsequences: false)
-                .reduce(0) { $0 + max(1, ($1.count + columns - 1) / columns) }
+                .reduce(0) { total, line in total + max(1, (line.reduce(0) { $0 + width($1) } + columns - 1) / columns) }
             if rows > visibleLines { warnings += "⚠ \(rows) lines — scroll to read all\n" }
             return (clip(sanitize("$ " + collapse(command))), warnings + shown + fullInput(input, besides: ["command"]))
         case "Edit", "Write", "MultiEdit", "NotebookEdit", "Read":
@@ -30,11 +30,10 @@ enum ToolSummarizer {
             guard let raw = str(key) else { return (tool, nil) }
             let path = standardize(raw, cwd: cwd)
             var detail = "\(tool) \(sanitize(path))"
-            // From the path as written: the kernel follows a symlink before applying the `..` after it.
-            let real = resolveSymlinks(absolute(raw, cwd: cwd))
-            if real != path { detail += "\n⚠ resolves via symlink to \(sanitize(real))" }
+            let elsewhere = destinations(of: raw, cwd: cwd, shown: path)
+            for real in elsewhere { detail += "\n⚠ resolves via symlink to \(sanitize(real))" }
             // Show a project-relative name only when both the lexical and the real location are inside the project.
-            let inside = real == path ? relative(path, to: cwd) : path
+            let inside = elsewhere.isEmpty ? relative(path, to: cwd) : path
             return (clipKeepingTail(sanitize("\(tool) \(inside)")), detail + fullInput(input, besides: [key]))
         case "Grep", "Glob":
             guard let pattern = str("pattern") else { return (tool, nil) }
@@ -57,32 +56,44 @@ enum ToolSummarizer {
         return "\nOther fields: " + bounded(text)
     }
 
-    static func resolveSymlinks(_ path: String) -> String {
-        // realpath() the longest existing ancestor (the target itself may not exist yet), then re-append the rest.
-        var existing = path
-        var rest: [String] = []
-        var st = stat()
-        // lstat, not access: a dangling symlink "exists" as a link and must not be skipped over.
-        while existing.count > 1, lstat(existing, &st) != 0 {
-            rest.insert((existing as NSString).lastPathComponent, at: 0)
-            existing = (existing as NSString).deletingLastPathComponent
+    /// Where `raw` really leads when that is not `shown`, the path the dialog prints. Some tools tidy a path before
+    /// opening it and some hand it to the kernel, which follows a symlink before applying the `..` after it, so both
+    /// readings are resolved.
+    static func destinations(of raw: String, cwd: String, shown: String) -> [String] {
+        var found: [String] = []
+        for candidate in [shown, absolute(raw, cwd: cwd)] {
+            let real = resolveSymlinks(candidate)
+            if real != shown, !found.contains(real) { found.append(real) }
         }
-        guard let resolved = realpath(existing, nil) else {
+        return found
+    }
+
+    /// Walks an absolute path one component at a time, as the kernel does, so a link is followed wherever it sits,
+    /// even behind a directory that does not exist yet.
+    private static func resolveSymlinks(_ path: String) -> String {
+        guard path.hasPrefix("/") else { return path }
+        var resolved = "/"
+        let names = path.split(separator: "/").map(String.init)
+        for (index, name) in names.enumerated() {
+            if name == "." { continue }
+            if name == ".." { resolved = (resolved as NSString).deletingLastPathComponent; continue }
+            let next = resolved == "/" ? "/" + name : resolved + "/" + name
+            var st = stat()
+            guard lstat(next, &st) == 0, st.st_mode & S_IFMT == S_IFLNK else { resolved = next; continue }
+            if let real = realpath(next, nil) {
+                resolved = String(cString: real)
+                free(real)
+                continue
+            }
             // The link exists but its target does not (dangling): a write would create the target. Say where it points.
             var buf = [CChar](repeating: 0, count: Int(PATH_MAX) + 1)
-            let n = readlink(existing, &buf, buf.count - 1)
+            let n = readlink(next, &buf, buf.count - 1)
             let target = n > 0 ? String(cString: buf) : "?"
-            return "\(existing) -> \(target) (dangling symlink; final destination NOT resolved, check it in the terminal before allowing)" + (rest.isEmpty ? "" : "/" + rest.joined(separator: "/"))
+            let rest = names.dropFirst(index + 1).joined(separator: "/")
+            return "\(next) -> \(target) (dangling symlink; final destination NOT resolved, check it in the terminal before allowing)"
+                + (rest.isEmpty ? "" : "/" + rest)
         }
-        defer { free(resolved) }
-        // What does not exist yet cannot be a symlink, so `.` and `..` in it apply as written.
-        return rest.reduce(String(cString: resolved)) { base, name in
-            switch name {
-            case ".": return base
-            case "..": return (base as NSString).deletingLastPathComponent
-            default: return base == "/" ? "/" + name : base + "/" + name
-            }
-        }
+        return resolved
     }
 
     /// Full text up to `detailLimit`, with an explicit marker when anything is cut off. Display-hostile characters are replaced.
@@ -130,6 +141,16 @@ enum ToolSummarizer {
     private static func collapse(_ s: String) -> String {
         s.unicodeScalars.split(whereSeparator: { $0 == " " || $0 == "\t" || $0 == "\n" || $0 == "\r" })
             .map { String($0) }.joined(separator: " ")
+    }
+
+    /// Columns a scalar takes on screen, rounded up: a tab, then East Asian wide ranges and emoji.
+    private static func width(_ u: Unicode.Scalar) -> Int {
+        if u == "\t" { return 8 }
+        if u.properties.isEmojiPresentation { return 2 }
+        switch u.value {
+        case 0x1100...0x115F, 0x2E80...0xA4CF, 0xAC00...0xD7A3, 0xF900...0xFAFF, 0xFF00...0xFF60, 0x20000...0x3FFFD: return 2
+        default: return 1
+        }
     }
 
     private static func clip(_ s: String) -> String {

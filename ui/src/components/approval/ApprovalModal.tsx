@@ -36,7 +36,9 @@ export function ApprovalModal() {
       : denyMode
         ? `auto-deny in ${secs}s`
         : `falls back to your terminal in ${secs}s`
-  const risky = /TRUNCATED|symlink|NOT resolved/.test(approval.detail ?? '')
+  const risky = /TRUNCATED|symlink|NOT resolved|SANDBOX DISABLED|scroll to read all|not identified|may be incomplete/.test(
+    approval.detail ?? '',
+  )
   const disabledProps = canAct ? {} : { disabled: true, title: 'View-only device' }
 
   return (
@@ -54,7 +56,7 @@ export function ApprovalModal() {
         <pre>{approval.summary}</pre>
         {risky && (
           <div className="warn" role="alert">
-            Part of this request is cut off or resolves somewhere unexpected. Check it in the terminal before allowing.
+            Part of this request may be hidden, or it reaches further than it looks. Check it in the terminal before allowing.
           </div>
         )}
         {approval.detail && <pre className="detail">{approval.detail}</pre>}
