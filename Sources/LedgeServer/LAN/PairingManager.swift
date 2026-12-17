@@ -26,7 +26,11 @@ public actor PairingManager {
     private var rng: any RandomNumberGenerator & Sendable
     private let failureFloor: Duration
 
+    /// Wrong guesses one code survives, from all addresses together; the per-IP lockout alone lets a peer rotate.
+    private static let maxOfferFailures = 10
+
     private var currentOffer: PairingOffer?
+    private var offerFailures = 0
     private var wrongAttempts: [String: Int] = [:]
     private var lockouts: [String: Date] = [:]
 
@@ -61,6 +65,7 @@ public actor PairingManager {
         let code = String(format: "%06d", n)
         let offer = PairingOffer(code: code, expiresAt: clock.now().addingTimeInterval(300), scope: scope)
         currentOffer = offer
+        offerFailures = 0
         return offer
     }
 
@@ -83,6 +88,11 @@ public actor PairingManager {
             currentOffer = nil
             wrongAttempts[ip] = 0
             return try devices.add(name: deviceName, scope: offer.scope)
+        }
+
+        if currentOffer != nil {
+            offerFailures += 1
+            if offerFailures >= Self.maxOfferFailures { currentOffer = nil }
         }
 
         let attempts = (wrongAttempts[ip] ?? 0) + 1

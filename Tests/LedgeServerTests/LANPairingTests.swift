@@ -181,4 +181,22 @@ import LedgeCore
         #expect(!raw.contains(token))
         #expect(raw.contains("iPad Pro"))
     }
+
+    @Test func wrongGuessesFromManyAddressesCancelTheOffer() async throws {
+        let clock = ManualClock()
+        let (store, _) = try makeStore(clock: clock)
+        let manager = PairingManager(clock: clock, devices: store, rng: FixedRNG(value: 123456), failureFloor: .zero)
+        _ = await manager.start(scope: .control)
+        for i in 1...10 {
+            await #expect(throws: PairingError.invalid) {
+                _ = try await manager.redeem(code: "000000", ip: "192.168.1.\(i)", deviceName: "x")
+            }
+        }
+        #expect(await manager.active == nil)
+        _ = await manager.start(scope: .control)
+        await #expect(throws: PairingError.invalid) {
+            _ = try await manager.redeem(code: "000000", ip: "192.168.1.50", deviceName: "x")
+        }
+        #expect(await manager.active != nil, "a new code starts with a fresh count")
+    }
 }
