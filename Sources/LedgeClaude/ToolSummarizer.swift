@@ -54,7 +54,7 @@ enum ToolSummarizer {
         return "\nOther fields: " + bounded(text)
     }
 
-    private static func resolveSymlinks(_ path: String) -> String {
+    static func resolveSymlinks(_ path: String) -> String {
         // realpath() the longest existing ancestor (the target itself may not exist yet), then re-append the rest.
         var existing = path
         var rest: [String] = []
@@ -122,12 +122,12 @@ enum ToolSummarizer {
     }
 
     /// Keeps the end of a long path (the file and its nearest directories), which is what identifies the target.
-    private static func clipKeepingTail(_ s: String) -> String {
+    static func clipKeepingTail(_ s: String) -> String {
         s.count <= summaryLimit ? s : "…" + String(s.suffix(summaryLimit - 1))
     }
 
     /// Resolves `.` and `..` (and relative paths against cwd) so a path cannot look like it is inside the project when it is not.
-    private static func standardize(_ path: String, cwd: String) -> String {
+    static func standardize(_ path: String, cwd: String) -> String {
         let absolute = path.hasPrefix("/") || cwd.isEmpty ? path : cwd + "/" + path
         return (absolute as NSString).standardizingPath
     }
