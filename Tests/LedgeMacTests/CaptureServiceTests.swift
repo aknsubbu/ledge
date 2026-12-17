@@ -36,6 +36,22 @@ import LedgeProto
         await h.service.stop()
     }
 
+    @Test func capturesAreOwnerOnly() async throws {
+        let now = Self.localDate(2026, 11, 26, 10, 15, 0)
+        let h = try CaptureHarness(now: now)
+        defer { h.cleanup() }
+        await h.start()
+        let fm = FileManager.default
+        try fm.createDirectory(at: h.capturesDir, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o755])
+
+        let data = try #require(try await h.call("capture.screen"))
+        let res = try JSONDecoder().decode(CaptureScreenResult.self, from: data)
+
+        #expect(try fm.attributesOfItem(atPath: h.capturesDir.path)[.posixPermissions] as? Int == 0o700)
+        #expect(try fm.attributesOfItem(atPath: res.path)[.posixPermissions] as? Int == 0o600)
+        await h.service.stop()
+    }
+
     @Test func testSameSecondCollisionGetsSuffix() async throws {
         let now = Self.localDate(2026, 11, 26, 10, 15, 0)
         let h = try CaptureHarness(now: now)

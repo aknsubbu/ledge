@@ -190,6 +190,8 @@ private actor CaptureEngine {
 
         do {
             try FileManager.default.createDirectory(at: capturesDir, withIntermediateDirectories: true)
+            // Screenshots show whatever was on screen: owner only, tightening a directory made by an older build.
+            try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: capturesDir.path)
         } catch {
             throw LedgeError(code: .internal, message: "Could not create captures directory")
         }
@@ -200,6 +202,7 @@ private actor CaptureEngine {
 
         do {
             try png.write(to: fileURL, options: .atomic)
+            try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: fileURL.path)
         } catch {
             throw LedgeError(code: .internal, message: "Could not save capture")
         }
