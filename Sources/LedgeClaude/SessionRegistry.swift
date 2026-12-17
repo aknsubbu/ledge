@@ -137,7 +137,8 @@ public actor SessionRegistry: SessionMetricsUpdating, SessionReading, SessionMan
             let (summary, detail) = ToolSummarizer.summarize(tool: tool, input: ev.toolInput, cwd: cwd)
             let bytes = (ev.toolInput.flatMap { try? JSONEncoder().encode($0).count }) ?? 0
             logger.log(.info, "approval requested tool=\(tool) bytes=\(bytes)")
-            let (a, stream) = await broker.create(sessionId: id, tool: tool, summary: summary, detail: detail, cwd: cwd,
+            let (a, stream) = await broker.create(sessionId: id, tool: ToolSummarizer.sanitize(tool), summary: summary,
+                                                  detail: detail, cwd: ToolSummarizer.sanitize(cwd),
                                                   ts: i.ts, matchKey: ev.matchKey)
             if a.state == .pending { held = HeldApproval(id: a.id, stream: stream) }
         }

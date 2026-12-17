@@ -34,4 +34,12 @@ import LedgeCore
         let ids = try await claudeSlice(hub).sessions.map(\.id)
         #expect(ids == ["idleOld", "work2", "work1", "done", "idleNew"])
     }
+
+    @Test func approvalCwdAndToolNameAreSanitised() async throws {
+        let shared = ClaudeShared(clock: ManualClock(), logger: LogSpy(), git: FakeGit())
+        _ = await shared.registry.ingest(hookIngest("PermissionRequest", ts: 1, cwd: "/p/\u{202E}gpj", tool: "Ba\u{202E}sh", input: bash("ls")))
+        let approval = try #require(await shared.broker.approvals().first)
+        #expect(!approval.cwd.unicodeScalars.contains("\u{202E}"))
+        #expect(!approval.tool.unicodeScalars.contains("\u{202E}"))
+    }
 }

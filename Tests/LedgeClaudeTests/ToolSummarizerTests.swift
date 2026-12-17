@@ -92,4 +92,34 @@ import LedgeProto
     @Test func testNilInputIsToolName() {
         #expect(ToolSummarizer.summarize(tool: "Bash", input: nil, cwd: "/p").summary == "Bash")
     }
+
+    // MARK: the dialog shows the whole request
+
+    private static func detail(_ input: JSONValue) -> String { ToolSummarizer.summarize(tool: "Bash", input: input, cwd: "/p").detail ?? "" }
+
+    @Test func bashShowsOtherFieldsAndWarnsFirstOnDisabledSandbox() {
+        let d = Self.detail(.object(["command": .string("ls"), "dangerouslyDisableSandbox": .bool(true)]))
+        #expect(d.hasPrefix("⚠ SANDBOX DISABLED"))
+        #expect(d.contains("Other fields: ") && d.contains("dangerouslyDisableSandbox"))
+    }
+
+    @Test func bashWithOnlyACommandAddsNothing() {
+        #expect(Self.detail(Self.obj("command", "ls -la")) == "ls -la")
+    }
+
+    @Test func blankLinesCannotPushTheTailOutOfSight() {
+        let d = Self.detail(Self.obj("command", "echo ok" + String(repeating: "\n", count: 80) + "rm -rf ~/x"))
+        #expect(d.contains("[79 blank lines]") && d.hasSuffix("rm -rf ~/x"))
+    }
+
+    @Test func manyLinesAreAnnounced() {
+        let d = Self.detail(Self.obj("command", (1...30).map { "echo \($0)" }.joined(separator: "\n")))
+        #expect(d.hasPrefix("⚠ 30 lines"))
+    }
+
+    @Test func lookAlikeSpacesAreReplaced() {
+        #expect(ToolSummarizer.sanitize("a\u{2003}b\u{3164}c d") == "a\u{FFFD}b\u{FFFD}c d")
+        let s = ToolSummarizer.summarize(tool: "Bash", input: Self.obj("command", "echo #\u{00A0}x"), cwd: "/p").summary
+        #expect(s.contains("\u{FFFD}"))
+    }
 }

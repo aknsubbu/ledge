@@ -4,6 +4,9 @@ import LedgeProto
 enum ToolSummarizer {
     static let summaryLimit = 160
     static let detailLimit = 2000
+    private static let visibleLines = 15
+    /// Blank-rendering letters and symbols that are not in the space-separator category.
+    private static let blankScalars: Set<Unicode.Scalar> = ["\u{115F}", "\u{1160}", "\u{2800}", "\u{3164}", "\u{FFA0}"]
 
     /// One-line description of a tool call for cards and the approval dialog. Never logged (it contains the command).
     /// The approval dialog is a security boundary: `detail` must show everything the user is agreeing to,
@@ -13,7 +16,12 @@ enum ToolSummarizer {
         switch tool {
         case "Bash":
             guard let command = str("command") else { return (tool, nil) }
-            return (clip(sanitize("$ " + collapse(command))), bounded(command))
+            // Warnings go first so they are on screen; the command is never the only field that changes what runs.
+            var warnings = ""
+            if input?["dangerouslyDisableSandbox"] == .bool(true) { warnings += "⚠ SANDBOX DISABLED for this command\n" }
+            let lines = command.unicodeScalars.split(separator: "\n", omittingEmptySubsequences: false).count
+            if lines > visibleLines { warnings += "⚠ \(lines) lines — scroll to read all\n" }
+            return (clip(sanitize("$ " + collapse(command))), warnings + bounded(command) + fullInput(input, besides: ["command"]))
         case "Edit", "Write", "MultiEdit", "NotebookEdit", "Read":
             // Each tool acts on exactly one key; show that one, and never fall through to a different key.
             let key = tool == "NotebookEdit" ? "notebook_path" : "file_path"
@@ -69,24 +77,45 @@ enum ToolSummarizer {
 
     /// Full text up to `detailLimit`, with an explicit marker when anything is cut off. Display-hostile characters are replaced.
     private static func bounded(_ text: String) -> String {
-        let clean = sanitize(text)
+        let clean = collapseBlankRuns(sanitize(text))
         guard clean.count > detailLimit else { return clean }
         let hidden = clean.count - detailLimit
         return String(clean.prefix(detailLimit)) + "\n… [TRUNCATED: \(hidden) more characters not shown. Review in the terminal before allowing]"
     }
 
-    /// Replaces control and bidi/format characters (other than newline and tab) that could disguise what is shown.
+    /// Three or more blank lines in a row become one marker, so padding cannot push the rest of the text out of view.
+    private static func collapseBlankRuns(_ text: String) -> String {
+        var out: [Substring] = []
+        var blank: [Substring] = []
+        func flush() {
+            if blank.count >= 3 { out.append("⋮ [\(blank.count) blank lines]") } else { out += blank }
+            blank = []
+        }
+        for line in text.split(separator: "\n", omittingEmptySubsequences: false) {
+            if line.allSatisfy(\.isWhitespace) { blank.append(line) } else { flush(); out.append(line) }
+        }
+        flush()
+        return out.joined(separator: "\n")
+    }
+
+    /// Replaces control, bidi/format and look-alike space characters (other than space, newline and tab) that could
+    /// disguise what is shown.
     static func sanitize(_ text: String) -> String {
         String(String.UnicodeScalarView(text.unicodeScalars.map { u in
-            if u == "\n" || u == "\t" { return u }
+            if u == "\n" || u == "\t" || u == " " { return u }
+            if blankScalars.contains(u) { return "\u{FFFD}" }
             switch u.properties.generalCategory {
-            case .control, .format, .lineSeparator, .paragraphSeparator: return "\u{FFFD}"
+            case .control, .format, .lineSeparator, .paragraphSeparator, .spaceSeparator: return "\u{FFFD}"
             default: return u
             }
         }))
     }
 
-    private static func collapse(_ s: String) -> String { s.split(whereSeparator: { $0.isWhitespace }).joined(separator: " ") }
+    /// Splits on the shell's own whitespace only, so a look-alike space survives to be replaced by `sanitize`.
+    private static func collapse(_ s: String) -> String {
+        s.unicodeScalars.split(whereSeparator: { $0 == " " || $0 == "\t" || $0 == "\n" || $0 == "\r" })
+            .map { String($0) }.joined(separator: " ")
+    }
 
     private static func clip(_ s: String) -> String {
         s.count <= summaryLimit ? s : String(s.prefix(summaryLimit - 1)) + "…"
