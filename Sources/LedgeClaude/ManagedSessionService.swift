@@ -386,6 +386,8 @@ public final class ManagedSessionService: LedgeService, @unchecked Sendable {
             return LedgeError(code: .denied, message: "automation permission denied for Terminal")
         case .unsupported:
             return LedgeError(code: .unsupported, message: "operation not supported by this terminal")
+        case .blocked:
+            return LedgeError(code: .invalidState, message: "session is awaiting approval")
         case .scriptFailed:
             return LedgeError(code: .internal, message: "terminal script failed")
         }

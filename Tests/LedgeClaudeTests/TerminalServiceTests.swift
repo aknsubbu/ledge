@@ -279,6 +279,14 @@ private func makeSession(
         }
         #expect(rig.driver.events.isEmpty)
     }
+
+    @Test func blockedInjectIsInvalidState() async throws {
+        let rig = try makeRig(sessions: [makeSession(status: .idle)], driver: FakeTerminalDriver(errorToThrow: TerminalError.blocked))
+        let params = try JSONEncoder().encode(ClaudeInjectParams(sessionId: "s1", text: "hi"))
+        await #expect(throws: LedgeError(code: .invalidState, message: "session is awaiting approval")) {
+            _ = try await rig.service.handle(action: "claude.inject", params: params)
+        }
+    }
 }
 
 @Suite struct InterruptGateTests {

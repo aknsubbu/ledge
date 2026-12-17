@@ -237,7 +237,9 @@ public final class TerminalService: LedgeService, TerminalCapabilities, @uncheck
             throw LedgeError(code: .unsupported, message: "terminal driver unavailable")
         }
         do {
-            try await driver.inject(tty: tty, text: text)
+            // The status was checked above, but typing takes time: ask again before each keystroke.
+            let reader = sessionReader, id = session.id
+            try await driver.inject(tty: tty, text: text) { await reader.session(id: id)?.status != .needsYou }
         } catch let err as TerminalError {
             throw mapTerminalError(err)
         } catch {
@@ -288,6 +290,8 @@ public final class TerminalService: LedgeService, TerminalCapabilities, @uncheck
             return LedgeError(code: .denied, message: "automation permission denied for Terminal")
         case .unsupported:
             return LedgeError(code: .unsupported, message: "operation not supported by this terminal")
+        case .blocked:
+            return LedgeError(code: .invalidState, message: "session is awaiting approval")
         case .scriptFailed:
             return LedgeError(code: .internal, message: "terminal script failed")
         }

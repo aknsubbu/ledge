@@ -66,7 +66,8 @@ final class FakeTerminalDriver: TerminalDriving, @unchecked Sendable {
 
     var events: [Event] { lock.withLock { _events } }
 
-    func inject(tty: String, text: String) async throws {
+    func inject(tty: String, text: String, stillSafe: @escaping @Sendable () async -> Bool) async throws {
+        guard await stillSafe() else { throw TerminalError.blocked }
         lock.withLock { _events.append(.inject(tty: tty, text: text)) }
         if let e = lock.withLock({ errorToThrow }) { throw e }
     }
@@ -150,4 +151,17 @@ struct SeededRNG {
     mutating func int(in range: Range<Int>) -> Int {
         Int(next() % UInt64(range.count)) + range.lowerBound
     }
+}
+
+/// Answers `true` the first `count` times it is asked, then `false`: a dialog that appears mid-injection.
+final class SafeFor: @unchecked Sendable {
+    private let lock = NSLock()
+    private var left: Int
+    init(_ count: Int) { left = count }
+    func ask() -> Bool { lock.withLock { defer { left -= 1 }; return left > 0 } }
+}
+
+/// Tests that are not about the re-check inject with it always passing. Production callers must supply one.
+extension TerminalDriving {
+    func inject(tty: String, text: String) async throws { try await inject(tty: tty, text: text, stillSafe: { true }) }
 }
