@@ -114,4 +114,13 @@ import LedgeCore
             throw error
         }
     }
+
+    @Test func aStreamRegisteredAfterRevocationIsClosedAtOnce() {
+        let streams = StreamRegistry(), closed = LockedBox(false), other = LockedBox(false)
+        streams.revoke(deviceId: "d1")
+        streams.register(id: UUID(), listenerId: "lan", principal: .device(id: "d1", scope: .control)) { closed.value = true }
+        streams.register(id: UUID(), listenerId: "lan", principal: .device(id: "d2", scope: .control)) { other.value = true }
+        #expect(closed.value)
+        #expect(!other.value)
+    }
 }

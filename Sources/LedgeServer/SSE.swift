@@ -9,9 +9,24 @@ final class StreamRegistry: @unchecked Sendable {
     private struct Entry { let listenerId: String; let principal: Principal; let close: @Sendable () -> Void }
     private let lock = NSLock()
     private var entries: [UUID: Entry] = [:]
+    /// Device ids are never reused, so a revoked one stays refused for the life of the registry.
+    private var revoked: Set<String> = []
 
     func register(id: UUID, listenerId: String, principal: Principal, close: @escaping @Sendable () -> Void) {
-        lock.withLock { entries[id] = Entry(listenerId: listenerId, principal: principal, close: close) }
+        // A request authenticated just before a revocation can register just after it.
+        let refused = lock.withLock { () -> Bool in
+            if case .device(let device, _) = principal, revoked.contains(device) { return true }
+            entries[id] = Entry(listenerId: listenerId, principal: principal, close: close)
+            return false
+        }
+        if refused { close() }
+    }
+    func revoke(deviceId: String) {
+        lock.withLock { _ = revoked.insert(deviceId) }
+        self.close { _, principal in
+            if case .device(let device, _) = principal { return device == deviceId }
+            return false
+        }
     }
     func unregister(_ id: UUID) { lock.withLock { entries[id] = nil } }
 
