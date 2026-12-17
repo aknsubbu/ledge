@@ -283,9 +283,25 @@ private func makeSession(
     @Test func blockedInjectIsInvalidState() async throws {
         let rig = try makeRig(sessions: [makeSession(status: .idle)], driver: FakeTerminalDriver(errorToThrow: TerminalError.blocked))
         let params = try JSONEncoder().encode(ClaudeInjectParams(sessionId: "s1", text: "hi"))
-        await #expect(throws: LedgeError(code: .invalidState, message: "session is awaiting approval")) {
+        await #expect(throws: LedgeError(code: .invalidState, message: "session is awaiting approval or has changed")) {
             _ = try await rig.service.handle(action: "claude.inject", params: params)
         }
+    }
+
+    @Test func typingStopsWhenTheSessionChangesUnderIt() async {
+        var session = makeSession(status: .idle)
+        session.pid = 100
+        func safe(_ now: Session?) async -> Bool {
+            await TerminalService.stillSafe(FakeSessionReader(sessions: now.map { [$0] } ?? []), typingInto: session)
+        }
+        #expect(await safe(session))
+        #expect(await safe(nil) == false)
+        var blocked = session; blocked.status = .needsYou
+        #expect(await safe(blocked) == false)
+        var moved = session; moved.tty = "/dev/ttys009"
+        #expect(await safe(moved) == false)
+        var replaced = session; replaced.pid = 200
+        #expect(await safe(replaced) == false)
     }
 }
 
