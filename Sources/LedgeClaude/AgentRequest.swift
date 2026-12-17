@@ -106,8 +106,13 @@ struct AgentRequest: Sendable, Equatable {
         var incomplete = false
         func add(_ path: String) { if !path.isEmpty, !found.contains(path) { found.append(path) } }
         func header(_ raw: Substring) {
-            let line = raw.trimmingCharacters(in: .whitespaces)
-            guard line.hasPrefix("***") else { return }
+            // Look past anything a consumer might trim, and say so when it is more than plain spaces.
+            let lead = raw.unicodeScalars.drop {
+                $0.properties.isWhitespace || $0.properties.isDefaultIgnorableCodePoint || disguises($0)
+            }
+            guard lead.starts(with: "***".unicodeScalars) else { return }
+            let line = String(Substring(lead)).trimmingCharacters(in: .whitespaces)
+            if line.unicodeScalars.count != raw.trimmingCharacters(in: CharacterSet(charactersIn: " \t")).unicodeScalars.count { incomplete = true }
             if let marker = patchMarkers.first(where: line.hasPrefix) {
                 let path = line.dropFirst(marker.count).trimmingCharacters(in: .whitespaces)
                 // A separator or format character in a path can make it read as something else.

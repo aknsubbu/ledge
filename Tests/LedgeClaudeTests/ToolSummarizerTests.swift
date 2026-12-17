@@ -176,4 +176,19 @@ import LedgeProto
             #expect(Self.detail(Self.obj("command", command)).contains("lines — scroll to read all"))
         }
     }
+
+    @Test(arguments: ["\u{FE0F}x", "\u{0301}x"])
+    func aMarkAfterTheSlashCannotHideASymlink(name: String) throws {
+        let base = FileManager.default.temporaryDirectory.appendingPathComponent("ledge-marks-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: base) }
+        for dir in ["proj", "outside"] {
+            try FileManager.default.createDirectory(at: base.appendingPathComponent(dir), withIntermediateDirectories: true)
+        }
+        let real = try #require(realpath(base.path, nil))
+        defer { free(real) }
+        let root = String(cString: real)
+        try FileManager.default.createSymbolicLink(atPath: root + "/proj/link", withDestinationPath: root + "/outside")
+        let s = ToolSummarizer.summarize(tool: "Write", input: Self.obj("file_path", root + "/proj/link/" + name), cwd: root + "/proj")
+        #expect(try #require(s.detail).contains("⚠ resolves via symlink to "))
+    }
 }

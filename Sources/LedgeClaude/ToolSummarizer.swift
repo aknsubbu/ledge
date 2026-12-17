@@ -71,9 +71,10 @@ enum ToolSummarizer {
     /// Walks an absolute path one component at a time, as the kernel does, so a link is followed wherever it sits,
     /// even behind a directory that does not exist yet.
     private static func resolveSymlinks(_ path: String) -> String {
-        guard path.hasPrefix("/") else { return path }
+        // By scalar, as the kernel reads bytes: "/" followed by a combining mark is one `Character` that is not "/".
+        guard path.unicodeScalars.first == "/" else { return path }
         var resolved = "/"
-        let names = path.split(separator: "/").map(String.init)
+        let names = path.unicodeScalars.split(separator: "/").map { String($0) }
         for (index, name) in names.enumerated() {
             if name == "." { continue }
             if name == ".." { resolved = (resolved as NSString).deletingLastPathComponent; continue }
@@ -168,7 +169,7 @@ enum ToolSummarizer {
     }
 
     static func absolute(_ path: String, cwd: String) -> String {
-        path.hasPrefix("/") || cwd.isEmpty ? path : cwd + "/" + path
+        path.unicodeScalars.first == "/" || cwd.isEmpty ? path : cwd + "/" + path
     }
 
     private static func relative(_ path: String, to cwd: String) -> String {

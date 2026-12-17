@@ -349,4 +349,14 @@ import LedgeCore
                                       "tool_input": .object(["command": .string(patch)])])
         #expect(r.detail?.hasPrefix("⚠ the target list may be incomplete") == true)
     }
+
+    @Test(arguments: ["\r", "\u{0B}", "\u{0C}", "\u{85}", "\u{2028}", "\u{200B}"])
+    func aDisguisedPatchHeaderIsStillReadAndFlagged(prefix: String) throws {
+        let patch = "*** Begin Patch\n\(prefix)*** Update File: a.swift\n*** End Patch"
+        let r = Self.request(.codex, ["session_id": .string("s"), "cwd": .string("/tmp/p"), "tool_name": .string("apply_patch"),
+                                      "tool_input": .object(["command": .string(patch)])])
+        let detail = try #require(r.detail)
+        #expect(detail.hasPrefix("⚠ the target list may be incomplete"))
+        #expect(detail.contains("apply_patch /tmp/p/a.swift\n"))
+    }
 }
