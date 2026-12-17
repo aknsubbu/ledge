@@ -85,7 +85,8 @@ public final class ReaperService: LedgeService, @unchecked Sendable {
                 continue
             }
             if known == nil || known?.pid != Int(pid) { lock.withLock { tracked[r.id] = (Int(pid), start) } }
-            if now - r.lastEventAt >= Self.demoteAfter, r.status != .idle, !r.hasPendingApproval {
+            // `needsYou` without a held approval is a dialog open in the terminal; only an event may close it.
+            if now - r.lastEventAt >= Self.demoteAfter, r.status != .idle, r.status != .needsYou, !r.hasPendingApproval {
                 await manager.demote(sessionId: r.id)
             }
         }

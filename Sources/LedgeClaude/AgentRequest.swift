@@ -10,7 +10,8 @@ struct AgentRequest: Sendable, Equatable {
     init(_ ingest: HookIngest, agent: AgentKind) {
         self.agent = agent
         let payload = ingest.payload
-        cwd = ToolSummarizer.sanitize(payload["cwd"]?.stringValue ?? "")
+        let rawCwd = payload["cwd"]?.stringValue ?? ""
+        cwd = ToolSummarizer.sanitize(rawCwd)
         let name: String?
         let input: JSONValue?
         let ambiguousInput: Bool
@@ -38,6 +39,7 @@ struct AgentRequest: Sendable, Equatable {
         let hasTool = !toolName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         tool = hasTool ? ToolSummarizer.sanitize(toolName) : "Tool"
         let args: JSONValue?
+        var detail: String?
         if hasTool, !ambiguousInput, agent == .copilot, let raw = input?.stringValue,
            let parsed = try? JSONDecoder().decode(JSONValue.self, from: Data(raw.utf8)) {
             args = parsed
@@ -56,9 +58,96 @@ struct AgentRequest: Sendable, Equatable {
             // Only the field this agent runs: an extra look-alike field must not become the summary.
             let command = args?[agent == .antigravity ? "CommandLine" : "command"]?.stringValue
             summary = command.map { "$ " + ToolSummarizer.sanitize($0) } ?? tool
+        case let name where Self.fileTools.contains(name.lowercased()):
+            // Name what will really be written, ahead of the content, as the Claude dialog does.
+            let found = Self.targets(tool: name.lowercased(), args: args)
+            // Which key an agent really uses is its business, so with several we show all and say how many.
+            let count = found.paths.count > 1 ? "\(found.paths.count) paths · " : ""
+            summary = found.paths.first.map {
+                count + ToolSummarizer.clipKeepingTail(Self.oneLine("\(name) \(ToolSummarizer.standardize($0, cwd: rawCwd))"))
+            } ?? name
+            var lines: [String] = []
+            for raw in found.paths {
+                let target = ToolSummarizer.standardize(raw, cwd: rawCwd)
+                lines.append(Self.oneLine("\(name) \(target)"))
+                for real in ToolSummarizer.destinations(of: raw, cwd: rawCwd, shown: target) {
+                    lines.append(Self.oneLine("⚠ resolves via symlink to \(real)"))
+                }
+            }
+            if found.paths.isEmpty { lines = ["⚠ target path not identified: read the input below"] }
+            if found.incomplete { lines.insert("⚠ the target list may be incomplete: read the input below", at: 0) }
+            // No detail means no approval is offered; a header must not turn that into an approvable request.
+            detail = detail.map { lines.joined(separator: "\n") + "\n\n" + $0 }
         default:
             summary = tool
         }
+        self.detail = detail
+    }
+
+    private static let fileTools: Set<String> = [
+        "edit", "create", "write", "multiedit", "apply_patch", "str_replace_editor", "search_replace", "write_to_file",
+        "replace_file_content", "multi_replace_file_content", "edit_file", "code_action", "file_change",
+    ]
+    private static let pathKeys: Set<String> = ["path", "filepath", "targetfile", "absolutepath", "notebookpath", "filename"]
+    private static let patchMarkers = ["*** Add File: ", "*** Update File: ", "*** Delete File: ", "*** Move to: "]
+    private static let patchFraming: Set<String> = ["*** Begin Patch", "*** End Patch", "*** End of File"]
+    private static func disguises(_ u: Unicode.Scalar) -> Bool {
+        switch u.properties.generalCategory {
+        case .control, .format, .lineSeparator, .paragraphSeparator: return true
+        default: return false
+        }
+    }
+
+    /// Every path a file tool names: under a path-like key and, for `apply_patch`, in the patch headers. Patch-like
+    /// lines in another tool's file content are content, and must not be shown as targets. `incomplete` = a patch
+    /// header this does not understand.
+    private static func targets(tool: String, args: JSONValue?) -> (paths: [String], incomplete: Bool) {
+        var found: [String] = []
+        var incomplete = false
+        func add(_ path: String) { if !path.isEmpty, !found.contains(path) { found.append(path) } }
+        func header(_ raw: Substring) {
+            // Look past anything a consumer might trim, and say so when it is more than plain spaces.
+            let lead = raw.unicodeScalars.drop {
+                $0.properties.isWhitespace || $0.properties.isDefaultIgnorableCodePoint || disguises($0)
+            }
+            guard lead.starts(with: "***".unicodeScalars) else { return }
+            let line = String(Substring(lead)).trimmingCharacters(in: .whitespaces)
+            if line.unicodeScalars.count != raw.trimmingCharacters(in: CharacterSet(charactersIn: " \t")).unicodeScalars.count { incomplete = true }
+            if let marker = patchMarkers.first(where: line.hasPrefix) {
+                let path = line.dropFirst(marker.count).trimmingCharacters(in: .whitespaces)
+                // A separator or format character in a path can make it read as something else.
+                if path.unicodeScalars.contains(where: disguises) { incomplete = true }
+                add(path)
+            } else if !patchFraming.contains(line) {
+                incomplete = true
+            }
+        }
+        func walk(_ value: JSONValue, key: String) {
+            switch value {
+            case .object(let fields):
+                for (k, v) in fields.sorted(by: { $0.key < $1.key }) { walk(v, key: k) }
+            case .array(let items):
+                for item in items { walk(item, key: key) }
+            case .string(let s):
+                if pathKeys.contains(key.lowercased().replacingOccurrences(of: "_", with: "")) { add(s) }
+                // Lines end at LF only, as the tool applying the patch reads them.
+                if tool == "apply_patch" {
+                    for var line in s.unicodeScalars.split(separator: "\n") {
+                        if line.last == "\r" { line = line.dropLast() }
+                        header(Substring(line))
+                    }
+                }
+            default:
+                break
+            }
+        }
+        if let args { walk(args, key: "") }
+        return (found, incomplete)
+    }
+
+    /// Sanitised, and unable to start a new line of its own in the dialog.
+    private static func oneLine(_ text: String) -> String {
+        ToolSummarizer.sanitize(text).replacingOccurrences(of: "\n", with: "\u{FFFD}")
     }
 
     private static func resolveToolName(in payload: JSONValue) -> String? {

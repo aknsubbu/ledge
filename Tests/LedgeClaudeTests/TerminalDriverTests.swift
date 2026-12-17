@@ -149,6 +149,39 @@ import LedgeCore
         #expect(!s.contains("front window"))
         #expect(!s.contains("selected tab"))
     }
+
+    @Test func returnIsNotSentWhenADialogAppearsAfterTyping() async throws {
+        let scripts = FakeScriptRunner()
+        let clock = ManualClock()
+        let driver = TerminalAppDriver(scripts: scripts, clock: clock)
+        let safe = SafeFor(1)
+        await #expect(throws: TerminalError.blocked) {
+            try await driveClock(clock, step: .milliseconds(500)) {
+                try await driver.inject(tty: "/dev/ttys003", text: "hi", stillSafe: { safe.ask() })
+            }
+        }
+        #expect(scripts.scripts.count == 1)
+    }
+
+    @Test func iTermTypesNothingWhenADialogIsOpen() async throws {
+        let scripts = FakeScriptRunner()
+        await #expect(throws: TerminalError.blocked) {
+            try await ITermDriver(scripts: scripts).inject(tty: "/dev/ttys003", text: "hi", stillSafe: { false })
+        }
+        #expect(scripts.scripts.isEmpty)
+    }
+
+    @Test func tmuxDoesNotPressEnterWhenBlocked() async throws {
+        let runner = FakeTerminalCommandRunner { _, args, _ in
+            args.first == "list-panes" ? CommandResult(status: 0, stdout: Data("/dev/ttys005\t%7\n".utf8)) : CommandResult(status: 0)
+        }
+        let driver = TmuxDriver(commands: runner, tmuxPath: "/opt/homebrew/bin/tmux")
+        let safe = SafeFor(1)
+        await #expect(throws: TerminalError.blocked) {
+            try await driver.inject(tty: "/dev/ttys005", text: "hi", stillSafe: { safe.ask() })
+        }
+        #expect(!runner.calls.contains { $0.args.last == "Enter" })
+    }
 }
 
 @Suite struct TmuxDriverTests {

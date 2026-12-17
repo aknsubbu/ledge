@@ -9,10 +9,13 @@ public enum TerminalError: Error, Sendable, Equatable {
     case automationDenied
     case unsupported
     case scriptFailed(String)
+    /// A permission dialog is open, where a Return would confirm its first option.
+    case blocked
 }
 
 public protocol TerminalDriving: Sendable {
-    func inject(tty: String, text: String) async throws
+    /// `stillSafe` is asked immediately before every keystroke or Return; `false` throws `blocked`.
+    func inject(tty: String, text: String, stillSafe: @escaping @Sendable () async -> Bool) async throws
     func sendInterrupt(tty: String) async throws
     func focus(tty: String) async throws
     func open(dir: String) async throws
@@ -35,6 +38,10 @@ enum TerminalValidation {
                 throw TerminalError.invalidDirectory
             }
         }
+    }
+
+    static func require(_ stillSafe: @Sendable () async -> Bool) async throws {
+        guard await stillSafe() else { throw TerminalError.blocked }
     }
 
     static func parseScriptOutcome(_ reply: String) throws {
@@ -127,11 +134,13 @@ public struct TerminalAppDriver: TerminalDriving {
         """
     }
 
-    public func inject(tty: String, text: String) async throws {
+    public func inject(tty: String, text: String, stillSafe: @escaping @Sendable () async -> Bool) async throws {
         let first = try Self.injectScript(tty: tty, text: text)
+        try await TerminalValidation.require(stillSafe)
         try TerminalValidation.parseScriptOutcome(try await scripts.run(first))
         try await clock.sleep(for: .milliseconds(500))
         let enter = try Self.injectScript(tty: tty, text: "")
+        try await TerminalValidation.require(stillSafe)
         try TerminalValidation.parseScriptOutcome(try await scripts.run(enter))
     }
 
@@ -179,8 +188,9 @@ public struct ITermDriver: TerminalDriving {
         """
     }
 
-    public func inject(tty: String, text: String) async throws {
+    public func inject(tty: String, text: String, stillSafe: @escaping @Sendable () async -> Bool) async throws {
         let script = try Self.injectScript(tty: tty, text: text)
+        try await TerminalValidation.require(stillSafe)
         try TerminalValidation.parseScriptOutcome(try await scripts.run(script))
     }
 
@@ -236,11 +246,13 @@ public struct TmuxDriver: TerminalDriving {
         }
     }
 
-    public func inject(tty: String, text: String) async throws {
+    public func inject(tty: String, text: String, stillSafe: @escaping @Sendable () async -> Bool) async throws {
         try TerminalValidation.validateTTY(tty)
         let tmux = try resolveTmux()
         let pane = try await findPane(tty: tty, tmux: tmux)
+        try await TerminalValidation.require(stillSafe)
         try await runSendKeys(tmux, args: ["send-keys", "-t", pane, "-l", "--", text])
+        try await TerminalValidation.require(stillSafe)
         try await runSendKeys(tmux, args: ["send-keys", "-t", pane, "Enter"])
     }
 

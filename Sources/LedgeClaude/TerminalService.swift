@@ -224,6 +224,12 @@ public final class TerminalService: LedgeService, TerminalCapabilities, @uncheck
         }
     }
 
+    /// Fails closed: the session must still exist, be the same process on the same tty, and show no dialog.
+    static func stillSafe(_ reader: any SessionReading, typingInto session: Session) async -> Bool {
+        guard let now = await reader.session(id: session.id) else { return false }
+        return now.status != .needsYou && now.tty == session.tty && (session.pid == nil || now.pid == session.pid)
+    }
+
     private func deliverText(_ text: String, to session: Session) async throws -> Data {
         logger.log(.info, "inject terminal=\(session.terminal.rawValue) bytes=\(text.utf8.count)")
         if session.terminal == .vscode || session.terminal == .unknown {
@@ -237,7 +243,9 @@ public final class TerminalService: LedgeService, TerminalCapabilities, @uncheck
             throw LedgeError(code: .unsupported, message: "terminal driver unavailable")
         }
         do {
-            try await driver.inject(tty: tty, text: text)
+            // The status was checked above, but typing takes time: ask again before each keystroke.
+            let reader = sessionReader
+            try await driver.inject(tty: tty, text: text) { await Self.stillSafe(reader, typingInto: session) }
         } catch let err as TerminalError {
             throw mapTerminalError(err)
         } catch {
@@ -288,6 +296,8 @@ public final class TerminalService: LedgeService, TerminalCapabilities, @uncheck
             return LedgeError(code: .denied, message: "automation permission denied for Terminal")
         case .unsupported:
             return LedgeError(code: .unsupported, message: "operation not supported by this terminal")
+        case .blocked:
+            return LedgeError(code: .invalidState, message: "session is awaiting approval or has changed")
         case .scriptFailed:
             return LedgeError(code: .internal, message: "terminal script failed")
         }

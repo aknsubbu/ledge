@@ -241,6 +241,7 @@ public final class ManagedSessionService: LedgeService, @unchecked Sendable {
         var args = ["--bg"]
         if let prompt = p.prompt {
             try InjectValidator.validate(prompt)
+            try Self.rejectOption(prompt)
             args.append(prompt)
         }
         guard let claudeExe = binaryLocator.locate() else {
@@ -293,6 +294,7 @@ public final class ManagedSessionService: LedgeService, @unchecked Sendable {
             return nil
         }
         try InjectValidator.validate(p.text)
+        try Self.rejectOption(p.text)
 
         switch session.status {
         case .idle, .done:
@@ -323,6 +325,11 @@ public final class ManagedSessionService: LedgeService, @unchecked Sendable {
         }
         logger.log(.info, "managed inject bytes=\(p.text.utf8.count)")
         return try JSONEncoder().encode(ClaudeInjectResult(via: .terminal))
+    }
+
+    /// The prompt is a bare argv element of the `claude` CLI, so a leading `-` would be read as a flag.
+    private static func rejectOption(_ prompt: String) throws {
+        guard prompt.unicodeScalars.first != "-" else { throw LedgeError(code: .badRequest, message: "Prompts cannot start with -") }
     }
 
     private func rejectManagedUnsupported(_ params: Data, message: String) async throws -> Data? {
@@ -379,6 +386,8 @@ public final class ManagedSessionService: LedgeService, @unchecked Sendable {
             return LedgeError(code: .denied, message: "automation permission denied for Terminal")
         case .unsupported:
             return LedgeError(code: .unsupported, message: "operation not supported by this terminal")
+        case .blocked:
+            return LedgeError(code: .invalidState, message: "session is awaiting approval")
         case .scriptFailed:
             return LedgeError(code: .internal, message: "terminal script failed")
         }

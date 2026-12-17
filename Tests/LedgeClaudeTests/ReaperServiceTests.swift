@@ -147,4 +147,11 @@ import LedgeProto
         #expect(start != nil && start! <= now && start! > now - 86_400)
         #expect(insp.startTime(of: 99_999_999) == nil)
     }
+
+    @Test func aSessionWaitingForAnAnswerIsNeverDemotedByTime() async {
+        let svc = make()
+        manager.set([rec(silentFor: 7200, status: .needsYou)]); inspector.set(100, 1000)
+        await svc.tick()
+        #expect(manager.demoted.isEmpty)
+    }
 }

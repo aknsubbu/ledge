@@ -157,10 +157,7 @@ private actor LANCoordinator {
             clock: clock,
             onRevoke: { deviceId in
                 Task {
-                    await reg?.closeStreams { principal in
-                        if case .device(let id, _) = principal { return id == deviceId }
-                        return false
-                    }
+                    await reg?.revokeStreams(deviceId: deviceId)
                 }
             }
         )
@@ -258,10 +255,7 @@ private actor LANCoordinator {
             }
             let req = try decodeParams(LanDeviceRevokeParams.self, from: params)
             try devices.revoke(id: req.id)
-            await registry?.closeStreams { principal in
-                if case .device(let id, _) = principal { return id == req.id }
-                return false
-            }
+            await registry?.revokeStreams(deviceId: req.id)
             await publishCurrentSlice()
             return Data("{}".utf8)
 

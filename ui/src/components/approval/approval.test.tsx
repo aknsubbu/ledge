@@ -121,6 +121,20 @@ test('Approval.warnsWhenDetailIsTruncatedOrSymlinked', async () => {
   expect(screen.getByRole('alert').textContent).toContain('Check it in the terminal')
 })
 
+test.each([
+  '⚠ SANDBOX DISABLED for this command\nls',
+  '⚠ 30 lines — scroll to read all\nls',
+  '⚠ target path not identified: read the input below',
+  '⚠ the target list may be incomplete: read the input below',
+])('the popup raises an alert for %j', async (detail) => {
+  setup()
+  const c = structuredClone(useStore.getState().slices.claude!)
+  ;(c.data as ClaudeData).approvals[0]!.detail = detail
+  useStore.setState({ slices: { ...useStore.getState().slices, claude: c } })
+  await open()
+  expect(screen.getByRole('alert').textContent).toContain('Check it in the terminal')
+})
+
 test('the popup names the agent', async () => {
   const claude = fx('claude', 'agents')
   const d = claude.data as ClaudeData

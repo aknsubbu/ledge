@@ -154,6 +154,11 @@ public actor ListenerRegistry {
         for id in Array(entries.keys) { await remove(id) }
     }
 
+    /// Ends the device's streams and refuses any it registers later.
+    public func revokeStreams(deviceId: String) {
+        streams.revoke(deviceId: deviceId)
+    }
+
     /// Ends open SSE streams of every listener whose principal matches (e.g. a revoked device).
     public func closeStreams(where match: @Sendable (Principal) -> Bool) {
         streams.close { _, principal in match(principal) }

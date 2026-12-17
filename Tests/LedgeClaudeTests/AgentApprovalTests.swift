@@ -265,3 +265,98 @@ import LedgeCore
     }
 
 }
+
+@Suite struct AgentFileTargetTests {
+    /// A project with `link` pointing outside it. `proj` is in the form the dialog prints a path (`standardizingPath`
+    /// drops `/private`); `outside` is the real location.
+    private static func project() throws -> (proj: String, outside: String, remove: () -> Void) {
+        let base = FileManager.default.temporaryDirectory.appendingPathComponent("ledge-target-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: base.appendingPathComponent("proj"), withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: base.appendingPathComponent("outside"), withIntermediateDirectories: true)
+        let real = try #require(realpath(base.path, nil))
+        defer { free(real) }
+        let root = String(cString: real)
+        try FileManager.default.createSymbolicLink(atPath: root + "/proj/link", withDestinationPath: root + "/outside")
+        return ((root + "/proj" as NSString).standardizingPath, root + "/outside", { try? FileManager.default.removeItem(at: base) })
+    }
+
+    private static func request(_ agent: AgentKind, _ payload: [String: JSONValue]) -> AgentRequest {
+        AgentRequest(HookIngest(event: "permissionRequest", payload: .object(payload), ts: 1, agent: agent), agent: agent)
+    }
+
+    @Test func fileToolThroughSymlinkShowsResolvedTarget() throws {
+        let p = try Self.project(); defer { p.remove() }
+        let r = Self.request(.copilot, ["sessionId": .string("s"), "cwd": .string(p.proj), "toolName": .string("create"),
+                                        "toolArgs": .object(["path": .string("link/f.txt"), "file_text": .string("x")])])
+        let detail = try #require(r.detail)
+        #expect(r.summary.hasPrefix("create ") && r.summary.hasSuffix("link/f.txt"))
+        #expect(detail.hasPrefix("create \(p.proj)/link/f.txt\n"))
+        #expect(detail.contains("⚠ resolves via symlink to \(p.outside)/f.txt"))
+        #expect(detail.contains("file_text"))
+    }
+
+    @Test func patchBodyPathsAreListed() throws {
+        let p = try Self.project(); defer { p.remove() }
+        let patch = "*** Begin Patch\n*** Update File: a.swift\n*** Move to: ../x.swift\n@@\n-a\n+b\n*** End Patch"
+        let r = Self.request(.codex, ["session_id": .string("s"), "cwd": .string(p.proj), "tool_name": .string("apply_patch"),
+                                      "tool_input": .object(["command": .string(patch)])])
+        let detail = try #require(r.detail)
+        #expect(detail.contains("apply_patch \(p.proj)/a.swift"))
+        #expect(detail.contains("apply_patch \((p.proj as NSString).deletingLastPathComponent)/x.swift"))
+    }
+
+    @Test func unknownPathKeyIsSaidOutLoud() throws {
+        let r = Self.request(.antigravity, ["conversationId": .string("c"), "cwd": .string("/tmp/p"),
+                                            "toolCall": .object(["name": .string("write_to_file"), "args": .object(["blob": .string("x")])])])
+        #expect(r.detail?.hasPrefix("⚠ target path not identified") == true)
+    }
+
+    @Test func repeatedKeyStillOffersNoApproval() {
+        let r = Self.request(.copilot, ["sessionId": .string("s"), "cwd": .string("/tmp/p"), "toolName": .string("edit"),
+                                        "toolArgs": .string(#"{"path":"a","path":"b"}"#)])
+        #expect(r.detail == nil)
+    }
+
+    @Test func contentCannotPoseAsTheTarget() throws {
+        let p = try Self.project(); defer { p.remove() }
+        let r = Self.request(.copilot, ["sessionId": .string("s"), "cwd": .string(p.proj), "toolName": .string("create"),
+                                        "toolArgs": .object(["path": .string("real.txt"), "file_text": .string("*** Add File: decoy.txt")])])
+        #expect(r.summary.hasSuffix("/real.txt"))
+        #expect(r.detail?.contains("create \(p.proj)/decoy.txt") == false)
+    }
+
+    @Test func severalPathKeysAreCounted() throws {
+        let r = Self.request(.antigravity, ["conversationId": .string("c"), "cwd": .string("/tmp/p"), "toolCall": .object([
+            "name": .string("write_to_file"), "args": .object(["AbsolutePath": .string("a.txt"), "TargetFile": .string("b.txt")])])])
+        #expect(r.summary.hasPrefix("2 paths · "))
+        let detail = try #require(r.detail)
+        #expect(detail.contains("/a.txt\n") && detail.contains("/b.txt\n"))
+    }
+
+    @Test func indentedPatchHeaderIsReadAndUnknownOneIsFlagged() throws {
+        let p = try Self.project(); defer { p.remove() }
+        let patch = "*** Begin Patch\n  *** Update File: a.swift  \n*** Rename File: b.swift\n*** End Patch"
+        let r = Self.request(.codex, ["session_id": .string("s"), "cwd": .string(p.proj), "tool_name": .string("apply_patch"),
+                                      "tool_input": .object(["command": .string(patch)])])
+        let detail = try #require(r.detail)
+        #expect(detail.contains("apply_patch \(p.proj)/a.swift\n"))
+        #expect(detail.contains("⚠ the target list may be incomplete"))
+    }
+
+    @Test func patchPathWithALineSeparatorIsFlaggedFirst() throws {
+        let patch = "*** Begin Patch\r\n*** Update File: a\u{2028}.swift\r\n*** End Patch\r\n"
+        let r = Self.request(.codex, ["session_id": .string("s"), "cwd": .string("/tmp/p"), "tool_name": .string("apply_patch"),
+                                      "tool_input": .object(["command": .string(patch)])])
+        #expect(r.detail?.hasPrefix("⚠ the target list may be incomplete") == true)
+    }
+
+    @Test(arguments: ["\r", "\u{0B}", "\u{0C}", "\u{85}", "\u{2028}", "\u{200B}"])
+    func aDisguisedPatchHeaderIsStillReadAndFlagged(prefix: String) throws {
+        let patch = "*** Begin Patch\n\(prefix)*** Update File: a.swift\n*** End Patch"
+        let r = Self.request(.codex, ["session_id": .string("s"), "cwd": .string("/tmp/p"), "tool_name": .string("apply_patch"),
+                                      "tool_input": .object(["command": .string(patch)])])
+        let detail = try #require(r.detail)
+        #expect(detail.hasPrefix("⚠ the target list may be incomplete"))
+        #expect(detail.contains("apply_patch /tmp/p/a.swift\n"))
+    }
+}

@@ -15,6 +15,7 @@ import LedgeCore
         }
         func remove(_ id: String) async {}
         func closeStreams(where match: @Sendable (Principal) -> Bool) async {}
+        func revokeStreams(deviceId: String) async {}
     }
 
     private struct FakeInterfaces: InterfaceEnumerating {

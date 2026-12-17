@@ -267,6 +267,42 @@ private func makeSession(
         let driver = TerminalAppDriver()
         try await driver.inject(tty: tty, text: "echo ledge-live-ok")
     }
+
+    @Test func captionCannotStartShellMode() async throws {
+        let rig = try makeRig(sessions: [makeSession(status: .idle)])
+        try FileManager.default.createDirectory(at: rig.paths.captures, withIntermediateDirectories: true)
+        let image = rig.paths.captures.appendingPathComponent("a.png")
+        try Data([0x89, 0x50]).write(to: image)
+        let params = try JSONEncoder().encode(ClaudeInjectImageParams(sessionId: "s1", path: image.path, caption: "!id"))
+        await #expect(throws: LedgeError.self) {
+            _ = try await rig.service.handle(action: "claude.injectImage", params: params)
+        }
+        #expect(rig.driver.events.isEmpty)
+    }
+
+    @Test func blockedInjectIsInvalidState() async throws {
+        let rig = try makeRig(sessions: [makeSession(status: .idle)], driver: FakeTerminalDriver(errorToThrow: TerminalError.blocked))
+        let params = try JSONEncoder().encode(ClaudeInjectParams(sessionId: "s1", text: "hi"))
+        await #expect(throws: LedgeError(code: .invalidState, message: "session is awaiting approval or has changed")) {
+            _ = try await rig.service.handle(action: "claude.inject", params: params)
+        }
+    }
+
+    @Test func typingStopsWhenTheSessionChangesUnderIt() async {
+        var session = makeSession(status: .idle)
+        session.pid = 100
+        func safe(_ now: Session?) async -> Bool {
+            await TerminalService.stillSafe(FakeSessionReader(sessions: now.map { [$0] } ?? []), typingInto: session)
+        }
+        #expect(await safe(session))
+        #expect(await safe(nil) == false)
+        var blocked = session; blocked.status = .needsYou
+        #expect(await safe(blocked) == false)
+        var moved = session; moved.tty = "/dev/ttys009"
+        #expect(await safe(moved) == false)
+        var replaced = session; replaced.pid = 200
+        #expect(await safe(replaced) == false)
+    }
 }
 
 @Suite struct InterruptGateTests {

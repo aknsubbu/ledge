@@ -16,7 +16,10 @@ public final class RepoService: LedgeService, @unchecked Sendable {
     private static let maxDepth = 2
     private static let maxOutputBytes = 4096
     private static let gitEnv = ["GIT_OPTIONAL_LOCKS": "0", "GIT_TERMINAL_PROMPT": "0", "GIT_ATTR_NOSYSTEM": "1"]
-    private static let riskyLocalConfig = "^(filter\\.|include\\.|includeif\\.)"
+    /// Status and probe only; `push` needs transports. A repo-local `protocol.<name>.allow` outranks
+    /// `-c protocol.allow=never`, so only the environment variable closes every transport.
+    private static let statusEnv = gitEnv.merging(["GIT_ALLOW_PROTOCOL": "", "GIT_NO_LAZY_FETCH": "1"]) { $1 }
+    private static let riskyLocalConfig = "^(filter\\.|include\\.|includeif\\.|lfs\\.extension\\.|lfs\\.customtransfer\\.)"
 
     private let git: any GitRunning
     private let enumerator: any RepoEnumerating
@@ -129,7 +132,7 @@ public final class RepoService: LedgeService, @unchecked Sendable {
             return
         }
         let note = timedOut > 0 ? "\(timedOut) repo\(timedOut == 1 ? "" : "s") timed out" : nil
-        lock.withLock { rows = Self.sorted(found); scanned = Set(repos); message = note; scannedAt = Int(clock.now().timeIntervalSince1970) }
+        lock.withLock { rows = Self.sorted(found); scanned = Set(found.map(\.path)); message = note; scannedAt = Int(clock.now().timeIntervalSince1970) }
         await publishCurrent(hub)
     }
 
@@ -158,7 +161,7 @@ public final class RepoService: LedgeService, @unchecked Sendable {
             // in other config, and -c cannot disable unknown names. Skip any repo that defines them.
             let probe = try await withTimeout(Self.perRepoTimeout) {
                 try await self.git.run(["-C", path, "config", "--show-scope", "--get-regexp", Self.riskyLocalConfig],
-                                       env: Self.gitEnv, timeout: Self.perRepoTimeout)
+                                       env: Self.statusEnv, timeout: Self.perRepoTimeout)
             }
             // 1 = no match anywhere. 0 = matches: fine if all are user-level (e.g. git-lfs in global config), risky if
             // any comes from the repo (local or worktree scope). Anything else = unreadable.
@@ -170,7 +173,7 @@ public final class RepoService: LedgeService, @unchecked Sendable {
             default: return .failed
             }
             let r = try await withTimeout(Self.perRepoTimeout) {
-                try await self.git.run(args, env: Self.gitEnv, timeout: Self.perRepoTimeout)
+                try await self.git.run(args, env: Self.statusEnv, timeout: Self.perRepoTimeout)
             }
             guard r.status == 0 else { return .failed }
             let s = PorcelainV2.parse(r.stdout)

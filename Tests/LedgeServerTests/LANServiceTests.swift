@@ -39,6 +39,10 @@ import LedgeCore
         func closeStreams(where match: @Sendable (Principal) -> Bool) async {
             lock.withLock { _closedCount += 1 }
         }
+
+        func revokeStreams(deviceId: String) async {
+            lock.withLock { _closedCount += 1 }
+        }
     }
 
     private final class FakeInterfaces: InterfaceEnumerating, @unchecked Sendable {
