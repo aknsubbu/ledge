@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { request } from '../../store/api'
-import { resync, useSlice, useStore } from '../../store/store'
+import { resync, toast, useClient, useSlice, useStore } from '../../store/store'
 import { createConnectionMonitor } from './connection'
 import type { ConnState } from './connection'
 import { DisconnectBanner } from './DisconnectBanner'
 import { installGestureGuards } from './gestures'
-import { acquireWakeLock, isVideoFallbackEnabled, releaseWakeLock } from './wakeLock'
+import { acquireWakeLock, isVideoFallbackEnabled, releaseWakeLock, subscribeWakeStatus, wakeStatus } from './wakeLock'
 
 async function probeMac() {
   if (!navigator.onLine) throw new Error('Network is offline')
@@ -20,7 +20,7 @@ export function PwaRuntime() {
   const lan = useSlice('lan').data
   const isStandalone = (navigator as Navigator & { standalone?: boolean }).standalone === true ||
     window.matchMedia?.('(display-mode: standalone)').matches === true
-  const isLanClient = lan === undefined ? isStandalone : lan.port === undefined
+  const isLanClient = useClient().kind === 'lan' || (lan === undefined ? isStandalone : lan.port === undefined)
   const monitor = useRef<ReturnType<typeof createConnectionMonitor> | null>(null)
   const [state, setState] = useState<ConnState>({ online: true, showBanner: false })
 
@@ -33,13 +33,12 @@ export function PwaRuntime() {
     monitor.current = connection
     const unsubscribe = connection.subscribe(setState)
     connection.start()
-    const acquireIfEnabled = () => {
-      if (isVideoFallbackEnabled()) void acquireWakeLock()
-    }
-    acquireIfEnabled()
-    document.addEventListener('visibilitychange', acquireIfEnabled)
+    const stopWatching = subscribeWakeStatus(() => {
+      if (wakeStatus() === 'needs-tap') toast('Tap Ledge to resume keeping the screen on.')
+    })
+    if (isVideoFallbackEnabled()) void acquireWakeLock({ automatic: true })
     return () => {
-      document.removeEventListener('visibilitychange', acquireIfEnabled)
+      stopWatching()
       void releaseWakeLock()
       removeGuards?.()
       unsubscribe()

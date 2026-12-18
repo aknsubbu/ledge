@@ -3,11 +3,51 @@ import { afterEach, expect, test, vi } from 'vitest'
 import * as store from '../../store/store'
 import { fx } from '../../test/harness'
 import { PwaRuntime } from './PwaRuntime'
+import { setVideoFallbackEnabled, wakeStatus } from './wakeLock'
 
 afterEach(() => {
+  localStorage.removeItem('ledge.keepawake.video')
+  store.useToast.setState({ message: undefined })
   store.useStore.setState(store.useStore.getInitialState())
   vi.restoreAllMocks()
   vi.useRealTimers()
+})
+
+test('prompts for a fresh tap if Safari blocks playback after a reload', async () => {
+  const play = vi.spyOn(HTMLMediaElement.prototype, 'play')
+    .mockRejectedValueOnce(new DOMException('Blocked', 'NotAllowedError'))
+    .mockResolvedValue()
+  vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {})
+  setVideoFallbackEnabled(true)
+  store.useStore.setState({ slices: { appinfo: fx('appinfo', 'lan-view') } })
+  const app = render(<PwaRuntime />)
+  await act(async () => {})
+  expect(store.useToast.getState().message).toMatch(/Tap Ledge/)
+  await act(async () => fireEvent.click(document.body))
+  expect(play).toHaveBeenCalledTimes(2)
+  expect(wakeStatus()).toBe('video')
+  app.unmount()
+})
+
+test('restores a saved LAN wake preference across page cache and stops on unmount', async () => {
+  const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue()
+  const pause = vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {})
+  setVideoFallbackEnabled(true)
+  store.useStore.setState({ slices: { appinfo: fx('appinfo', 'lan-view') } })
+  const app = render(<PwaRuntime />)
+  await act(async () => {})
+  expect(wakeStatus()).toBe('video')
+  window.dispatchEvent(new Event('pagehide'))
+  expect(pause).toHaveBeenCalledOnce()
+  expect(document.querySelector('video')).toBeNull()
+  await act(async () => { window.dispatchEvent(new Event('pageshow')) })
+  expect(wakeStatus()).toBe('video')
+  expect(play).toHaveBeenCalledTimes(2)
+  app.unmount()
+  expect(wakeStatus()).toBe('off')
+  window.dispatchEvent(new Event('pageshow'))
+  expect(play).toHaveBeenCalledTimes(2)
+  expect(document.querySelector('video')).toBeNull()
 })
 
 test('applies gesture guards to the LAN stage and dispatches the existing manual resync', async () => {

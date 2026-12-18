@@ -81,7 +81,7 @@ Merged by the other agent since the last handoff (all gates re-run and green by 
 | Task | State |
 |---|---|
 | L2 (iPad settings and pairing UI) | Merged. Physical iPad verification remains with I6. |
-| L3 (PWA client) | Foundation merged with the manifest, safe areas, gesture guards, native Wake Lock, and manual reconnect. P4 still gates automatic SSE resume, any bearer fallback, and plain-HTTP keep-awake playback. |
+| L3 (PWA client) | Includes native Wake Lock and an opt-in silent video fallback for HTTP. Physical iPad Auto-Lock verification is pending. P4 still gates automatic SSE resume and any bearer fallback. |
 | I1 (app foundation) | Merged. The start audit covered all 30 services, including substituted failure-path adapters where available. An exhaustive per-service fault audit remains open. |
 | I2 (system and Dev verification) | Harness and parser checks merged. All 11 live System comparisons passed. The December 6 Dev rerun passed after correcting the `top` sampling window and handling foreign-owned PIDs with restricted task metrics. See the [system verification report](qa/system-verify.md). |
 | I3 (Claude ingest and live harness) | Shared ingest wiring and fixture harness merged. Two in-process tests, seven socket-backed fixture scenarios, and the fixture installer preview passed. Owner-run Claude checks and a real driver remain open. See [I3 report](qa/e2e-claude-report.md). |

@@ -1,20 +1,19 @@
 import { act as flush, fireEvent, screen, waitFor, within } from '@testing-library/react'
-import { beforeEach, expect, test, vi } from 'vitest'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { ConfirmDialog } from '../../../components/ConfirmDialog'
 import { Toast } from '../../../components/Toast'
 import type { LanSlice, SettingsSlice } from '../../../contract'
-import { acquireWakeLock, isVideoFallbackEnabled, releaseWakeLock, setVideoFallbackEnabled } from '../../../lib/pwa/wakeLock'
+import { releaseWakeLock } from '../../../lib/pwa/wakeLock'
 import { useStore, useToast } from '../../../store/store'
 import { fx, renderScreen } from '../../../test/harness'
 import SettingsScreen from '..'
 const openCategory = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
 
-vi.mock('../../../lib/pwa/wakeLock', () => ({
-  acquireWakeLock: vi.fn(),
-  isVideoFallbackEnabled: vi.fn(),
-  releaseWakeLock: vi.fn(),
-  setVideoFallbackEnabled: vi.fn(),
-}))
+afterEach(async () => {
+  await releaseWakeLock()
+  localStorage.removeItem('ledge.keepawake.video')
+  vi.restoreAllMocks()
+})
 
 const settings = () => (fx('settings').data as SettingsSlice)
 const lanFixture = () => (fx('lan').data as LanSlice)
@@ -191,25 +190,33 @@ test('shows a listener failure and leaves its configuration available', () => {
 })
 
 test('LAN clients only see their own keep-awake control', async () => {
-  vi.mocked(isVideoFallbackEnabled).mockReturnValue(false)
-  vi.mocked(acquireWakeLock).mockResolvedValue('unavailable')
+  const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockRejectedValueOnce(new Error('Blocked')).mockResolvedValue()
+  const pause = vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {})
   const { actCalls } = renderAccess({ enabled: true })
   expect(screen.queryByRole('radiogroup', { name: 'Display mode' })).toBeNull()
   expect(screen.queryByRole('button', { name: 'Pair a device' })).toBeNull()
   expect(screen.queryByText('Paired devices')).toBeNull()
   expect(screen.getByText('Display mode, pairing and devices are managed on the Mac.')).toBeTruthy()
   await flush(async () => fireEvent.click(screen.getByRole('switch', { name: 'Keep screen on' })))
-  expect(setVideoFallbackEnabled).toHaveBeenCalledWith(true)
-  expect(screen.getByText('Use HTTPS for a secure keep-awake')).toBeTruthy()
+  expect(localStorage.getItem('ledge.keepawake.video')).toBe('true')
+  expect(screen.getByText(/screen may lock/i)).toBeTruthy()
+  await flush(async () => fireEvent.click(screen.getByRole('button', { name: 'Try again' })))
+  expect(play).toHaveBeenCalledTimes(2)
+  expect(screen.getByText(/Silent video playing/)).toBeTruthy()
+  openCategory('City')
+  openCategory('Display & iPad access')
+  expect(screen.getByText(/Silent video playing/)).toBeTruthy()
+  expect(play).toHaveBeenCalledTimes(2)
   await flush(async () => fireEvent.click(screen.getByRole('switch', { name: 'Keep screen on' })))
-  expect(setVideoFallbackEnabled).toHaveBeenCalledWith(false)
-  expect(releaseWakeLock).toHaveBeenCalledOnce()
+  expect(localStorage.getItem('ledge.keepawake.video')).toBe('false')
+  expect(pause).toHaveBeenCalled()
+  expect(document.querySelector('video')).toBeNull()
   expect(actCalls).toEqual([])
 })
 
 test('the real Settings screen leaves the iPad switch usable without enabling Mac fields', async () => {
-  vi.mocked(isVideoFallbackEnabled).mockReturnValue(false)
-  vi.mocked(acquireWakeLock).mockResolvedValue('wakelock')
+  const sentinel = Object.assign(new EventTarget(), { released: false, release: vi.fn(async () => {}) })
+  vi.stubGlobal('navigator', { wakeLock: { request: async () => sentinel } })
   const appinfo = fx('appinfo')
   const { actCalls } = renderScreen(<SettingsScreen />, {
     slices: {

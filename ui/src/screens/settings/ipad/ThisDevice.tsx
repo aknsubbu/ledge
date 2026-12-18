@@ -1,41 +1,41 @@
-import { useState } from 'react'
-import { acquireWakeLock, isVideoFallbackEnabled, releaseWakeLock, setVideoFallbackEnabled } from '../../../lib/pwa/wakeLock'
-import type { WakeMode } from '../../../lib/pwa/wakeLock'
+import { useSyncExternalStore } from 'react'
+import {
+  acquireWakeLock,
+  releaseWakeLock,
+  setVideoFallbackEnabled,
+  subscribeWakeStatus,
+  wakeStatus,
+} from '../../../lib/pwa/wakeLock'
 
-const messages: Record<WakeMode, string> = {
+const messages = {
+  starting: 'Requesting screen wake lock…',
   wakelock: 'Screen Wake Lock active',
-  video: 'Video fallback active',
-  unavailable: 'Keep-awake unavailable',
+  video: 'Silent video playing to keep the screen on.',
+  'needs-tap': 'Keep-awake paused. Tap to resume or the screen may lock.',
+  unavailable: 'Keep-awake paused. The screen may lock.',
 }
 
 export function ThisDevice() {
-  const [enabled, setEnabled] = useState(isVideoFallbackEnabled)
-  const [mode, setMode] = useState<WakeMode>()
-  const [busy, setBusy] = useState(false)
-
-  async function toggle() {
-    const next = !enabled
-    setVideoFallbackEnabled(next)
-    setEnabled(next)
-    setMode(undefined)
-    setBusy(true)
-    try {
-      if (next) setMode(await acquireWakeLock())
-      else await releaseWakeLock()
-    } finally {
-      setBusy(false)
-    }
+  const status = useSyncExternalStore(subscribeWakeStatus, wakeStatus)
+  const paused = status === 'needs-tap' || status === 'unavailable'
+  function toggle(enabled: boolean) {
+    setVideoFallbackEnabled(enabled)
+    if (enabled) void acquireWakeLock()
+    else void releaseWakeLock()
   }
 
   return (
     <div className="row">
       <h3>This device</h3>
       <label className="ipad-switch">
-        <input type="checkbox" role="switch" checked={enabled} disabled={busy} onChange={() => void toggle()} />
+        <input type="checkbox" role="switch" checked={status !== 'off'} onChange={(e) => toggle(e.target.checked)} />
         Keep screen on
       </label>
-      {mode && <p className="m" role="status">{messages[mode]}</p>}
-      {(mode === 'video' || mode === 'unavailable') && <p className="m">Use HTTPS for a secure keep-awake</p>}
+      {status !== 'off' && <p className="m" role="status">{messages[status]}</p>}
+      {paused && <button type="button" onClick={() => toggle(true)}>Try again</button>}
+      {(!navigator.wakeLock || status === 'video' || paused) && (
+        <p className="m">Silent video may interrupt other audio. Use HTTPS for native screen wake lock.</p>
+      )}
     </div>
   )
 }
