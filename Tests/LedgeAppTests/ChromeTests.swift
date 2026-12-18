@@ -77,7 +77,10 @@ struct ChromeTests {
             Approval(id: id, sessionId: "shared", tool: "test", summary: "test", cwd: "/tmp/project",
                      createdAt: 1, deadlineAt: 51, state: .pending, agent: agent)
         }
-        let slice = ClaudeSlice(sessions: [session(.needsYou)], approvals: [
+        var codex = session(.needsYou)
+        codex.id = "shared"
+        codex.agent = .codex
+        let slice = ClaudeSlice(sessions: [session(.needsYou), codex], approvals: [
             request("a", .grok), request("b", .grok), request("c", .codex),
             request("d", .antigravity), request("e", .copilot), request("f", nil), request("g", .claude)
         ])

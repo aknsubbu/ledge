@@ -85,12 +85,12 @@ public enum HookMain {
             }
         }
 
-        let (claudePid, tty) = ClaudeAncestry.discover(parent: getppid(), shimPid: getpid(), tree: tree)
+        let (claudePid, tty) = agent == .codex ? (nil, nil) : ClaudeAncestry.discover(parent: getppid(), shimPid: getpid(), tree: tree)
         let tmux = (env["TMUX"] ?? "").isEmpty == false
         let body = HookEnvelope.hook(event: event, payload: payload, claudePid: claudePid, tty: tty,
                                      termProgram: env["TERM_PROGRAM"], tmux: tmux, tsNs: HookEnvelope.unixNs(), agent: agent)
 
-        let isDecision = agent != nil || event == "PermissionRequest"
+        let isDecision = HookIngest.requiresDecision(event: event, agent: agent)
         let overall = Deadline.after(isDecision ? wait : connectCap)
         let reply = UDSClient.post(socketPath: ShimPaths.ingestSocket(env: env), urlPath: "/ingest/hook", body: body,
                                    overall: overall, connectCap: connectCap,

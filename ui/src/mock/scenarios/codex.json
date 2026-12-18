@@ -1,0 +1,4 @@
+{
+  "description": "Two live Codex sessions alongside Claude, with one pending Codex approval.",
+  "variants": { "claude": "codex", "usage": "agents" }
+}

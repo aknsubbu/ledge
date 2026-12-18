@@ -79,6 +79,7 @@ enum Fixture {
         defer { h.server.shutdown() }
         let cases: [(String, AgentKind?, Int)] = [
             ("PreToolUse", .grok, 200), ("permissionRequest", .copilot, 200),
+            ("PreToolUse", .codex, 204), ("Stop", .codex, 204), ("PermissionRequest", .codex, 200),
             ("PreToolUse", nil, 204), ("PreToolUse", .claude, 204),
         ]
         for (event, agent, status) in cases {

@@ -160,9 +160,10 @@ describe('Settings screen', () => {
     const steps = Array.from(container.querySelectorAll('[data-section="claude"] details li'))
     expect(steps.map((step) => step.textContent)).toEqual([
       'Review the permissions you want to grant Ledge in Settings.',
-      'Choose Connect to Claude Code and review the settings diff.',
+      'Choose Connect for Claude or Codex and review the settings diff.',
       'Confirm your review and select Apply.',
-      'Start a new Claude Code session and check that it appears in Ledge.',
+      'In Codex, open /hooks to review and trust Ledge’s hooks.',
+      'Start a new session and check the AI tab in Ledge.',
     ])
   })
 
@@ -283,7 +284,7 @@ describe('Settings screen', () => {
     expect(order).toEqual(['claude', 'codex', 'copilot', 'antigravity', 'grok'])
     const byAgent = (agent: string) => within(container.querySelector(`[data-agent="${agent}"]`) as HTMLElement)
     expect(
-      byAgent('codex').getByText('Codex will ask you to trust the hook, and again whenever Ledge changes it.'),
+      byAgent('codex').getByText(/live sessions and approvals.*trust.*\/hooks/),
     ).toBeTruthy()
     expect(
       byAgent('antigravity').getByText(

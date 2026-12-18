@@ -126,6 +126,11 @@ test('grabCallsCaptureThenDrawsImage', async () => {
   expect(ctx.getImageData).toHaveBeenCalled()
 })
 
+test('canvas only offers Claude sessions as image destinations', () => {
+  renderScreen(<Canvas />, { slices: { claude: fx('claude', 'codex') }, now: NOW })
+  expect(sendButtons().map((b) => b.textContent)).toEqual(['Send to docs'])
+})
+
 test('sendDisabledWithReasonWhenNoCanInject', () => {
   const env = claudeEnv((ss) => {
     ss.forEach((s) => (s.canInject = false))

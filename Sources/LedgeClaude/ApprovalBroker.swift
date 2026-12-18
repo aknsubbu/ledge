@@ -98,8 +98,8 @@ public actor ApprovalBroker {
     /// Resolves pending approvals of a session as `resolvedElsewhere`. `eventTs` limits it to approvals created before
     /// that event; `matchKey` to the same tool call. Returns how many were resolved.
     @discardableResult
-    public func sweep(sessionId: String, eventTs: Int?, matchKey: Int?) -> Int {
-        let ids = pendingIds(sessionId, agent: nil).filter { id in
+    public func sweep(sessionId: String, eventTs: Int?, matchKey: Int?, agent: AgentKind? = nil) -> Int {
+        let ids = pendingIds(sessionId, agent: agent).filter { id in
             guard let r = records[id] else { return false }
             if let eventTs, eventTs <= r.ts { return false }
             if let matchKey, r.matchKey != matchKey { return false }

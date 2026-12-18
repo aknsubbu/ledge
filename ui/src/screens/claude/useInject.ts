@@ -1,5 +1,6 @@
 import type { PromptTemplate, Session } from '../../contract'
 import { useConfirm } from '../../components/ConfirmDialog'
+import { isClaudeSession } from '../../lib/agents'
 import { act, toast, useSlice } from '../../store/store'
 
 // Injection is capped at 600 bytes (S2: longer text is wrapped in paste tags).
@@ -10,6 +11,7 @@ export function useInject() {
   const templates = useSlice('settings').data?.promptTemplates ?? []
 
   async function send(s: Session, template: PromptTemplate) {
+    if (!isClaudeSession(s)) return
     const body = template.text
     if (new TextEncoder().encode(body).length > MAX_PROMPT_BYTES) {
       toast('Prompt too long (max 600 bytes)')

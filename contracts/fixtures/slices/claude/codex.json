@@ -1,0 +1,63 @@
+{
+  "rev": 18,
+  "status": "ok",
+  "updatedAt": 1795694400,
+  "data": {
+    "sessions": [
+      {
+        "id": "codex:review",
+        "agent": "codex",
+        "terminal": "unknown",
+        "canInject": false,
+        "cwd": "/Users/me/Dev/ledge",
+        "project": "ledge",
+        "branch": "main",
+        "startedAt": 1795694000,
+        "lastEventAt": 1795694388,
+        "status": "needsYou",
+        "activity": "$ npm test",
+        "model": "gpt-5.4"
+      },
+      {
+        "id": "codex:build",
+        "agent": "codex",
+        "terminal": "unknown",
+        "canInject": false,
+        "cwd": "/Users/me/Dev/atlas",
+        "project": "atlas",
+        "branch": "feature/search",
+        "startedAt": 1795694100,
+        "lastEventAt": 1795694398,
+        "status": "working",
+        "activity": "$ swift build"
+      },
+      {
+        "id": "docs",
+        "terminal": "iterm",
+        "canInject": true,
+        "cwd": "/Users/me/Dev/docs",
+        "project": "docs",
+        "branch": "main",
+        "startedAt": 1795693800,
+        "lastEventAt": 1795694280,
+        "status": "idle",
+        "activity": "Session started",
+        "contextPct": 12
+      }
+    ],
+    "approvals": [
+      {
+        "id": "appr-codex",
+        "sessionId": "codex:review",
+        "tool": "Bash",
+        "summary": "$ npm test",
+        "detail": "{\"command\":\"npm test\"}",
+        "cwd": "/Users/me/Dev/ledge",
+        "createdAt": 1795694388,
+        "deadlineAt": 1795694438,
+        "state": "pending",
+        "agent": "codex"
+      }
+    ]
+  }
+}

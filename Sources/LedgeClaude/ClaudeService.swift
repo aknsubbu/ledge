@@ -40,8 +40,8 @@ public final class ClaudeService: LedgeService, @unchecked Sendable {
     public func hook(_ ingest: HookIngest) async -> HookReply {
         let registry = shared.registry
         let pending: HeldApproval?
-        if let agent = ingest.agent, agent != .claude {
-            if agent != .codex, !(await registry.isWatched()) { return HookReply(decision: .none) }
+        if let agent = ingest.agent, agent != .claude, agent != .codex {
+            if !(await registry.isWatched()) { return HookReply(decision: .none) }
             pending = await registry.hold(AgentRequest(ingest, agent: agent))
         } else {
             pending = await registry.ingest(ingest)
