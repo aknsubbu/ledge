@@ -487,6 +487,19 @@ describe('Settings screen', () => {
     expect(picker().selectedOptions[0]!.textContent).toBe('Reykjavík')
   })
 
+  it('keeps invalid custom coordinates visible when returning to City', async () => {
+    mount({ slices: slices(), respond: responder() })
+    await flush()
+    openCategory('City')
+    fireEvent.change(picker(), { target: { value: 'other' } })
+    fireEvent.change(screen.getByLabelText('Latitude'), { target: { value: '999' } })
+    openCategory('Approval')
+    expect(screen.getByRole('button', { name: 'City' }).getAttribute('aria-description')).toContain('Check fields')
+    openCategory('City')
+    expect((screen.getByLabelText('Latitude') as HTMLInputElement).value).toBe('999')
+    expect(screen.getByRole('alert')).toBeTruthy()
+  })
+
   it('otherCityShowsTheManualFields', async () => {
     mount({ slices: slices(), respond: responder() })
     openCategory('City')

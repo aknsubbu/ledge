@@ -9,7 +9,10 @@ export function City({ d }: SectionProps) {
   const readOnly = useSettingsReadOnly()
   const city = d.draft.city
   const listed = findCity(city ?? DEFAULT_CITY)
-  const [other, setOther] = useState(false)
+  const [other, setOther] = useState(() => {
+    const matchesPreset = city && listed && listed.lat === city.lat && listed.lon === city.lon
+    return d.errors.some((e) => e.path.startsWith('/city')) || (d.changed.includes('city') && !matchesPreset)
+  })
 
   const pick = (value: string) => {
     setOther(value === OTHER)

@@ -229,6 +229,18 @@ test('the real Settings screen leaves the iPad switch usable without enabling Ma
   expect(actCalls).toEqual([])
 })
 
+test('discarding from another category clears HTTPS edits', () => {
+  renderScreen(<SettingsScreen />, { slices: { settings: fx('settings'), lan: fx('lan') } })
+  openCategory('Display & iPad access')
+  fireEvent.change(screen.getByRole('textbox', { name: 'Additional hostnames' }), { target: { value: 'draft.local' } })
+  openCategory('Approval')
+  expect(screen.getByRole('status').textContent).toContain('Unsaved changes')
+  fireEvent.click(screen.getByRole('button', { name: 'Discard' }))
+  openCategory('Display & iPad access')
+  expect((screen.getByRole('textbox', { name: 'Additional hostnames' }) as HTMLInputElement).value)
+    .toBe(settings().lan?.hostnames.join(', '))
+})
+
 test('saving a dirty Settings form preserves display and HTTPS changes received meanwhile', async () => {
   const initial = settings()
   const { actCalls } = renderScreen(<SettingsScreen />, {
