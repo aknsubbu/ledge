@@ -2,24 +2,23 @@ import { useSyncExternalStore } from 'react'
 import {
   acquireWakeLock,
   releaseWakeLock,
-  setVideoFallbackEnabled,
+  setKeepAwakeEnabled,
   subscribeWakeStatus,
+  supportsWakeLock,
   wakeStatus,
 } from '../../../lib/pwa/wakeLock'
 
 const messages = {
   starting: 'Requesting screen wake lock…',
   wakelock: 'Screen Wake Lock active',
-  video: 'Silent video playing to keep the screen on.',
-  'needs-tap': 'Keep-awake paused. Tap to resume or the screen may lock.',
   unavailable: 'Keep-awake paused. The screen may lock.',
 }
 
 export function ThisDevice() {
   const status = useSyncExternalStore(subscribeWakeStatus, wakeStatus)
-  const paused = status === 'needs-tap' || status === 'unavailable'
+  const supported = supportsWakeLock()
   function toggle(enabled: boolean) {
-    setVideoFallbackEnabled(enabled)
+    setKeepAwakeEnabled(enabled)
     if (enabled) void acquireWakeLock()
     else void releaseWakeLock()
   }
@@ -28,14 +27,20 @@ export function ThisDevice() {
     <div className="row">
       <h3>This device</h3>
       <label className="ipad-switch">
-        <input type="checkbox" role="switch" checked={status !== 'off'} onChange={(e) => toggle(e.target.checked)} />
+        <input type="checkbox" role="switch" disabled={!supported} checked={supported && status !== 'off'}
+          onChange={(e) => toggle(e.target.checked)} />
         Keep screen on
       </label>
-      {status !== 'off' && <p className="m" role="status">{messages[status]}</p>}
-      {paused && <button type="button" onClick={() => toggle(true)}>Try again</button>}
-      {(!navigator.wakeLock || status === 'video' || paused) && (
-        <p className="m">Silent video may interrupt other audio. Use HTTPS for native screen wake lock.</p>
+      {!supported && (
+        <p className="m">
+          {window.isSecureContext
+            ? 'This browser doesn’t support screen wake lock.'
+            : 'To use this switch, enable HTTPS on the Mac and open the secure Ledge address on this iPad.'}
+          {' '}You can also adjust Auto-Lock in iPad Settings → Display &amp; Brightness.
+        </p>
       )}
+      {status !== 'off' && <p className="m" role="status">{messages[status]}</p>}
+      {status === 'unavailable' && <button type="button" onClick={() => void acquireWakeLock()}>Try again</button>}
     </div>
   )
 }

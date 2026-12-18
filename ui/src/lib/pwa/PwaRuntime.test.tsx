@@ -3,51 +3,49 @@ import { afterEach, expect, test, vi } from 'vitest'
 import * as store from '../../store/store'
 import { fx } from '../../test/harness'
 import { PwaRuntime } from './PwaRuntime'
-import { setVideoFallbackEnabled, wakeStatus } from './wakeLock'
+import { wakeStatus } from './wakeLock'
 
 afterEach(() => {
   localStorage.removeItem('ledge.keepawake.video')
-  store.useToast.setState({ message: undefined })
+  localStorage.removeItem('ledge.keepawake')
   store.useStore.setState(store.useStore.getInitialState())
   vi.restoreAllMocks()
   vi.useRealTimers()
 })
 
-test('prompts for a fresh tap if Safari blocks playback after a reload', async () => {
-  const play = vi.spyOn(HTMLMediaElement.prototype, 'play')
-    .mockRejectedValueOnce(new DOMException('Blocked', 'NotAllowedError'))
-    .mockResolvedValue()
-  vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {})
-  setVideoFallbackEnabled(true)
+test('a previous HTTP opt-in never starts media on reload, tap or page restore', async () => {
+  const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue()
+  localStorage.setItem('ledge.keepawake.video', 'true')
   store.useStore.setState({ slices: { appinfo: fx('appinfo', 'lan-view') } })
   const app = render(<PwaRuntime />)
-  await act(async () => {})
-  expect(store.useToast.getState().message).toMatch(/Tap Ledge/)
   await act(async () => fireEvent.click(document.body))
-  expect(play).toHaveBeenCalledTimes(2)
-  expect(wakeStatus()).toBe('video')
+  window.dispatchEvent(new Event('pagehide'))
+  await act(async () => { window.dispatchEvent(new Event('pageshow')) })
+  await act(async () => fireEvent.click(document.body))
+  expect(play).not.toHaveBeenCalled()
+  expect(document.querySelector('audio, video')).toBeNull()
+  expect(wakeStatus()).toBe('off')
   app.unmount()
 })
 
-test('restores a saved LAN wake preference across page cache and stops on unmount', async () => {
-  const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue()
-  const pause = vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {})
-  setVideoFallbackEnabled(true)
+test('restores a native lock across page cache and stops on unmount', async () => {
+  const release = vi.fn(async () => {})
+  const request = vi.fn(async () => Object.assign(new EventTarget(), { released: false, release }))
+  vi.stubGlobal('navigator', { wakeLock: { request }, onLine: true })
   store.useStore.setState({ slices: { appinfo: fx('appinfo', 'lan-view') } })
   const app = render(<PwaRuntime />)
   await act(async () => {})
-  expect(wakeStatus()).toBe('video')
+  expect(wakeStatus()).toBe('wakelock')
   window.dispatchEvent(new Event('pagehide'))
-  expect(pause).toHaveBeenCalledOnce()
-  expect(document.querySelector('video')).toBeNull()
+  expect(release).toHaveBeenCalledOnce()
   await act(async () => { window.dispatchEvent(new Event('pageshow')) })
-  expect(wakeStatus()).toBe('video')
-  expect(play).toHaveBeenCalledTimes(2)
+  expect(wakeStatus()).toBe('wakelock')
+  expect(request).toHaveBeenCalledTimes(2)
   app.unmount()
   expect(wakeStatus()).toBe('off')
   window.dispatchEvent(new Event('pageshow'))
-  expect(play).toHaveBeenCalledTimes(2)
-  expect(document.querySelector('video')).toBeNull()
+  expect(request).toHaveBeenCalledTimes(2)
+  expect(release).toHaveBeenCalledTimes(2)
 })
 
 test('applies gesture guards to the LAN stage and dispatches the existing manual resync', async () => {

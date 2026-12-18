@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from 'vitest'
-import { acquireWakeLock, isVideoFallbackEnabled, releaseWakeLock, setVideoFallbackEnabled, wakeStatus } from './wakeLock'
+import { acquireWakeLock, isKeepAwakeEnabled, releaseWakeLock, setKeepAwakeEnabled, wakeStatus } from './wakeLock'
 
 function fakeWakeLock() {
   const doc = document.implementation.createHTMLDocument()
@@ -52,79 +52,34 @@ test('manual release stops automatic reacquisition', async () => {
 afterEach(() => {
   vi.restoreAllMocks()
   localStorage.removeItem('ledge.keepawake.video')
+  localStorage.removeItem('ledge.keepawake')
 })
 
-function mockVideo() {
-  const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue()
-  const pause = vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {})
-  return { play, pause }
-}
-
-test('HTTP starts a single inline clip in the tap and rewinds without native looping', async () => {
-  const { doc } = fakeWakeLock()
-  const { play, pause } = mockVideo()
-  const env = { doc, nav: {} as Navigator }
-  const first = acquireWakeLock(env)
-  expect(play).toHaveBeenCalledOnce()
-  expect(await Promise.all([first, acquireWakeLock(env)])).toEqual(['video', 'video'])
-  expect(doc.querySelectorAll('video')).toHaveLength(1)
-  const video = doc.querySelector('video')!
-  expect(video.playsInline).toBe(true)
-  expect(video.muted).toBe(false)
-  expect(video.loop).toBe(false)
-  expect(video.src).toMatch(/^data:video\/mp4/)
-  Object.defineProperty(video, 'duration', { value: 12 })
-  video.currentTime = 11
-  video.dispatchEvent(new Event('timeupdate'))
-  expect(video.currentTime).toBe(0)
-  await releaseWakeLock(doc)
-  expect(pause).toHaveBeenCalledOnce()
-  expect(doc.querySelector('video')).toBeNull()
-  expect(wakeStatus(doc)).toBe('off')
-})
-
-test('native rejection falls back and playback interruptions clear the active status', async () => {
-  const { doc, nav, request } = fakeWakeLock()
-  const { play } = mockVideo()
-  request.mockRejectedValueOnce(new DOMException('Permission denied', 'NotAllowedError'))
-  expect(await acquireWakeLock({ doc, nav })).toBe('video')
-  doc.querySelector('video')!.dispatchEvent(new Event('pause'))
-  expect(wakeStatus(doc)).toBe('needs-tap')
-  expect(doc.querySelector('video')).toBeNull()
-  doc.dispatchEvent(new Event('click'))
-  expect(play).toHaveBeenCalledTimes(2)
-  await releaseWakeLock(doc)
-  doc.dispatchEvent(new Event('click'))
-  expect(play).toHaveBeenCalledTimes(2)
-})
-
-test('an automatic native request does not start media without opt-in', async () => {
-  const { doc, nav, request } = fakeWakeLock()
-  const { play } = mockVideo()
-  request.mockRejectedValueOnce(new Error('Denied'))
-  expect(await acquireWakeLock({ doc, nav, automatic: true })).toBe('unavailable')
-  doc.dispatchEvent(new Event('click'))
-  expect(play).not.toHaveBeenCalled()
-  expect(await acquireWakeLock({ doc, nav })).toBe('video')
-  await releaseWakeLock(doc)
-})
-
-test('blocked playback retries on a tap and releases on hide', async () => {
+test('an old video opt-in cannot start playback on HTTP, including on taps and resume', async () => {
   const { doc, setVisibility } = fakeWakeLock()
-  const { play } = mockVideo()
-  play.mockRejectedValueOnce(new DOMException('Tap required', 'NotAllowedError'))
-  const env = { doc, nav: {} as Navigator }
-  expect(await acquireWakeLock(env)).toBe('unavailable')
-  expect(doc.querySelector('video')).toBeNull()
-  doc.dispatchEvent(new Event('click'))
-  expect(await acquireWakeLock(env)).toBe('video')
+  const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue()
+  localStorage.setItem('ledge.keepawake.video', 'true')
+  expect(await acquireWakeLock({ doc, nav: {} as Navigator })).toBe('unavailable')
   setVisibility('hidden')
-  expect(doc.querySelector('video')).toBeNull()
   setVisibility('visible')
-  expect(play).toHaveBeenCalledTimes(3)
+  doc.dispatchEvent(new Event('click'))
+  expect(wakeStatus(doc)).toBe('off')
+  expect(doc.querySelector('audio, video')).toBeNull()
+  expect(play).not.toHaveBeenCalled()
+})
+
+test('a denied request does not claim audio or retry on unrelated taps', async () => {
+  const { doc, nav, request } = fakeWakeLock()
+  const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue()
+  request.mockRejectedValueOnce(new DOMException('Permission denied', 'NotAllowedError'))
+  expect(await acquireWakeLock({ doc, nav })).toBe('unavailable')
+  expect(wakeStatus(doc)).toBe('unavailable')
+  doc.dispatchEvent(new Event('click'))
+  expect(request).toHaveBeenCalledOnce()
+  expect(await acquireWakeLock({ doc, nav })).toBe('wakelock')
+  expect(play).not.toHaveBeenCalled()
+  expect(doc.querySelector('audio, video')).toBeNull()
   await releaseWakeLock(doc)
-  setVisibility('visible')
-  expect(play).toHaveBeenCalledTimes(3)
 })
 
 test('requests another lock after a foreground release, and releases a late result after switch-off', async () => {
@@ -143,14 +98,16 @@ test('requests another lock after a foreground release, and releases a late resu
   expect(wakeStatus(doc)).toBe('off')
 })
 
-test('HTTP playback is opt-in and a saved off switch prevents both methods', async () => {
+test('preserves a previous opt-out until the native switch is turned on', async () => {
   const { doc, nav, request } = fakeWakeLock()
-  const { play } = mockVideo()
-  expect(isVideoFallbackEnabled()).toBe(false)
-  setVideoFallbackEnabled(true)
-  expect(isVideoFallbackEnabled()).toBe(true)
-  setVideoFallbackEnabled(false)
+  localStorage.setItem('ledge.keepawake.video', 'false')
+  expect(isKeepAwakeEnabled()).toBe(false)
   expect(await acquireWakeLock({ doc, nav })).toBe('unavailable')
   expect(request).not.toHaveBeenCalled()
-  expect(play).not.toHaveBeenCalled()
+  setKeepAwakeEnabled(true)
+  expect(isKeepAwakeEnabled()).toBe(true)
+  expect(await acquireWakeLock({ doc, nav })).toBe('wakelock')
+  await releaseWakeLock(doc)
+  setKeepAwakeEnabled(false)
+  expect(isKeepAwakeEnabled()).toBe(false)
 })

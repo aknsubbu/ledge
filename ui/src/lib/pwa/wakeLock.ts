@@ -1,41 +1,33 @@
-import clip from './keepawake.mp4?inline'
+export type WakeMode = 'wakelock' | 'unavailable'
+type Status = WakeMode | 'starting' | 'off'
 
-export type WakeMode = 'wakelock' | 'video' | 'unavailable'
-type Status = WakeMode | 'starting' | 'needs-tap' | 'off'
-
-const preferenceKey = 'ledge.keepawake.video'
+const preferenceKey = 'ledge.keepawake'
 let memoryPreference: boolean | undefined
 
-function preference(storage?: Storage) {
+export function isKeepAwakeEnabled(storage?: Storage): boolean {
   try {
-    const value = (storage ?? window.localStorage).getItem(preferenceKey)
-    return value === null ? undefined : value !== 'false'
+    const prefs = storage ?? window.localStorage
+    // Preserve existing opt-outs. No preference may start media playback.
+    return (prefs.getItem(preferenceKey) ?? prefs.getItem('ledge.keepawake.video')) !== 'false'
   } catch {
-    // Keep the switch usable in private browsing.
-    return memoryPreference
+    return memoryPreference ?? true
   }
 }
 
-export function isVideoFallbackEnabled(storage?: Storage): boolean {
-  // A silent audio track can interrupt other media. On HTTP wait for explicit opt-in.
-  return preference(storage) ?? !!navigator.wakeLock
-}
-
-export function setVideoFallbackEnabled(on: boolean, storage?: Storage): void {
+export function setKeepAwakeEnabled(on: boolean, storage?: Storage): void {
   if (!storage) memoryPreference = on
   try {
     (storage ?? window.localStorage).setItem(preferenceKey, String(on))
   } catch {
-    // Storage may be unavailable in browser privacy modes.
+    // Keep the switch usable in private browsing.
   }
 }
 
-type WakeEnvironment = { nav?: Navigator; doc?: Document; storage?: Storage; automatic?: boolean }
-type Attempt = {
-  result: Promise<WakeMode>
-  sentinel?: WakeLockSentinel
-  video?: HTMLVideoElement
+export function supportsWakeLock(nav: Navigator = navigator) {
+  return typeof nav.wakeLock?.request === 'function'
 }
+
+type WakeEnvironment = { nav?: Navigator; doc?: Document; storage?: Storage }
 const sessions = new WeakMap<Document, ReturnType<typeof createSession>>()
 const listeners = new Set<() => void>()
 
@@ -49,99 +41,66 @@ export function wakeStatus(doc: Document = document): Status {
 }
 
 function createSession(doc: Document, nav: Navigator) {
-  let status: Status = 'starting'
-  let current: Attempt | undefined
-  let allowVideo = false
+  let status: Status = 'unavailable'
+  let pending: Promise<WakeMode> | undefined
+  let sentinel: WakeLockSentinel | undefined
   let suspended = false
   const visible = () => !suspended && doc.visibilityState === 'visible'
+
   function publish(next: Status) {
     status = next
     if (doc === document) listeners.forEach((listener) => listener())
   }
 
   async function clear() {
-    const previous = current
-    current = undefined
-    const video = previous?.video
-    if (video) {
-      video.pause()
-      video.removeAttribute('src')
-      video.remove()
-    }
-    const sentinel = previous?.sentinel
-    if (sentinel && !sentinel.released) await sentinel.release().catch(() => {})
+    pending = undefined
+    const previous = sentinel
+    sentinel = undefined
+    if (previous && !previous.released) await previous.release().catch(() => {})
   }
 
-  function interrupted(attempt: Attempt) {
-    if (current !== attempt) return
-    void clear()
-    publish(visible() ? 'needs-tap' : 'unavailable')
-  }
-
-  async function start(attempt: Attempt, retryVideo: boolean): Promise<WakeMode> {
-    if (!retryVideo && nav.wakeLock) {
-      try {
-        const sentinel = await nav.wakeLock.request('screen')
-        if (current !== attempt) {
-          if (!sentinel.released) await sentinel.release()
-          return 'unavailable'
-        }
-        if (!sentinel.released) {
-          attempt.sentinel = sentinel
-          sentinel.addEventListener('release', () => {
-            if (current !== attempt) return
-            current = undefined
-            if (visible()) void acquire()
-            else publish('unavailable')
-          }, { once: true })
-          return 'wakelock'
-        }
-      } catch {
-        // Safari may expose the API but deny this request.
-      }
-    }
-    if (current !== attempt || !visible() || !allowVideo) return 'unavailable'
-
-    // WebKit excludes muted, video-only and looped media from display sleep prevention.
-    // This inline H.264 clip contains a silent AAC track. Seek before the end instead
-    // of setting loop. Keep the pixel in the viewport and play within the user's tap.
-    const video = doc.createElement('video')
-    attempt.video = video
-    video.playsInline = true
-    video.disablePictureInPicture = true
-    video.disableRemotePlayback = true
-    video.setAttribute('aria-hidden', 'true')
-    video.style.cssText = 'position:fixed;bottom:0;left:0;width:1px;height:1px;pointer-events:none'
-    video.src = clip
-    video.ontimeupdate = () => {
-      if (video.currentTime >= video.duration - 2) video.currentTime = 0
-    }
-    video.onpause = video.onerror = video.onended = () => interrupted(attempt)
-    doc.body.append(video)
-    try {
-      await video.play()
-      return current === attempt ? 'video' : 'unavailable'
-    } catch {
-      return 'unavailable'
-    }
-  }
-
-  function acquire(optIn = false): Promise<WakeMode> {
-    if (optIn) allowVideo = true
+  function acquire(): Promise<WakeMode> {
     if (!visible()) return Promise.resolve('unavailable')
-    if (current) return current.result
-    const attempt: Attempt = { result: Promise.resolve('unavailable') }
-    current = attempt
-    // On a retry, use the tap for playback before awaiting any permission requests.
-    const retryVideo = optIn && (status === 'unavailable' || status === 'needs-tap')
-    attempt.result = start(attempt, retryVideo).then((mode) => {
-      if (current !== attempt) return 'unavailable'
-      if (mode === 'unavailable') void clear()
-      publish(mode === 'unavailable' && attempt.video && !retryVideo ? 'needs-tap' : mode)
-      return mode
+    if (pending) return pending
+    if (sentinel && !sentinel.released) return Promise.resolve('wakelock')
+
+    let request: Promise<WakeLockSentinel>
+    try {
+      request = nav.wakeLock.request('screen')
+    } catch {
+      publish('unavailable')
+      return Promise.resolve('unavailable')
+    }
+    const attempt: Promise<WakeMode> = request.then(async (lock): Promise<WakeMode> => {
+      // Visibility changes and switch-off invalidate requests still in flight.
+      if (pending !== attempt) {
+        if (!lock.released) await lock.release().catch(() => {})
+        return 'unavailable'
+      }
+      pending = undefined
+      if (lock.released) {
+        publish('unavailable')
+        return 'unavailable'
+      }
+      sentinel = lock
+      lock.addEventListener('release', () => {
+        if (sentinel !== lock) return
+        sentinel = undefined
+        if (visible()) void acquire()
+        else publish('unavailable')
+      }, { once: true })
+      publish('wakelock')
+      return 'wakelock'
+    }, (): WakeMode => {
+      if (pending === attempt) {
+        pending = undefined
+        publish('unavailable')
+      }
+      return 'unavailable'
     })
+    pending = attempt
     publish('starting')
-    return attempt.result
+    return attempt
   }
 
   function visibility() {
@@ -159,14 +118,9 @@ function createSession(doc: Document, nav: Navigator) {
     suspended = false
     visibility()
   }
-  function retry() {
-    if (status === 'needs-tap') void acquire(true)
-  }
   doc.addEventListener('visibilitychange', visibility)
   doc.defaultView?.addEventListener('pagehide', hide)
   doc.defaultView?.addEventListener('pageshow', show)
-  // Safari may require fresh user activation after a reload or app switch.
-  doc.addEventListener('click', retry)
   return {
     acquire,
     status: () => status,
@@ -174,7 +128,6 @@ function createSession(doc: Document, nav: Navigator) {
       doc.removeEventListener('visibilitychange', visibility)
       doc.defaultView?.removeEventListener('pagehide', hide)
       doc.defaultView?.removeEventListener('pageshow', show)
-      doc.removeEventListener('click', retry)
       publish('off')
       return clear()
     },
@@ -183,14 +136,14 @@ function createSession(doc: Document, nav: Navigator) {
 
 export async function acquireWakeLock(env: WakeEnvironment = {}): Promise<WakeMode> {
   const doc = env.doc ?? document
-  const enabled = preference(env.storage)
-  if (enabled === false) return 'unavailable'
+  const nav = env.nav ?? navigator
+  if (!supportsWakeLock(nav) || !isKeepAwakeEnabled(env.storage)) return 'unavailable'
   let session = sessions.get(doc)
   if (!session) {
-    session = createSession(doc, env.nav ?? navigator)
+    session = createSession(doc, nav)
     sessions.set(doc, session)
   }
-  return session.acquire(!env.automatic || enabled === true)
+  return session.acquire()
 }
 
 export async function releaseWakeLock(doc: Document = document): Promise<void> {

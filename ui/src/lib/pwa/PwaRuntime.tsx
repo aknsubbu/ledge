@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { request } from '../../store/api'
-import { resync, toast, useClient, useSlice, useStore } from '../../store/store'
+import { resync, useClient, useSlice, useStore } from '../../store/store'
 import { createConnectionMonitor } from './connection'
 import type { ConnState } from './connection'
 import { DisconnectBanner } from './DisconnectBanner'
 import { installGestureGuards } from './gestures'
-import { acquireWakeLock, isVideoFallbackEnabled, releaseWakeLock, subscribeWakeStatus, wakeStatus } from './wakeLock'
+import { acquireWakeLock, releaseWakeLock } from './wakeLock'
 
 async function probeMac() {
   if (!navigator.onLine) throw new Error('Network is offline')
@@ -33,12 +33,8 @@ export function PwaRuntime() {
     monitor.current = connection
     const unsubscribe = connection.subscribe(setState)
     connection.start()
-    const stopWatching = subscribeWakeStatus(() => {
-      if (wakeStatus() === 'needs-tap') toast('Tap Ledge to resume keeping the screen on.')
-    })
-    if (isVideoFallbackEnabled()) void acquireWakeLock({ automatic: true })
+    void acquireWakeLock()
     return () => {
-      stopWatching()
       void releaseWakeLock()
       removeGuards?.()
       unsubscribe()

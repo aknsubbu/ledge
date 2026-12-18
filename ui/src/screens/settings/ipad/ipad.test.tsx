@@ -12,6 +12,7 @@ const openCategory = (name: string) => fireEvent.click(screen.getByRole('button'
 afterEach(async () => {
   await releaseWakeLock()
   localStorage.removeItem('ledge.keepawake.video')
+  localStorage.removeItem('ledge.keepawake')
   vi.restoreAllMocks()
 })
 
@@ -189,29 +190,41 @@ test('shows a listener failure and leaves its configuration available', () => {
   expect(screen.getByRole('textbox', { name: 'Certificate path' })).toBeTruthy()
 })
 
-test('LAN clients only see their own keep-awake control', async () => {
-  const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockRejectedValueOnce(new Error('Blocked')).mockResolvedValue()
-  const pause = vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {})
+test('HTTP shows an honest disabled switch and iPad guidance without using media', async () => {
+  const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue()
+  localStorage.setItem('ledge.keepawake.video', 'true')
   const { actCalls } = renderAccess({ enabled: true })
   expect(screen.queryByRole('radiogroup', { name: 'Display mode' })).toBeNull()
   expect(screen.queryByRole('button', { name: 'Pair a device' })).toBeNull()
   expect(screen.queryByText('Paired devices')).toBeNull()
   expect(screen.getByText('Display mode, pairing and devices are managed on the Mac.')).toBeTruthy()
+  const toggle = screen.getByRole('switch', { name: 'Keep screen on' }) as HTMLInputElement
+  expect(toggle.disabled).toBe(true)
+  expect(toggle.checked).toBe(false)
+  expect(screen.getByText(/HTTPS/)).toBeTruthy()
+  expect(screen.getByText(/Auto-Lock/)).toBeTruthy()
+  await flush(async () => fireEvent.click(document.body))
+  expect(play).not.toHaveBeenCalled()
+  expect(actCalls).toEqual([])
+})
+
+test('retry after native denial uses only the screen lock API', async () => {
+  const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue()
+  const request = vi.fn().mockRejectedValueOnce(new Error('denied'))
+    .mockResolvedValue(Object.assign(new EventTarget(), { released: false, release: vi.fn(async () => {}) }))
+  vi.stubGlobal('navigator', { wakeLock: { request } })
+  renderAccess({ enabled: true })
   await flush(async () => fireEvent.click(screen.getByRole('switch', { name: 'Keep screen on' })))
-  expect(localStorage.getItem('ledge.keepawake.video')).toBe('true')
   expect(screen.getByText(/screen may lock/i)).toBeTruthy()
   await flush(async () => fireEvent.click(screen.getByRole('button', { name: 'Try again' })))
-  expect(play).toHaveBeenCalledTimes(2)
-  expect(screen.getByText(/Silent video playing/)).toBeTruthy()
+  expect(screen.getByText('Screen Wake Lock active')).toBeTruthy()
   openCategory('City')
   openCategory('Display & iPad access')
-  expect(screen.getByText(/Silent video playing/)).toBeTruthy()
-  expect(play).toHaveBeenCalledTimes(2)
+  expect(screen.getByText('Screen Wake Lock active')).toBeTruthy()
+  expect(request).toHaveBeenCalledTimes(2)
+  expect(play).not.toHaveBeenCalled()
   await flush(async () => fireEvent.click(screen.getByRole('switch', { name: 'Keep screen on' })))
-  expect(localStorage.getItem('ledge.keepawake.video')).toBe('false')
-  expect(pause).toHaveBeenCalled()
-  expect(document.querySelector('video')).toBeNull()
-  expect(actCalls).toEqual([])
+  expect(localStorage.getItem('ledge.keepawake')).toBe('false')
 })
 
 test('the real Settings screen leaves the iPad switch usable without enabling Mac fields', async () => {
