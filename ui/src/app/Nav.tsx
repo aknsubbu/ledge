@@ -2,18 +2,13 @@ import type { ReactNode } from 'react'
 import type { ScreenName } from '../screens'
 import { useUi } from '../store/ui'
 
-// Icons are the wireframe nav SVG paths; settings is the one deliberate addition.
+// AI uses Lucide's message-square-code with the same stroke as the wireframe icons.
 const ITEMS: { name: ScreenName; label: string; icon: ReactNode }[] = [
   { name: 'home', label: 'Home', icon: <path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z" /> },
   {
     name: 'claude',
     label: 'AI',
-    icon: (
-      <>
-        <path d="M4 5h16v11H11l-5 4v-4H4z" />
-        <path d="M8 10.5h.01M12 10.5h.01M16 10.5h.01" />
-      </>
-    ),
+    icon: <path d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z M10 8l-3 3 3 3 M14 14l3-3-3-3" />,
   },
   { name: 'dev', label: 'Dev', icon: <path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 5l-4 14" /> },
   { name: 'canvas', label: 'Canvas', icon: <path d="M4 20l1-5L16 4l4 4L9 19zM14 6l4 4" /> },

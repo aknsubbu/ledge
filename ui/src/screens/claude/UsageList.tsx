@@ -1,3 +1,4 @@
+import { AgentIcon } from '../../components/AgentIcon'
 import type { AgentUsage } from '../../contract'
 import { AGENT_NAMES } from '../../lib/agents'
 import { fmtClock, fmtPct } from '../../lib/format'
@@ -15,7 +16,7 @@ export function UsageList({ agents, now }: { agents: AgentUsage[] | undefined; n
         const stale = a.asOf !== undefined && now - a.asOf > STALE_AS_OF_SEC
         return (
           <div key={a.agent} className="usage-row" data-agent={a.agent}>
-            <b className="usage-agent">{AGENT_NAMES[a.agent]}</b>
+            <b className="usage-agent"><AgentIcon agent={a.agent} />{AGENT_NAMES[a.agent]}</b>
             <div className="usage-windows">
               {a.windows.length === 0 ? (
                 <span className="m">Couldn&apos;t read usage</span>

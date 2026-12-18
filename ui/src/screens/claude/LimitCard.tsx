@@ -1,3 +1,4 @@
+import { AgentIcon } from '../../components/AgentIcon'
 import type { UsageSlice } from '../../contract'
 import { fmtPct } from '../../lib/format'
 import { limitView } from './logic'
@@ -13,7 +14,7 @@ export function LimitCard({ usage, now }: { usage: UsageSlice | undefined; now: 
         </div>
       </div>
       <div className="col">
-        <div className="l"><strong>Claude</strong> · <span>5-hour limit</span></div>
+        <div className="l"><strong><AgentIcon agent="claude" />Claude</strong> · <span>5-hour limit</span></div>
         <div className="mid">Resets in {v.resetsIn ?? '—'}</div>
         <div className="m">{v.at ? `at ${v.at}` : (v.hint ?? '—')}</div>
         {v.asOf && <div className="m">{v.asOf}</div>}

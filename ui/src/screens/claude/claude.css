@@ -1,6 +1,7 @@
 /* One scroll region above the pinned prompt strip so no section or session card is clipped. */
 #claude .claude-scroll{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:14px}
 #claude .strip{flex:none}
+#claude .agent-icon{vertical-align:middle;margin-right:6px}
 #claude .strip button{border-radius:99px;min-height:44px;padding:0 16px}
 
 /* Claude plan limits are separate from the session counts across agents. */
@@ -43,7 +44,7 @@
 /* Per-agent usage grid: two columns when room allows; long Antigravity labels wrap cleanly. */
 #claude .usage-list{flex:none;padding:12px 20px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:8px 24px;align-items:baseline}
 #claude .usage-row{display:flex;align-items:baseline;gap:8px 12px;min-width:0;padding:2px 0}
-#claude .usage-agent{flex:none;width:92px;font-size:15px;font-weight:700;white-space:nowrap}
+#claude .usage-agent{flex:none;width:116px;font-size:15px;font-weight:700;white-space:nowrap}
 #claude .usage-windows{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;flex:1;min-width:0}
 #claude .agent-win{display:inline-flex;align-items:baseline;gap:5px;max-width:100%;min-width:0}
 #claude .agent-win-label{font-size:14px;min-width:0;overflow-wrap:anywhere}
