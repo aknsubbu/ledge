@@ -5,7 +5,7 @@ For the December 9 hands-on session, start with the [Wednesday test plan](qa/wed
 ## What this is
 Ledge is a native macOS "command centre" app built from the wireframe `docs/design/command-centre-v5.html`.
 One signed Swift app (AppKit + WKWebView) with embedded Hummingbird servers and a Vite + React 19 + TS UI.
-It shows system stats, Claude Code sessions, usage limits and approvals, and runs on a Mac window and/or iPad Safari over the LAN.
+It shows system stats, Claude Code and Codex sessions, usage limits and approvals, and runs in a Mac window or iPad Safari over the LAN.
 
 - Plan index: `docs/superpowers/plans/2026-11-26-ledge-mac-app.md`
 - Track files: `docs/superpowers/plans/2026-11-26-ledge/` (W0 to W5, `KICKOFF-PROMPTS.md`)
@@ -31,6 +31,16 @@ The UI was restyled to look like iOS Home Screen widgets, with a weather forecas
 - While charging, the battery widget now says "to full" instead of "left".
 - An iPad page left open across a Ledge restart could keep the old album art: the artwork version restarted at 1. It is now derived from the image itself.
 - Flaky tests, both explained. The server tests could crash or fail at random because the test HTTP client closed its socket twice and the second close hit a server socket. The hook's 250 ms test was also timing macOS's one-off check of a newly built program.
+
+## Codex live sessions (December 17)
+
+1. Install the updated app and its matching `ledge-hook` helper. Open **Settings → AI tools → Codex → Connect**, review the diff, and select **Apply**. An older installation with only `PermissionRequest` also offers Connect. It keeps the approval hook and adds seven activity hooks.
+2. Open [`/hooks` in Codex](https://developers.openai.com/codex/hooks/) to review and trust the new or changed Ledge hooks. Start a new session with Ledge running. Only events received while Ledge runs appear on the dashboard.
+3. Open **AI → Live sessions**. Check that submitting a prompt changes the card to Working, a pending permission shows Review request, and finishing the turn shows Done. Interrupt returns to Idle. SessionEnd removes the card. If Codex exits without that event, Ledge removes the card after six hours of silence.
+
+Cards show project, branch and model when available, elapsed time, last activity and a short tool or command summary. Paired devices can see that summary. Prompt text, tool output and assistant messages stay off the card. Only Claude sessions support sending text or images and interrupting from Ledge.
+
+To preview without a Codex login, run `npm --prefix ui run build` and `npm run dev:mock -- --scenario=codex`. The Swift test `codexHooksPublishLiveSessions` runs the planned commands against a temporary Ledge socket.
 
 ## Other coding agents (December 11)
 

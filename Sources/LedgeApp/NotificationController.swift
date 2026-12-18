@@ -28,7 +28,8 @@ struct NotificationTransitions {
     mutating func approvals(_ claude: ClaudeSlice, enabled: Bool, now: Date) -> [String] {
         let previous = waiting
         let initialized = initializedClaude
-        let sessions = claude.sessions.filter { $0.status == .needsYou }
+        // Codex requests already notify through newAgentApprovals, including parallel requests.
+        let sessions = claude.sessions.filter { $0.status == .needsYou && ($0.agent ?? .claude) == .claude }
         waiting = Set(sessions.map(\.id))
         initializedClaude = true
         guard initialized, enabled else { return [] }

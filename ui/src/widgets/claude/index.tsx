@@ -1,4 +1,5 @@
 import { StatusGate } from '../../components/StatusGate'
+import { agentName } from '../../lib/agents'
 import { fmtClock, fmtPct } from '../../lib/format'
 import type { ScreenName } from '../../screens'
 import { CHIP } from '../../screens/claude/logic'
@@ -29,8 +30,9 @@ export function Component({ rect = defaultRect }: Partial<WidgetProps>) {
     .filter(Boolean)
     .join(' · ')
   return (
-    <StatusGate slice={claude} label="Claude" variant="widget">
+    <StatusGate slice={claude} label="AI sessions" variant="widget">
       {(d) => {
+        const hasCodex = d.sessions.some((s) => s.agent === 'codex')
         const waiting = d.sessions.filter((s) => s.status === 'needsYou').length
         const ordered = [...d.sessions].sort(
           (a, b) => Number(b.status === 'needsYou') - Number(a.status === 'needsYou') || b.lastEventAt - a.lastEventAt,
@@ -41,24 +43,27 @@ export function Component({ rect = defaultRect }: Partial<WidgetProps>) {
             <div className="cl-rings">
               <Gauge pct={fiveLive?.usedPct ?? null} color="var(--claude)">
                 <b>{fmtPct(fiveLive?.usedPct)}</b>
-                <span>5-hour limit</span>
+                <span>{hasCodex ? 'Claude 5h' : '5-hour limit'}</span>
               </Gauge>
               {size === 'xl' && <Gauge className="cl-week" pct={weekLive?.usedPct ?? null} color="var(--purple)" />}
             </div>
             <div className="cl-main">
-              <div className="cl-brand">✳ Claude</div>
+              <div className="cl-brand">{hasCodex ? 'AI sessions' : '✳ Claude'}</div>
               <div className={waiting ? 'cl-head waiting' : 'cl-head'}>
                 {waiting === 0 ? 'All quiet' : waiting === 1 ? '1 needs you' : `${waiting} need you`}
               </div>
-              {size === 'xl' && ordered[0] && <div className="cl-activity ell">{`${ordered[0].project} · ${ordered[0].activity}`}</div>}
-              <div className="cl-meta">{meta || 'not reported'}</div>
+              {size === 'xl' && ordered[0] && <div className="cl-activity ell">{`${agentName(ordered[0].agent)} · ${ordered[0].project} · ${ordered[0].activity}`}</div>}
+              <div className="cl-meta">{hasCodex && 'Claude · '}{meta || 'not reported'}</div>
             </div>
             {rows.length > 0 && (
               <div className="cl-list">
                 {rows.map((s) => (
                   <div className="cl-row" key={s.id}>
                     <i className="cl-dot" data-status={s.status} />
-                    <b className="ell">{s.project}</b>
+                    <b className="ell">
+                      {hasCodex && <small>{agentName(s.agent)}</small>}
+                      {s.project}
+                    </b>
                     <span>{CHIP[s.status].text}</span>
                   </div>
                 ))}

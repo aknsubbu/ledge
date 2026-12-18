@@ -7,7 +7,7 @@ import type { ActionResult } from '../../../store/types'
 import { useSettingsReadOnly } from './shared'
 
 const AGENT_NOTES: Partial<Record<AgentKind, string>> = {
-  codex: 'Codex will ask you to trust the hook, and again whenever Ledge changes it.',
+  codex: 'For live sessions and approvals, review and trust new or changed Ledge hooks in Codex with /hooks. Start a new session to see activity.',
   antigravity:
     'While connected, Antigravity may ask in the terminal about commands it used to run on its own, even with Ledge closed.',
   grok: 'Tablet approval needs grok --always-approve. In that mode Ledge is the only thing asking.',

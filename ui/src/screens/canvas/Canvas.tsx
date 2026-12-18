@@ -2,6 +2,7 @@ import { useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import type { Session } from '../../contract'
 import { useConfirm } from '../../components/ConfirmDialog'
 import { StatusGate } from '../../components/StatusGate'
+import { isClaudeSession } from '../../lib/agents'
 import { act, toast, useCanAct, useSlice } from '../../store/store'
 import { fitImage, pressureToWidth } from './geometry'
 import { SnapshotStack } from './SnapshotStack'
@@ -150,7 +151,7 @@ export default function Canvas() {
           <StatusGate slice={claude}>
             {({ sessions }) => (
               <div className="g">
-                {sessions.map((s) => {
+                {sessions.filter(isClaudeSession).map((s) => {
                   const reason = !canAct ? VIEW_ONLY : injectReason(s)
                   return (
                     <button

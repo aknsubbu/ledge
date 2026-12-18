@@ -263,7 +263,9 @@ public struct Session: Codable, Sendable, Equatable {
     public var model: String?
     public var permissionMode: String?
     public var managed: Bool?
-    public init(id: String, pid: Int? = nil, tty: String? = nil, terminal: TerminalKind, canInject: Bool, cwd: String, project: String, branch: String? = nil, startedAt: Int, lastEventAt: Int, status: SessionStatus, activity: String, contextPct: Double? = nil, tokensIn: Int? = nil, tokensOut: Int? = nil, costUsd: Double? = nil, linesAdded: Int? = nil, linesRemoved: Int? = nil, model: String? = nil, permissionMode: String? = nil, managed: Bool? = nil) {
+    /// An omitted agent identifies a Claude session, including legacy and managed sessions.
+    public var agent: AgentKind?
+    public init(id: String, pid: Int? = nil, tty: String? = nil, terminal: TerminalKind, canInject: Bool, cwd: String, project: String, branch: String? = nil, startedAt: Int, lastEventAt: Int, status: SessionStatus, activity: String, contextPct: Double? = nil, tokensIn: Int? = nil, tokensOut: Int? = nil, costUsd: Double? = nil, linesAdded: Int? = nil, linesRemoved: Int? = nil, model: String? = nil, permissionMode: String? = nil, managed: Bool? = nil, agent: AgentKind? = nil) {
         self.id = id
         self.pid = pid
         self.tty = tty
@@ -285,6 +287,7 @@ public struct Session: Codable, Sendable, Equatable {
         self.model = model
         self.permissionMode = permissionMode
         self.managed = managed
+        self.agent = agent
     }
 }
 

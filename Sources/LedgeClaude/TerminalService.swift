@@ -206,6 +206,9 @@ public final class TerminalService: LedgeService, TerminalCapabilities, @uncheck
         guard let session = await sessionReader.session(id: id) else {
             throw LedgeError(code: .notFound, message: "session not found")
         }
+        guard (session.agent ?? .claude) == .claude else {
+            throw LedgeError(code: .unsupported, message: "terminal actions require a Claude session")
+        }
         if session.managed == true { return nil }
         return session
     }

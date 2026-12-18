@@ -176,10 +176,49 @@ test('Claude.deniedStatusRendersGate', () => {
   expect(screen.getByText('No access')).toBeTruthy()
 })
 
-test('Claude.limitCardCountsSessionsByStatus', () => {
+test('session summary counts sessions by status', () => {
   const sessions = (['needsYou', 'working', 'working', 'done'] as const).map((status, i) => ({ ...byStatus('working'), id: `s${i}`, status }))
   renderScreen(<Claude />, { slices: slices({ claude: { ...fx('claude'), data: { sessions, approvals: [] } } }), now: NOW })
   expect(screen.getByText('1 needs you · 2 working · 1 done')).toBeTruthy()
+})
+
+test('Codex cards show activity and model, with approvals but no Claude controls', () => {
+  useApprovalModal.setState({ openId: undefined, deciding: undefined })
+  const { actCalls } = renderScreen(<Claude />, { slices: slices({ claude: fx('claude', 'codex') }), now: NOW })
+  expect(screen.getByText('1 needs you · 1 working · 1 idle')).toBeTruthy()
+  const review = card('ledge', 'needsYou')
+  expect(review.classList.contains('sel')).toBe(true)
+  expect(within(review).getByText('Codex')).toBeTruthy()
+  expect(within(review).getByText(/gpt-5.4/)).toBeTruthy()
+  expect(within(review).queryByText('Context')).toBeNull()
+  expect(document.querySelector('.strip')).toBeNull()
+  fireEvent.click(within(review).getByRole('button', { name: 'Review request' }))
+  expect(useApprovalModal.getState().openId).toBe('appr-codex')
+  useApprovalModal.getState().close()
+
+  clickCard('docs', 'idle')
+  expect(within(card('docs', 'idle')).getByText('Claude')).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'Run tests' })).toBeTruthy()
+  clickCard('atlas', 'working')
+  const build = within(card('atlas', 'working'))
+  expect(build.getByText('$ swift build')).toBeTruthy()
+  expect(build.getByText('Last activity')).toBeTruthy()
+  expect(build.queryByRole('button')).toBeNull()
+  expect(document.querySelector('.strip')).toBeNull()
+  expect(actCalls).toEqual([])
+})
+
+test('Codex done sessions never offer Claude shortcuts', () => {
+  const session: Session = { ...byStatus('done'), id: 'codex:done', agent: 'codex', canInject: false }
+  renderScreen(<Claude />, { slices: slices({ claude: { ...fx('claude'), data: { sessions: [session], approvals: [] } } }), now: NOW })
+  expect(screen.getByText('Done')).toBeTruthy()
+  expect(screen.queryByRole('button')).toBeNull()
+})
+
+test('empty live sessions cover both supported agents with no prompt strip', () => {
+  renderScreen(<Claude />, { slices: slices({ claude: fx('claude', 'empty') }), now: NOW })
+  expect(screen.getByText('No active Claude or Codex sessions')).toBeTruthy()
+  expect(document.querySelector('.strip')).toBeNull()
 })
 
 test('shows a usage row for each agent with percent used', () => {

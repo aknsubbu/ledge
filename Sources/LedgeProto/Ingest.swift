@@ -23,7 +23,7 @@ public enum NotificationType: String, Codable, Sendable, Equatable, CaseIterable
     }
 }
 
-/// `POST /ingest/hook` body (index 3.5). `payload` is Claude's raw stdin JSON and stays opaque.
+/// `POST /ingest/hook` body (index 3.5). `payload` is the calling agent's raw stdin JSON.
 public struct HookIngest: Codable, Sendable, Equatable {
     public var v: Int
     public var event: String
@@ -43,6 +43,13 @@ public struct HookIngest: Codable, Sendable, Equatable {
     }
 
     public var sessionId: String? { payload["session_id"]?.stringValue }
+    /// Keep the shim's wait budget and the server's reply format in sync.
+    public static func requiresDecision(event: String, agent: AgentKind?) -> Bool {
+        switch agent ?? .claude {
+        case .claude, .codex: return event == "PermissionRequest"
+        case .copilot, .antigravity, .grok: return true
+        }
+    }
     public var agentId: String? { payload["agent_id"]?.stringValue }
     /// Set for `Notification` hooks; unknown values decode to `.unknown`.
     public var notificationType: NotificationType? {

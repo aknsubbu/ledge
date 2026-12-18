@@ -7,6 +7,62 @@ import Testing
 @testable import LedgeApp
 
 struct ClaudeIngestTests {
+    /// Replay the actual installer commands against a private socket, without changing Codex settings.
+    @Test func codexHooksPublishLiveSessions() async throws {
+        let root = URL(fileURLWithPath: "/tmp/ledge-codex-" + UUID().uuidString, isDirectory: true)
+        let env = ["LEDGE_HOME": root.path, "HOME": root.path, "PATH": "/usr/bin:/bin"]
+        let paths = Paths.fromEnvironment(env)
+        let hub = Hub(paths: paths)
+        let ingest = ClaudeIngest(shared: ClaudeShared())
+        let service = ClaudeService(shared: ingest.shared)
+        await service.start(hub: hub)
+        let server = IngestServer(paths: paths, handler: ingest.handler)
+        try server.acquire()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let running = Task { try await server.run() }
+        defer { server.shutdown() }
+        try await server.waitUntilListening()
+
+        let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let bin = ProcessInfo.processInfo.environment["LEDGE_SHIM_BIN_DIR"] ?? repo.appendingPathComponent(".build/debug").path
+        let plan = try AgentHookPlanner.planned(.codex, config: .object([:]), hook: bin + "/ledge-hook", holdSec: 50)
+        let events: [(String, SessionStatus?)] = [
+            ("SessionStart", .idle), ("UserPromptSubmit", .working), ("PreToolUse", .working),
+            ("PostToolUse", .working), ("Interrupt", .idle), ("UserPromptSubmit", .working),
+            ("Stop", .done), ("SessionEnd", nil),
+        ]
+        for (event, expected) in events {
+            let command = try #require(plan.newSettings["hooks"]?[event]?[0]?["hooks"]?[0]?["command"]?.stringValue)
+            let payload = ["session_id": "integration", "hook_event_name": event, "cwd": root.path, "tool_name": "Bash"]
+            let process = Process(), input = Pipe(), output = Pipe()
+            process.environment = env
+            process.executableURL = URL(fileURLWithPath: "/bin/sh")
+            process.arguments = ["-c", command]
+            process.standardInput = input
+            process.standardOutput = output
+            try process.run()
+            try input.fileHandleForWriting.write(contentsOf: JSONEncoder().encode(payload))
+            try input.fileHandleForWriting.close()
+            process.waitUntilExit()
+            #expect(process.terminationStatus == 0)
+            #expect(output.fileHandleForReading.readDataToEndOfFile().isEmpty)
+            await ingest.shared.registry.flush()
+            let data = try #require(await hub.snapshot()["claude"]?.data)
+            let slice = try JSONDecoder().decode(ClaudeSlice.self, from: JSONEncoder().encode(data))
+            #expect(slice.approvals.isEmpty)
+            if let expected {
+                let card = try #require(slice.sessions.first)
+                #expect(slice.sessions.count == 1 && card.id == "codex:integration")
+                #expect(card.agent == .codex && !card.canInject && card.status == expected)
+            } else {
+                #expect(slice.sessions.isEmpty)
+            }
+        }
+        await service.stop()
+        server.shutdown()
+        try await running.value
+    }
+
     @Test func ingestAndActionShareApprovalRegistry() async throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)

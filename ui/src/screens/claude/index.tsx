@@ -29,7 +29,7 @@ export default function Claude() {
     <section id="claude" className="on">
       <div className="claude-scroll">
         <WaitingList approvals={claude.data?.approvals ?? []} />
-        <LimitCard usage={usage.data} now={now} summary={claude.data && countSummary(claude.data.sessions)} />
+        <LimitCard usage={usage.data} now={now} />
         <UsageList agents={usage.data?.agents} now={now} />
         <StatusGate slice={claude}>
           {({ sessions, approvals }) => {
@@ -42,6 +42,10 @@ export default function Claude() {
             }
             return (
               <div className="three">
+                <div className="r session-summary">
+                  <h2>Live sessions</h2>
+                  <span className="m">{countSummary(sessions)}</span>
+                </div>
                 {ordered.map((s) => (
                   <SessionCard
                     key={s.id}
@@ -59,13 +63,13 @@ export default function Claude() {
                     onInterrupt={() => void act('claude.interrupt', { sessionId: s.id })}
                   />
                 ))}
-                {sessions.length === 0 && <div className="m">No active Claude sessions</div>}
+                {sessions.length === 0 && <div className="m session-empty">No active Claude or Codex sessions</div>}
               </div>
             )
           }}
         </StatusGate>
       </div>
-      {claudeData && <PromptStrip session={selected} canAct={canAct} />}
+      {selected && <PromptStrip session={selected} canAct={canAct} />}
     </section>
   )
 }

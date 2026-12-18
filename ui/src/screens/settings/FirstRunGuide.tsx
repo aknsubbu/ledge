@@ -4,9 +4,10 @@ export function FirstRunGuide() {
       <summary>First-time setup</summary>
       <ol>
         <li>Review the permissions you want to grant Ledge in Settings.</li>
-        <li>Choose Connect to Claude Code and review the settings diff.</li>
+        <li>Choose Connect for Claude or Codex and review the settings diff.</li>
         <li>Confirm your review and select Apply.</li>
-        <li>Start a new Claude Code session and check that it appears in Ledge.</li>
+        <li>In Codex, open /hooks to review and trust Ledge’s hooks.</li>
+        <li>Start a new session and check the AI tab in Ledge.</li>
       </ol>
     </details>
   )

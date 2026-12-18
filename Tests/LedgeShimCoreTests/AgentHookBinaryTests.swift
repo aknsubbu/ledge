@@ -15,10 +15,36 @@ import Testing
 
     func run(_ agent: String, _ dir: TempDir, stdin: Data, extra: [String: String] = [:],
              wait: String = "2") throws -> String {
-        let result = try ShimProcess.run("ledge-hook", args: ["PreToolUse", "--agent", agent, "--wait", wait],
+        let event = agent == "codex" ? "PermissionRequest" : "PreToolUse"
+        let result = try ShimProcess.run("ledge-hook", args: [event, "--agent", agent, "--wait", wait],
                                          env: ShimProcess.env(home: dir, extra: extra), stdin: stdin)
         #expect(result.status == 0 && result.stderr.isEmpty)
         return String(decoding: result.stdout, as: UTF8.self)
+    }
+
+    @Test func codexLifecycleEventsNeverReturnDecisions() throws {
+        try HookBinaryTests().withServer(.reply(status: 200, body: Self.allow, delay: 0)) { server, dir in
+            let events = ["SessionStart", "UserPromptSubmit", "PreToolUse", "PostToolUse", "Stop", "Interrupt", "SessionEnd"]
+            for event in events {
+                let result = try ShimProcess.run("ledge-hook", args: [event, "--agent", "codex"],
+                                                 env: ShimProcess.env(home: dir), stdin: Self.grok())
+                #expect(result.status == 0 && result.stdout.isEmpty && result.stderr.isEmpty)
+            }
+            #expect(server.waitForRequests(events.count))
+            let ingests = try server.requests.map { try JSONDecoder().decode(HookIngest.self, from: $0.body) }
+            #expect(ingests.map(\.event) == events)
+            #expect(ingests.allSatisfy { $0.agent == .codex && $0.sessionId == "x" && $0.claudePid == nil && $0.tty == nil })
+        }
+    }
+
+    @Test func codexActivityDoesNotBlockOnASilentServer() throws {
+        try HookBinaryTests().withServer(.silent) { server, dir in
+            let result = try ShimProcess.run("ledge-hook", args: ["Stop", "--agent", "codex", "--wait", "2"],
+                                             env: ShimProcess.env(home: dir), stdin: HookBinaryTests.stopPayload)
+            #expect(result.elapsed < 0.5)
+            #expect(result.stdout.isEmpty && result.stderr.isEmpty)
+            #expect(server.waitForRequests(1))
+        }
     }
 
     @Test(arguments: [("codex", ""), ("copilot", ""), ("antigravity", ask), ("grok", grokNone)])

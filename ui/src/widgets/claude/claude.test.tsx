@@ -1,7 +1,7 @@
 import { screen } from '@testing-library/react'
 import { expect, test } from 'vitest'
 import type { RawEnvelope } from '../../store/types'
-import { renderScreen } from '../../test/harness'
+import { fx, renderScreen } from '../../test/harness'
 import { Component } from './index'
 
 const NOW = 1_800_000_000
@@ -76,6 +76,15 @@ test('an expired window shows a dash, not the old percent', () => {
   })
   expect(screen.queryByText('38%')).toBeNull()
   expect(screen.getByText('—')).toBeTruthy()
+})
+
+test('mixed sessions identify their agents and keep Claude usage separate', () => {
+  renderScreen(<Component />, { slices: { claude: fx('claude', 'codex') }, now: NOW })
+  expect(screen.getByText('AI sessions')).toBeTruthy()
+  expect(screen.getByText('Claude 5h')).toBeTruthy()
+  expect(screen.getByText('1 needs you')).toBeTruthy()
+  expect(screen.getAllByText('Codex')).toHaveLength(2)
+  expect(screen.getByText('Claude')).toBeTruthy()
 })
 
 test('wide layout lists sessions with status words', () => {

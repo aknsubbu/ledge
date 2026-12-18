@@ -31,6 +31,8 @@ public actor SessionRegistry: SessionMetricsUpdating, SessionReading, SessionMan
     // The socket handler and the service started by Composition share this registry.
     private var watcher: @Sendable () async -> Bool = { false }
     private var sessions: [String: Entry] = [:]
+    // Bounded history prevents delayed hooks from reviving a closed Codex turn or session.
+    private var codexClosedAt: [String: Int] = [:]
     private var externals: [Session] = []
     private var dirty = false
     private var flushScheduled = false
@@ -80,20 +82,70 @@ public actor SessionRegistry: SessionMetricsUpdating, SessionReading, SessionMan
     func setWatcher(_ watcher: @escaping @Sendable () async -> Bool) { self.watcher = watcher }
     func isWatched() async -> Bool { await watcher() }
 
-    func hold(_ request: AgentRequest) async -> HeldApproval? {
+    func hold(_ request: AgentRequest, ts: Int = 0) async -> HeldApproval? {
         guard let detail = request.detail else { return nil }
         let (approval, stream) = await broker.create(sessionId: "\(request.agent.rawValue):\(request.sessionId)",
                                                      tool: request.tool, summary: request.summary, detail: detail,
-                                                     cwd: request.cwd, agent: request.agent)
+                                                     cwd: request.cwd, ts: ts, agent: request.agent)
         guard approval.state == .pending else { return nil }
         markDirty()
         return HeldApproval(id: approval.id, stream: stream)
     }
 
+    private func ingestCodex(_ i: HookIngest) async -> HeldApproval? {
+        guard let event = CodexEvent(rawValue: i.event),
+              let sid = i.sessionId, !sid.isEmpty, sid.utf8.count <= 256,
+              !sid.contains(where: \.isWhitespace), sid == ToolSummarizer.sanitize(sid) else { return nil }
+        // Subagent events share the parent's id. Only their approvals require a response.
+        guard i.agentId == nil || event == .permission else { return nil }
+        let id = "codex:" + sid
+        if let closed = codexClosedAt[id], i.ts <= closed { return nil }
+        let existing = sessions[id]
+        if i.ts >= (existing?.lastTs ?? .min) {
+            if event == .end {
+                sessions[id] = nil
+            } else {
+                let now = Int(clock.now().timeIntervalSince1970)
+                let cwd = i.payload["cwd"]?.stringValue.map(ToolSummarizer.sanitize) ?? existing?.session.cwd ?? ""
+                // The shim's PID and TTY describe Claude ancestry, never a Codex terminal target.
+                var entry = existing ?? makeEntry(id: id, cwd: cwd, pid: nil, tty: nil, terminal: .unknown, now: now)
+                if existing != nil, cwd != entry.session.cwd || event == .prompt || event == .stop {
+                    let gitInfo = git.resolve(cwd: cwd)
+                    entry.session.cwd = cwd
+                    let project = ((gitInfo?.root ?? cwd) as NSString).lastPathComponent
+                    entry.session.project = ToolSummarizer.sanitize(project)
+                    entry.session.branch = gitInfo?.branch.map(ToolSummarizer.sanitize)
+                }
+                entry.session.agent = .codex
+                entry.session.lastEventAt = now
+                entry.lastTs = i.ts
+                event.apply(i.payload, to: &entry.session)
+                sessions[id] = entry
+            }
+            markDirty()
+            if event.closesTurn {
+                codexClosedAt[id] = i.ts
+                if codexClosedAt.count > 128, let oldest = codexClosedAt.min(by: { $0.value < $1.value }) {
+                    codexClosedAt[oldest.key] = nil
+                }
+                await broker.sweep(sessionId: id, eventTs: i.ts, matchKey: nil, agent: .codex)
+            }
+        }
+        // Concurrent tools can deliver a still-valid permission request out of order.
+        guard event == .permission, let held = await hold(AgentRequest(i, agent: .codex), ts: i.ts) else { return nil }
+        // A stop or exit could have arrived while the broker read the approval policy.
+        if let closed = codexClosedAt[id], i.ts <= closed {
+            await heldCancelled(approvalId: held.id)
+            return nil
+        }
+        return held
+    }
+
     /// Applies a hook event. For a `PermissionRequest` returns the held approval the caller must wait on
     /// (nil for every other event, a missing session id, or after shutdown: reply `none`).
     public func ingest(_ i: HookIngest) async -> HeldApproval? {
-        guard let ev = ClaudeEvent(i) else { return nil }
+        if i.agent == .codex { return await ingestCodex(i) }
+        guard let ev = ClaudeEvent(i), !ev.sessionId.hasPrefix("codex:") else { return nil }
         let now = Int(clock.now().timeIntervalSince1970)
         let id = ev.sessionId
         let entry = sessions[id]
@@ -199,6 +251,7 @@ public actor SessionRegistry: SessionMetricsUpdating, SessionReading, SessionMan
     // MARK: SessionMetricsUpdating / SessionReading / SessionManaging / ExternalSessionSink
 
     public func update(_ u: MetricsUpdate) async {
+        guard !u.sessionId.hasPrefix("codex:") else { return }
         let now = Int(clock.now().timeIntervalSince1970)
         var e = sessions[u.sessionId] ?? makeEntry(id: u.sessionId, cwd: u.cwd ?? "", pid: u.claudePid, tty: u.tty, terminal: .unknown, now: now)
         let before = e.session
@@ -220,7 +273,9 @@ public actor SessionRegistry: SessionMetricsUpdating, SessionReading, SessionMan
 
     public func session(id: String) async -> Session? {
         if let x = externals.first(where: { $0.id == id }) { return x }
-        return sessions[id].map(withCapabilities)
+        guard let entry = sessions[id] else { return nil }
+        let pending = entry.session.agent == .codex ? await broker.pendingCount(sessionId: id, agent: .codex) : 0
+        return withCapabilities(entry, codexPending: pending > 0)
     }
 
     public func isExternal(id: String) async -> Bool { externals.contains { $0.id == id } }
@@ -228,21 +283,23 @@ public actor SessionRegistry: SessionMetricsUpdating, SessionReading, SessionMan
     public func records() async -> [SessionRecord] {
         var out: [SessionRecord] = []
         for (id, e) in sessions where !externals.contains(where: { $0.id == id }) {
-            out.append(SessionRecord(id: id, pid: e.session.pid, lastEventAt: e.session.lastEventAt, status: e.session.status,
-                                     hasPendingApproval: await broker.pendingCount(sessionId: id) > 0))
+            let pending = await broker.pendingCount(sessionId: id, agent: e.session.agent) > 0
+            let status = e.session.agent == .codex && pending ? .needsYou : e.session.status
+            out.append(SessionRecord(id: id, pid: e.session.pid, lastEventAt: e.session.lastEventAt, status: status,
+                                     hasPendingApproval: pending))
         }
         return out.sorted { $0.id < $1.id }
     }
 
     public func reap(sessionId: String, reason: String) async {
-        await broker.sweep(sessionId: sessionId, eventTs: nil, matchKey: nil)
-        sessions[sessionId] = nil
+        let removed = sessions.removeValue(forKey: sessionId)
+        await broker.sweep(sessionId: sessionId, eventTs: nil, matchKey: nil, agent: removed?.session.agent)
         logger.log(.info, "session reaped reason=\(reason)")
         markDirty()
     }
 
     public func demote(sessionId: String) async {
-        guard var e = sessions[sessionId], await broker.pendingCount(sessionId: sessionId) == 0 else { return }
+        guard var e = sessions[sessionId], await broker.pendingCount(sessionId: sessionId, agent: e.session.agent) == 0 else { return }
         e.session.status = .idle
         sessions[sessionId] = e
         markDirty()
@@ -255,21 +312,30 @@ public actor SessionRegistry: SessionMetricsUpdating, SessionReading, SessionMan
 
     // MARK: slice
 
-    private func withCapabilities(_ e: Entry) -> Session {
+    private func withCapabilities(_ e: Entry, codexPending: Bool) -> Session {
         var s = e.session
+        if s.agent == .codex {
+            // Derive needsYou from live approvals so cancellation, expiration and parallel taps cannot leave it stuck.
+            if codexPending { s.status = .needsYou }
+            return s
+        }
         s.canInject = capabilities()?.canInject(terminal: s.terminal, tty: s.tty) ?? false
         return s
     }
 
     private func buildSlice() async -> ClaudeSlice {
+        let approvals = await broker.approvals()
+        let pending = Set(approvals.filter { $0.agent == .codex && $0.state == .pending }.map(\.sessionId))
         let external = Set(externals.map(\.id))
-        let all = sessions.values.filter { !external.contains($0.session.id) }.map(withCapabilities) + externals
+        let all = sessions.values.filter { !external.contains($0.session.id) }.map {
+            withCapabilities($0, codexPending: pending.contains($0.session.id))
+        } + externals
         let rank: [SessionStatus: Int] = [.needsYou: 0, .working: 1, .done: 2, .idle: 3]
         let sorted = all.sorted {
             if rank[$0.status]! != rank[$1.status]! { return rank[$0.status]! < rank[$1.status]! }
             if $0.lastEventAt != $1.lastEventAt { return $0.lastEventAt > $1.lastEventAt }
             return $0.id < $1.id
         }
-        return ClaudeSlice(sessions: sorted, approvals: await broker.approvals())
+        return ClaudeSlice(sessions: sorted, approvals: approvals)
     }
 }

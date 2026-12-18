@@ -48,6 +48,21 @@ for (const name of sliceNames) {
   slices[name] = readJSON(file)
 }
 
+// Keep elapsed times and the approval countdown meaningful when replaying the Codex demo.
+if (variantChoice.claude === 'codex') {
+  const now = Math.floor(Date.now() / 1000)
+  const offset = now - slices.claude.updatedAt
+  slices.claude.updatedAt = now
+  for (const session of slices.claude.data.sessions) {
+    session.startedAt += offset
+    session.lastEventAt += offset
+  }
+  for (const approval of slices.claude.data.approvals) {
+    approval.createdAt += offset
+    approval.deadlineAt += offset
+  }
+}
+
 // The weather fixture has fixed dates; move it to the present so the forecast is not all in the past.
 // Hours shift by whole hours, days (and sunrise/sunset) by whole days.
 const wx = slices.weather.data

@@ -7,13 +7,17 @@ import LedgeCore
 @Suite struct AgentHookPlannerTests {
     static let newAgents: [AgentKind] = [.codex, .copilot, .antigravity, .grok]
     static let hookPath = "/tmp/ledge-test/bin/ledge-hook"
+    static let codexObservers = ["SessionStart", "UserPromptSubmit", "PreToolUse", "PostToolUse", "Stop", "Interrupt", "SessionEnd"]
 
     static func expectedFreshJSON(_ agent: AgentKind, hook: String = hookPath, holdSec: Int = 50) -> String {
         let wait = holdSec + 10
         let timeout = holdSec + 20
         switch agent {
         case .codex:
-            return #"{"hooks":{"PermissionRequest":[{"hooks":[{"type":"command","command":"\#(hook) PermissionRequest --agent codex --wait \#(wait)","timeout":\#(timeout)}]}]}}"#
+            let observers = codexObservers.map { event in
+                #""\#(event)":[{"hooks":[{"type":"command","command":"\#(hook) \#(event) --agent codex","timeout":2}]}]"#
+            }.joined(separator: ",")
+            return #"{"hooks":{"PermissionRequest":[{"hooks":[{"type":"command","command":"\#(hook) PermissionRequest --agent codex --wait \#(wait)","timeout":\#(timeout)}]}],\#(observers)}}"#
         case .copilot:
             return #"{"version":1,"hooks":{"permissionRequest":[{"type":"command","command":"\#(hook) permissionRequest --agent copilot --wait \#(wait)","timeoutSec":\#(timeout),"matcher":"bash|write_bash|edit|create|apply_patch|str_replace_editor"}]}}"#
         case .antigravity:
@@ -71,6 +75,27 @@ import LedgeCore
         #expect(second.plan.changes.isEmpty)
         #expect(second.plan.diff.isEmpty)
         #expect(second.newSettings == first.newSettings)
+    }
+
+    @Test func codexUpgradePreservesApprovalAndOtherObservers() throws {
+        let previous = try parseJSON(#"""
+        {"hooks":{
+            "PermissionRequest":[{"hooks":[{"type":"command","command":"\#(Self.hookPath) PermissionRequest --agent codex --wait 60","timeout":70}]}],
+            "PreToolUse":[{"matcher":"Bash","hooks":[{"type":"command","command":"/owner/check"}]}],
+            "Stop":[{"hooks":[{"type":"command","command":"/owner/notify"}]}]
+        }}
+        """#)
+        let upgrade = try AgentHookPlanner.planned(.codex, config: previous, hook: Self.hookPath, holdSec: 50)
+        #expect(!upgrade.plan.alreadyInstalled)
+        #expect(upgrade.plan.changes.compactMap(\.event).sorted() == Self.codexObservers.sorted())
+        #expect(upgrade.newSettings["hooks"]?["PermissionRequest"] == previous["hooks"]?["PermissionRequest"])
+        for event in ["PreToolUse", "Stop"] {
+            #expect(upgrade.newSettings["hooks"]?[event]?[0] == previous["hooks"]?[event]?[0])
+        }
+        let uninstall = try AgentHookPlanner.uninstalled(.codex, config: upgrade.newSettings, hook: Self.hookPath)
+        var expected = try #require(previous["hooks"]?.objectValue)
+        expected["PermissionRequest"] = nil
+        #expect(uninstall.settings == .object(["hooks": .object(expected)]))
     }
 
     @Test(arguments: newAgents)

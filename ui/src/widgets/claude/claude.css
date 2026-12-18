@@ -85,6 +85,12 @@
   flex: 1;
   font-weight: 600;
 }
+.cl-row small {
+  display: block;
+  color: var(--label2);
+  font-size: 11px;
+  line-height: 1.1;
+}
 .cl-row span {
   font-size: 13px;
   color: var(--label2);

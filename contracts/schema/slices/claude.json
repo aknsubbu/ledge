@@ -155,6 +155,9 @@
         },
         "managed": {
           "type": "boolean"
+        },
+        "agent": {
+          "$ref": "#/$defs/AgentKind"
         }
       }
     },

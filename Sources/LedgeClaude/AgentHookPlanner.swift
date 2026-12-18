@@ -55,8 +55,20 @@ public enum AgentHookPlanner {
         case .claude:
             throw PlanError.malformed("Use InstallPlanner for claude")
         case .codex:
-            let entry = desiredHookEntry(agent: .codex, event: "PermissionRequest", hook: hook, holdSec: holdSec)
-            try mergeGroupedHook(&root, event: "PermissionRequest", agent: .codex, hook: hook, desired: entry, changes: &changes)
+            for event in CodexEvent.allCases {
+                let entry: JSONValue
+                if event == .permission {
+                    entry = desiredHookEntry(agent: .codex, event: event.rawValue, hook: hook, holdSec: holdSec)
+                } else {
+                    // Keep lifecycle events in order. Only PermissionRequest waits for a user decision.
+                    entry = .object([
+                        "type": .string("command"),
+                        "command": .string("\(shellQuoteIfNeeded(hook)) \(event.rawValue) --agent codex"),
+                        "timeout": .int(2),
+                    ])
+                }
+                try mergeGroupedHook(&root, event: event.rawValue, agent: .codex, hook: hook, desired: entry, changes: &changes)
+            }
         case .grok:
             let entry = desiredHookEntry(agent: .grok, event: "PreToolUse", hook: hook, holdSec: holdSec, extra: ["failClosed": .bool(true)])
             try mergeGroupedHook(&root, event: "PreToolUse", agent: .grok, hook: hook, desired: entry, changes: &changes)
@@ -94,7 +106,9 @@ public enum AgentHookPlanner {
         case .claude:
             throw PlanError.malformed("Use InstallPlanner for claude")
         case .codex:
-            changed = try unmergeGroupedHook(&root, event: "PermissionRequest", agent: .codex, hook: hook)
+            for event in CodexEvent.allCases {
+                if try unmergeGroupedHook(&root, event: event.rawValue, agent: .codex, hook: hook) { changed = true }
+            }
         case .grok:
             changed = try unmergeGroupedHook(&root, event: "PreToolUse", agent: .grok, hook: hook)
         case .copilot:

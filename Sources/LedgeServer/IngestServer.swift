@@ -98,7 +98,7 @@ public final class IngestServer: Service, @unchecked Sendable {
                     throw HTTPError(.badRequest, message: "invalid hook body")
                 }
                 let reply = await handler.hook(ingest)
-                guard ingest.event == "PermissionRequest" || (ingest.agent ?? .claude) != .claude else {
+                guard HookIngest.requiresDecision(event: ingest.event, agent: ingest.agent) else {
                     return Response(status: .noContent)
                 }
                 let json = try JSONEncoder().encode(reply)

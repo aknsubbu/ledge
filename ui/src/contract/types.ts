@@ -499,6 +499,7 @@ export interface Session {
   model?: string;
   permissionMode?: string;
   managed?: boolean;
+  agent?: AgentKind;
 }
 /**
  * Resolved items linger 5 s, then drop.

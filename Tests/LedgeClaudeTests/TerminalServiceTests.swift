@@ -42,6 +42,19 @@ private func makeSession(
         return (service, driver, clipboard, manager, paths, logger)
     }
 
+    @Test(arguments: ["claude.inject", "claude.interrupt", "claude.focusTerminal", "claude.injectImage"])
+    func codexNeverAcceptsTerminalActions(action: String) async throws {
+        var session = makeSession(id: "codex:s1", status: .working)
+        session.agent = .codex
+        let rig = try makeRig(sessions: [session])
+        let params = Data(#"{"sessionId":"codex:s1","text":"hi","path":"/tmp/demo","force":true}"#.utf8)
+        await #expect(throws: LedgeError(code: .unsupported, message: "terminal actions require a Claude session")) {
+            _ = try await rig.service.handle(action: action, params: params)
+        }
+        #expect(rig.driver.events.isEmpty)
+        #expect(rig.clipboard.written.isEmpty)
+    }
+
     @Test func testBusyWithoutForceIsInvalidState() async throws {
         let rig = try makeRig(sessions: [makeSession(status: .working)])
         let params = try JSONEncoder().encode(ClaudeInjectParams(sessionId: "s1", text: "hi"))
