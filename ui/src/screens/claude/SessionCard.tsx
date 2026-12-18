@@ -1,3 +1,4 @@
+import { AgentIcon } from '../../components/AgentIcon'
 import type { Session } from '../../contract'
 import { agentName, isClaudeSession } from '../../lib/agents'
 import { fmtClock, fmtDuration, fmtPct } from '../../lib/format'
@@ -31,7 +32,7 @@ export function SessionCard({ session: s, selected, now, canAct, onSelect, onRev
   return (
     <div className={`w s${selected ? ' sel' : ''}`} data-status={s.status} data-agent={s.agent ?? 'claude'} onClick={onSelect}>
       <div className="r">
-        <span className="session-agent">{agentName(s.agent)}</span>
+        <span className="session-agent"><AgentIcon agent={s.agent} size={16} />{agentName(s.agent)}</span>
         <b title={s.cwd}>{s.project}</b>
         <span className="chip" style={chip.bg ? { background: chip.bg } : undefined}>
           {chip.text}

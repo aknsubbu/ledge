@@ -1,3 +1,4 @@
+import { AgentIcon } from '../../components/AgentIcon'
 import type { Approval } from '../../contract'
 import { useApprovalModal } from '../../components/approval/useApprovalModal'
 import { agentName, basename } from '../../lib/agents'
@@ -14,7 +15,7 @@ export function WaitingList({ approvals }: { approvals: Approval[] }) {
       {pending.map((a) => (
         <div key={a.id} className="li waiting-row" data-agent={a.agent ?? 'claude'}>
           <div className="grow0">
-            <b>{`${agentName(a.agent)} · ${basename(a.cwd)}`}</b>
+            <b><AgentIcon agent={a.agent} />{`${agentName(a.agent)} · ${basename(a.cwd)}`}</b>
             <div className="m waiting-summary">{a.summary}</div>
           </div>
           <button type="button" className="on" onClick={() => open(a.id)}>

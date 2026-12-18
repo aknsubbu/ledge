@@ -135,6 +135,10 @@
   font-weight: 550;
 }
 .permission-row + .permission-row { border-top: 1px solid var(--sep); }
+.agent-header { flex-wrap: wrap; }
+.agent-header button { margin-inline-start: auto; }
+.agent-identity { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 12px; }
+.agent-identity .agent-icon { grid-row: span 2; align-self: center; }
 .permission-state, .agent-status, .draft-state { display: inline-flex; align-items: center; gap: 8px; }
 .permission-state, .agent-status { font-size: 13px; font-weight: 500; color: var(--label2); }
 .permission-state[data-state=granted]::before, .agent-status.connected::before { background: var(--green); }
@@ -220,6 +224,8 @@
 }
 @media (max-width: 650px) {
   .detail-heading, .category-body { padding-inline: 14px; }
+  .agent-identity { column-gap: 7px; }
+  #settings .agent-header button { padding-inline: 2px; }
   .permission-row { grid-template-columns: 1fr auto; padding: 8px 0; }
   .permission-state { grid-column: 1; }
   .permission-row button { grid-column: 2; grid-row: 1 / 3; }

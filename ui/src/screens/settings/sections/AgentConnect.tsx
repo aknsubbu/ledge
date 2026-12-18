@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { AgentIcon } from '../../../components/AgentIcon'
 import { useConfirm } from '../../../components/ConfirmDialog'
 import type { AgentKind, InstallPlan } from '../../../contract'
 import { AGENT_NAMES } from '../../../lib/agents'
@@ -115,8 +116,9 @@ export function AgentConnect({ agent }: { agent: AgentKind }) {
 
   return (
     <div className="row" data-agent={agent}>
-      <div className="r">
-        <div>
+      <div className="r agent-header">
+        <div className="agent-identity">
+          <AgentIcon agent={agent} size={22} />
           <strong>{name}</strong>
           <div className={status?.alreadyInstalled ? 'agent-status connected' : error ? 'agent-status error' : 'agent-status'}>
             {status ? (status.alreadyInstalled ? 'Connected' : 'Not connected') : readOnly || error ? 'Status unavailable' : 'Checking connection…'}
