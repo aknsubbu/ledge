@@ -55,8 +55,19 @@ struct NotificationTransitions {
     }
 }
 
+/// macOS shows nothing for the app in front unless it asks to.
+final class ForegroundPresenter: NSObject, UNUserNotificationCenterDelegate, Sendable {
+    static var options: UNNotificationPresentationOptions { [.banner, .list] }
+
+    func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification,
+                                withCompletionHandler completionHandler: @escaping @Sendable (UNNotificationPresentationOptions) -> Void) {
+        completionHandler(Self.options)
+    }
+}
+
 @MainActor
 final class NotificationController {
+    private let presenter = ForegroundPresenter()
     private var transitions = NotificationTransitions()
 
     private let post: (String, String) -> Void
@@ -81,7 +92,9 @@ final class NotificationController {
     }
 
     func requestAuthorization() {
-        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { _, _ in }
+        let center = UNUserNotificationCenter.current()
+        center.delegate = presenter
+        center.requestAuthorization(options: [.alert, .sound]) { _, _ in }
     }
 
     nonisolated private static func postNotification(title: String, body: String) {

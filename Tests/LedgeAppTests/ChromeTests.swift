@@ -1,5 +1,6 @@
 import Foundation
 import LedgeProto
+import UserNotifications
 import Testing
 @testable import LedgeApp
 
@@ -70,6 +71,8 @@ struct ChromeTests {
         #expect(HostPolicy.opensWindowAtLaunch(status: .ok, lan: LanSlice(enabled: true, devices: [ipad])) == false)
         #expect(HostPolicy.opensWindowAtLaunch(status: .error, lan: nil) == true)
         #expect(HostPolicy.opensWindowAtLaunch(status: .loading, lan: nil) == nil)
+        // No network at login: wait, rather than open over a user who has paired an iPad.
+        #expect(HostPolicy.opensWindowAtLaunch(status: .unavailable, lan: nil) == nil)
     }
 
     @Test func pairingTurnsAccessOn() {
@@ -81,6 +84,12 @@ struct ChromeTests {
         let ipad = LanDevice(id: "a", name: "iPad", scope: .control, pairedAt: 1)
         #expect(HostPolicy.turningOffNeedsConfirmation(LanSlice(enabled: true, devices: [ipad])))
         #expect(!HostPolicy.turningOffNeedsConfirmation(LanSlice(enabled: true, devices: [])))
+    }
+
+    @Test func notificationsShowWhileLedgeIsInFront() {
+        let willPresent = NSSelectorFromString("userNotificationCenter:willPresentNotification:withCompletionHandler:")
+        #expect(ForegroundPresenter().responds(to: willPresent))
+        #expect(ForegroundPresenter.options == [.banner, .list])
     }
 
     @Test func theMacWindowAsksForTheSettingsView() {

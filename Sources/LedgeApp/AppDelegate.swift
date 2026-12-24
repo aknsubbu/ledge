@@ -21,6 +21,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var claude: ClaudeSlice?
     private var lan: LanSlice?
     private var checkedLaunchWindow = false
+    private var activity: NSObjectProtocol?
     private let notifications = NotificationController()
     private let loginItem = LoginItemController()
 
@@ -51,6 +52,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func startChrome() {
+        // With no window on screen macOS may nap the app and delay the event stream's pings, which the iPad
+        // would read as a dead link.
+        activity = ProcessInfo.processInfo.beginActivity(options: .userInitiatedAllowingIdleSystemSleep,
+                                                         reason: "Serving the paired iPad")
         menu = MenuBarController { [weak self] in self?.perform($0) }
         settingsTask = Task {
             let changes = await hub.settingsChanges()

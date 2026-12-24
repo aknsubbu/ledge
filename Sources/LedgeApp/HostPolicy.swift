@@ -3,10 +3,10 @@ import LedgeProto
 
 /// Decisions the menu bar app makes about its settings window and iPad access.
 enum HostPolicy {
-    /// The window opens by itself only when no device is paired. Nil while the LAN slice is loading; true too when
-    /// the device list can't be read, so a new user is never left with only a menu bar item.
+    /// The window opens by itself only when no device is paired. Nil while that isn't known yet: the slice is loading,
+    /// or unavailable (no network at login), which hides the list of a user who has paired.
     static func opensWindowAtLaunch(status: SliceStatus, lan: LanSlice?) -> Bool? {
-        guard status != .loading else { return nil }
+        guard status != .loading, status != .unavailable else { return nil }
         return lan?.devices?.isEmpty ?? true
     }
 
