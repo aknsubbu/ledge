@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useClient, useSlice } from '../../../store/store'
 import type { SettingsDraft } from '../draft'
 
@@ -28,19 +29,22 @@ export function TextField({
   d,
   path,
   label,
+  shown,
   value,
   optional = false,
 }: {
   d: SettingsDraft
   path: string
   label: string
+  /** A shorter visible label; `label` stays the accessible name. */
+  shown?: string
   value: string | undefined
   optional?: boolean
 }) {
   const readOnly = useSettingsReadOnly()
   return (
     <label className="fld">
-      <span>{label}</span>
+      <span>{shown ?? label}</span>
       <input
         type="text"
         aria-label={label}
@@ -58,17 +62,19 @@ export function NumberField({
   d,
   path,
   label,
+  shown,
   value,
 }: {
   d: SettingsDraft
   path: string
   label: string
+  shown?: string
   value: number | undefined
 }) {
   const readOnly = useSettingsReadOnly()
   return (
     <label className="fld">
-      <span>{label}</span>
+      <span>{shown ?? label}</span>
       <input
         type="number"
         aria-label={label}
@@ -117,5 +123,23 @@ export function StringList({
         {full && <span className="m">{`Maximum ${max}`}</span>}
       </div>
     </>
+  )
+}
+
+// One line that opens to edit, for the Mac window. A row that starts without a name, or has an error, is open.
+export function FoldRow({ title, isNew, wrong, children }: {
+  title: string
+  isNew: boolean
+  wrong: boolean
+  children: ReactNode
+}) {
+  const [startOpen] = useState(isNew)
+  const row = useRef<HTMLDetailsElement>(null)
+  useEffect(() => { if (wrong) row.current!.open = true }, [wrong])
+  return (
+    <details className="fold" ref={row} open={startOpen}>
+      <summary>{title}</summary>
+      {children}
+    </details>
   )
 }

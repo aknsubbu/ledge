@@ -112,3 +112,44 @@ test('shows the unencrypted warning outside the folded HTTPS section', () => {
   expect(warning.closest('details')).toBeNull()
   expect(screen.getByText('HTTPS', { selector: 'summary' }).closest('details')!.open).toBe(false)
 })
+
+const rows = () => [...document.querySelectorAll<HTMLDetailsElement>('[data-section="pinnedServers"] details')]
+const summaries = () => rows().map((r) => r.querySelector('summary')!.textContent)
+const addServer = () => flush(() => fireEvent.click(screen.getByRole('button', { name: 'Add server' })))
+
+test('shows servers as one line each and opens a new one', async () => {
+  mount('network')
+  fireEvent.click(tab('Dashboard'))
+  expect(summaries()).toEqual(['Vite dev', 'API'])
+  expect(rows().some((r) => r.open)).toBe(false)
+  await addServer()
+  expect(rows()[2]!.open).toBe(true)
+})
+
+test('removing a server leaves the others open or shut as they were', async () => {
+  mount('network')
+  fireEvent.click(tab('Dashboard'))
+  rows()[1]!.open = true
+  await flush(() => fireEvent.click(screen.getByRole('button', { name: 'Remove Pinned server 1' })))
+  expect(summaries()).toEqual(['API'])
+  expect(rows()[0]!.open).toBe(true)
+})
+
+test('gives a new server a key no other has', async () => {
+  mount('network')
+  fireEvent.click(tab('Dashboard'))
+  await addServer()
+  await new Promise((r) => setTimeout(r, 2))
+  await addServer()
+  await flush(() => fireEvent.click(screen.getByRole('button', { name: 'Remove Pinned server 3' })))
+  await addServer()
+  const keys = screen.getAllByLabelText(/^Pinned server \d key$/).map((i) => (i as HTMLInputElement).value)
+  expect(new Set(keys).size).toBe(keys.length)
+})
+
+test('shows templates as one line each', () => {
+  mount('network')
+  fireEvent.click(tab('Agents'))
+  const lines = [...document.querySelectorAll('[data-section="templates"] summary')].map((s) => s.textContent)
+  expect(lines).toEqual(['Run tests', 'Review diff'])
+})

@@ -1,6 +1,6 @@
-import { TextField, type SectionProps, useSettingsReadOnly } from './shared'
+import { FoldRow, TextField, type SectionProps, useSettingsReadOnly } from './shared'
 
-export function Templates({ d }: SectionProps) {
+export function Templates({ d, fold }: SectionProps & { fold?: boolean }) {
   const readOnly = useSettingsReadOnly()
   const rows = d.draft.promptTemplates
   return (
@@ -8,16 +8,30 @@ export function Templates({ d }: SectionProps) {
       {rows.map((t, i) => {
         const p = `/promptTemplates/${i}`
         const n = `Template ${i + 1}`
-        return (
+        const remove = (
+          <button type="button" disabled={readOnly} aria-label={`Remove ${n}`} onClick={() => d.set(p, undefined)}>
+            Remove
+          </button>
+        )
+        const fields = (
+          <>
+            <TextField d={d} path={`${p}/label`} label={`${n} label`} shown={fold ? 'Label' : undefined} value={t.label} />
+            <TextField d={d} path={`${p}/text`} label={`${n} text`} shown={fold ? 'Text' : undefined} value={t.text} />
+          </>
+        )
+        return fold ? (
+          <FoldRow key={t.id} title={t.label || n} isNew={!t.label}
+            wrong={d.errors.some((e) => e.path.startsWith(`${p}/`))}>
+            {fields}
+            {remove}
+          </FoldRow>
+        ) : (
           <div className="row" key={t.id}>
             <div className="r">
               <strong>{t.label || n}</strong>
-              <button type="button" disabled={readOnly} aria-label={`Remove ${n}`} onClick={() => d.set(p, undefined)}>
-                Remove
-              </button>
+              {remove}
             </div>
-            <TextField d={d} path={`${p}/label`} label={`${n} label`} value={t.label} />
-            <TextField d={d} path={`${p}/text`} label={`${n} text`} value={t.text} />
+            {fields}
           </div>
         )
       })}

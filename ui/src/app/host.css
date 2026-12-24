@@ -54,3 +54,7 @@
 #host #settings [data-section=general] label { flex-direction: row-reverse; padding: 2px 12px; border-radius: 8px;
   background: var(--bg2); }
 #host #settings .ipad-access > .r { border-radius: 8px; background: var(--bg2); }
+
+#host #settings summary { font-weight: 500; }
+#host #settings details.fold > .fld { margin-bottom: 6px; }
+#host #settings details.fold > button { display: block; margin: 0 0 8px auto; }

@@ -21,7 +21,7 @@ import { useUi } from '../store/ui'
 import { HostIPad } from './HostIPad'
 import { hostStatus } from './statusText'
 
-type Block = { id: string; heading: string; Component: ComponentType<SectionProps> }
+type Block = { id: string; heading: string; Component: ComponentType<SectionProps & { fold?: boolean }> }
 type Page = { id: string; title: string; icon: string; blocks: Block[] }
 
 // The Mac window's four groups. `icon` names the settings page whose icon and colour the group borrows.
@@ -119,7 +119,7 @@ function HostBody() {
             <h3>{heading}</h3>
             {/* Not disabled while saving: that would throw focus out of the next field. */}
             <fieldset className="settings-fields" data-section={id} aria-label={heading}>
-              <Component d={d} />
+              <Component d={d} fold />
             </fieldset>
           </div>
         ))}
