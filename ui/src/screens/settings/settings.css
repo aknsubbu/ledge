@@ -175,7 +175,7 @@
 #settings .r > .fld { flex: 1; min-width: 0; }
 #settings .fld .serr { grid-column: 2; }
 #settings label { font-size: 15px; }
-#settings .settings-fields input:is([type=text], [type=number]), #settings select {
+#settings .settings-fields input:is([type=text], [type=number], [type=date]), #settings select {
   width: 100%;
   min-width: 0;
   min-height: 44px;

@@ -1,7 +1,7 @@
-import { screen } from '@testing-library/react'
+import { act, screen } from '@testing-library/react'
 import { afterEach, expect, test, vi } from 'vitest'
 import type { RawEnvelope } from '../../store/types'
-import { renderScreen } from '../../test/harness'
+import { fx, renderScreen } from '../../test/harness'
 import { Component } from './index'
 
 const NOW = 1_800_000_000
@@ -45,5 +45,19 @@ test('countdown.unavailableRendersGateMessage', () => {
 test('with no countdown configured it says where to set one', () => {
   renderScreen(<Component />, { slices: { settings: env({ units: 'F' }) }, now: NOW })
   expect(screen.getByText('—')).toBeTruthy()
-  expect(screen.getByText('Set a countdown in Settings')).toBeTruthy()
+  expect(screen.getByText('Settings → Countdown')).toBeTruthy()
+})
+
+test('points paired devices to the Mac for setup', () => {
+  renderScreen(<Component />, { slices: { settings: env({}), appinfo: fx('appinfo', 'lan-view') } })
+  expect(screen.getByText('Set in Ledge on Mac')).toBeTruthy()
+})
+
+test('rolls over at midnight with Home left open', () => {
+  vi.useFakeTimers()
+  vi.setSystemTime(new Date(2032, 1, 28, 23, 59, 30))
+  renderScreen(<Component />, { slices: { settings: env({ countdown: { label: 'Trip', date: '2032-02-29' } }) } })
+  expect(screen.getByText('1')).toBeTruthy()
+  act(() => vi.advanceTimersByTime(60_000))
+  expect(screen.getByText('Today')).toBeTruthy()
 })

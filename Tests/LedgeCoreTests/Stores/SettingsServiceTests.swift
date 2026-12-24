@@ -63,6 +63,23 @@ private func snapshotState(_ h: Harness) async -> TimerState? {
 }
 
 @Suite struct SettingsServiceTests {
+    @Test func countdownPersistsAndCanBeCleared() async throws {
+        let h = try await startService()
+        var settings = await h.hub.settings()
+        settings.countdown = SettingsCountdown(label: "Trip", date: "2032-02-29")
+        _ = try await call(h, "settings.set", jsonObject(settings))
+        await h.service.stop()
+        let reloaded = try await startService(paths: h.paths)
+        #expect(await reloaded.hub.settings() == settings)
+        settings.countdown = nil
+        _ = try await call(reloaded, "settings.set", jsonObject(settings))
+        #expect(try decodeSlice(await reloaded.hub.snapshot(), "settings", as: SettingsSlice.self) == settings)
+        await reloaded.service.stop()
+        let cleared = try await startService(paths: h.paths)
+        #expect(await cleared.hub.settings() == settings)
+        await cleared.service.stop()
+    }
+
     @Test func testDefaultsOnFreshHome() async throws {
         let h = try await startService()
         let snap = await h.hub.snapshot()

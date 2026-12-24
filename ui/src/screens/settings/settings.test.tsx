@@ -47,7 +47,7 @@ describe('Settings screen', () => {
     mount({ slices: slices(), respond: responder() })
     await flush()
     const list = within(screen.getByRole('navigation', { name: 'Settings categories' }))
-    expect(list.getAllByRole('button')).toHaveLength(11)
+    expect(list.getAllByRole('button')).toHaveLength(12)
     expect(list.getByRole('button', { name: 'Permissions' }).getAttribute('aria-description')).toContain('1 blocked')
     expect(within(screen.getByTestId('perm-accessibility')).getByText('Blocked')).toBeTruthy()
     expect(within(screen.getByTestId('perm-screenRecording')).getByText('Not requested')).toBeTruthy()
@@ -96,6 +96,43 @@ describe('Settings screen', () => {
     expect((saves[0]!.params as { scanRoots?: string[] }).scanRoots).toEqual(['~/Code'])
   })
 
+  it('creates a countdown from empty settings and keeps the local calendar date', async () => {
+    const env = fx('settings')
+    const initial = env.data as SettingsSlice
+    delete initial.countdown
+    const { actCalls } = mount({ slices: slices({ settings: env }), respond: responder() })
+    openCategory('Countdown')
+    const save = screen.getByRole('button', { name: 'Save' })
+    expect(save.matches(':disabled')).toBe(true)
+    fireEvent.change(screen.getByLabelText('Countdown label'), { target: { value: 'Trip' } })
+    expect(save.matches(':disabled')).toBe(true)
+    expect(screen.getByRole('alert').textContent).toMatch(/date/i)
+    fireEvent.change(screen.getByLabelText('Countdown date'), { target: { value: '2032-02-29' } })
+    fireEvent.click(save)
+    await flush()
+    expect(actCalls).toEqual([{ name: 'settings.set', params: { ...initial, countdown: { label: 'Trip', date: '2032-02-29' } } }])
+  })
+
+  it('validates, discards and removes an existing countdown', async () => {
+    const { actCalls } = mount({ slices: slices(), respond: responder() })
+    openCategory('Countdown')
+    const label = screen.getByLabelText('Countdown label') as HTMLInputElement
+    const date = screen.getByLabelText('Countdown date') as HTMLInputElement
+    expect(label.value).toBe('Launch')
+    expect(date.value).toBe('2027-01-15')
+    fireEvent.change(label, { target: { value: '  ' } })
+    expect(screen.getByRole('button', { name: 'Save' }).matches(':disabled')).toBe(true)
+    fireEvent.click(screen.getByRole('button', { name: 'Discard' }))
+    expect(label.value).toBe('Launch')
+    fireEvent.click(screen.getByRole('button', { name: 'Clear countdown' }))
+    expect(date.value).toBe('')
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await flush()
+    const expected = settings()
+    delete expected.countdown
+    expect(actCalls).toEqual([{ name: 'settings.set', params: expected }])
+  })
+
   it('sectionsRenderFromFixture', async () => {
     mount({ slices: slices(), respond: responder() })
     await flush()
@@ -105,6 +142,7 @@ describe('Settings screen', () => {
       'Display & iPad access',
       'Scan roots',
       'Pinned servers',
+      'Countdown',
       'City',
       'Focus shortcuts',
       'Dock apps',
@@ -438,6 +476,9 @@ describe('Settings screen', () => {
     const { actCalls } = mount({ slices: slices({ appinfo }), respond: responder() })
     await flush()
     expect(screen.getByText('Change settings on the Mac')).toBeTruthy()
+    openCategory('Countdown')
+    expect(screen.getByLabelText('Countdown date').matches(':disabled')).toBe(true)
+    expect(screen.getByLabelText('Countdown label').matches(':disabled')).toBe(true)
     expect(names(actCalls)).not.toContain('claude.install.preview')
     openCategory('Approval')
     expect((screen.getByLabelText('Approval timeout (seconds)') as HTMLInputElement).disabled).toBe(true)

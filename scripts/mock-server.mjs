@@ -148,6 +148,11 @@ async function runAction(name, params) {
     publish('audio', a)
   } else if (name === 'layout.set') {
     publish('layout', { version: 1, placed: params.placed })
+  } else if (name === 'settings.set') {
+    if (slices.appinfo.data?.client?.kind === 'lan') {
+      return { ok: false, error: { code: 'denied', message: 'Change settings on the Mac' } }
+    }
+    publish('settings', params)
   } else if (name === 'timer.start') {
     const t = slices.timer.data
     if (t.state === 'running') {

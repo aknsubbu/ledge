@@ -53,6 +53,9 @@ export function useSettingsDraft(): SettingsDraft {
   const dirty = changed.length > 0
   const check = validateSettings(draft)
   const errors = check.ok ? [] : check.errors
+  if (changed.includes('countdown') && draft.countdown && !draft.countdown.label.trim()) {
+    errors.push({ path: '/countdown/label', message: 'Enter a label for the countdown.' })
+  }
   const tls = draft.lan?.tls
   if (tls && Boolean(tls.certPath.trim()) !== Boolean(tls.keyPath.trim())) {
     errors.push({ path: '/lan/tls', message: 'Enter both paths, or clear both to turn off HTTPS.' })

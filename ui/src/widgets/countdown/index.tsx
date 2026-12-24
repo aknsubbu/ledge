@@ -1,5 +1,6 @@
 import { StatusGate } from '../../components/StatusGate'
-import { useSlice } from '../../store/store'
+import { useNow } from '../../screens/day/useNow'
+import { useClient, useSlice } from '../../store/store'
 import { sizeOf } from '../shared/size'
 import type { Rect, WidgetProps } from '../types'
 import './countdown.css'
@@ -14,14 +15,16 @@ function parseDate(iso: string): Date | null {
 }
 
 // Whole local days from today.
-function daysUntil(target: Date): number {
-  const t = new Date()
+function daysUntil(target: Date, now: number): number {
+  const t = new Date(now * 1000)
   const today = new Date(t.getFullYear(), t.getMonth(), t.getDate())
   return Math.round((target.getTime() - today.getTime()) / 86_400_000)
 }
 
 export function Component({ rect = defaultRect }: Partial<WidgetProps>) {
   const settings = useSlice('settings')
+  const paired = useClient().kind === 'lan'
+  const now = useNow(60_000)
   const size = sizeOf(rect)
   return (
     <StatusGate slice={settings} label="Countdown" variant="widget">
@@ -33,13 +36,13 @@ export function Component({ rect = defaultRect }: Partial<WidgetProps>) {
               <div className="cd-body">
                 <div className="cd-label caps">Countdown</div>
                 <div className="cd-n">—</div>
-                <div className="cd-unit">Set a countdown in Settings</div>
+                <div className="cd-unit">{paired ? 'Set in Ledge on Mac' : 'Settings → Countdown'}</div>
               </div>
             </div>
           )
         }
         const date = parseDate(c.date)
-        const days = date ? daysUntil(date) : null
+        const days = date ? daysUntil(date, now) : null
         return (
           <div className="wg wg-countdown" data-size={size}>
             <div className="cd-body">

@@ -16,6 +16,7 @@ export function validateSettings(v: unknown): ValidationResult {
     let path = e.instancePath
     if (e.keyword === 'additionalProperties') path += `/${String(e.params.additionalProperty)}`
     else if (e.keyword === 'required') path += `/${String(e.params.missingProperty)}`
+    if (path === '/countdown/date') return { path, message: 'Choose a valid date.' }
     return { path, message: e.keyword === 'pattern' ? 'Must be a single line' : (e.message ?? 'Invalid value') }
   })
   return { ok: false, errors }
