@@ -77,7 +77,8 @@ import LedgeCore
     }
 
     @Test func twoRequestsFromOneSessionBothStayPending() async throws {
-        let r = try await Rig(visible: true)
+        let r = try await Rig()
+        await r.hub.clientConnected(remote: true)
         let first = r.hook(.grok, command: "one")
         defer { first.cancel() }
         let a = try await r.pending("one")
@@ -154,7 +155,8 @@ import LedgeCore
         #"{"command":"ls","options":[{"force":false,"force":true}]}"#,
     ])
     func argumentsWithARepeatedKeyAreNeverOfferedForApproval(_ args: String) async throws {
-        let r = try await Rig(visible: true)
+        let r = try await Rig()
+        await r.hub.clientConnected(remote: true)
         let request = Self.copilot(args)
         let hook = Task { await r.handler.hook(request) }
         let deadline = Task {
