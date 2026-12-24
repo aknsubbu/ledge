@@ -1,7 +1,7 @@
 import { act as rtlAct } from '@testing-library/react'
 import { afterEach, expect, test } from 'vitest'
 import type { SettingsSlice } from '../../contract'
-import { useToast } from '../../store/store'
+import { useStore, useToast } from '../../store/store'
 import type { ActionResult } from '../../store/types'
 import { fx, renderScreen, type HarnessOptions } from '../../test/harness'
 import { useAutoSaveDraft } from './autosave'
@@ -99,7 +99,8 @@ test('saves a removal while a new row is still blank', async () => {
 
 test('holds a half-filled row', async () => {
   const p = probe()
-  await p.set('/promptTemplates/2', { id: 't', label: 'Ship', text: '' })
+  await p.set('/promptTemplates/2', { id: 't', label: '', text: '' })
+  await p.set('/promptTemplates/2/label', 'Ship')
   expect(p.sent()).toEqual([])
   expect(p.d.errors.map((e) => e.path)).toContain('/promptTemplates/2/text')
   await p.set('/notifications', false)
@@ -147,4 +148,71 @@ test('keeps both when a switch is flipped straight after typing', async () => {
   await p.set('/notifications', false)
   await p.save()
   expect(p.sent().at(-1)).toMatchObject({ notifications: false, countdown: { label: 'Demo' } })
+})
+
+test('holds a cleared entry instead of removing it, and saves the rest of its list', async () => {
+  const p = probe()
+  await p.set('/dock/0', '')
+  await p.set('/scanRoots/0', '')
+  expect(p.sent()).toEqual([])
+  expect(p.d.errors.map((e) => e.path)).toEqual(expect.arrayContaining(['/dock/0', '/scanRoots/0']))
+  await p.set('/dock/1', undefined)
+  expect(p.sent()[0]!.dock).toEqual(['com.apple.Terminal', 'com.apple.dt.Xcode'])
+  expect(p.sent()[0]!.scanRoots).toEqual(['~/Dev'])
+})
+
+test('never removes a server that was only emptied', async () => {
+  const p = probe()
+  await p.set('/pinnedServers/1/label', '')
+  await p.set('/pinnedServers/1/key', 'other')
+  await p.set('/notifications', false)
+  expect(p.sent()[0]!.pinnedServers.map((s) => s.key)).toEqual(['ledge-ui', 'api'])
+})
+
+test('saves a removal while another row is half filled', async () => {
+  const p = probe()
+  await p.set('/promptTemplates/2', { id: 't', label: '', text: '' })
+  await p.set('/promptTemplates/2/label', 'Ship')
+  await p.set('/promptTemplates/0', undefined)
+  expect(p.sent()[0]!.promptTemplates.map((t) => t.id)).toEqual(['review'])
+  expect(p.d.draft.promptTemplates.map((t) => t.label)).toEqual(['Review diff', 'Ship'])
+})
+
+test('says nothing about a new row until it is typed in', async () => {
+  const p = probe()
+  await p.set('/pinnedServers/2', { key: 'server-x', label: '', port: 3000 })
+  expect(p.d.errors).toEqual([])
+  await p.set('/pinnedServers/2/port', 8081)
+  expect(p.d.errors.map((e) => e.path)).toEqual(['/pinnedServers/2/label'])
+})
+
+// The Mac's update for the settings, as its stream would deliver it.
+const arrive = (data: SettingsSlice) => rtlAct(async () =>
+  useStore.setState((s) => ({ slices: { ...s.slices,
+    settings: { ...s.slices.settings!, rev: s.slices.settings!.rev + 1, data } } })))
+
+test('an older update landing during a later save does not undo it', async () => {
+  let release!: () => void
+  let calls = 0
+  const p = probe(() => (++calls === 2
+    ? new Promise<ActionResult>((resolve) => { release = () => resolve({ ok: true }) })
+    : { ok: true }))
+  await p.set('/launchAtLogin', false)
+  await p.set('/notifications', false)
+  await arrive({ ...settings(), launchAtLogin: false })
+  await rtlAct(async () => release())
+  expect(p.d.draft.notifications).toBe(false)
+  await p.set('/units', 'F')
+  await p.save()
+  expect(p.sent().at(-1)).toMatchObject({ launchAtLogin: false, notifications: false, units: 'F' })
+})
+
+test('a change made from the menu bar is taken as current', async () => {
+  const p = probe()
+  await p.set('/notifications', false)
+  await arrive({ ...settings(), notifications: false })
+  await arrive({ ...settings(), notifications: false, ui: { mode: 'window' } })
+  expect(p.d.draft.ui.mode).toBe('window')
+  await p.set('/units', 'F')
+  expect(p.sent().at(-1)).toMatchObject({ ui: { mode: 'window' }, units: 'F' })
 })

@@ -7,38 +7,35 @@ import {
 } from './draft'
 import type { ValidationError } from './validate'
 
-// The fields a list row needs before it can be saved ('' is the row itself), and the ones that show someone has
-// typed in it. A new server already has a key and a port, so those don't count.
+// The fields a list row needs before it can be saved ('' is the row itself).
 const NEEDS: Record<string, string[]> = {
   '/dock': [''], '/scanRoots': [''], '/promptTemplates': ['label', 'text'], '/pinnedServers': ['key', 'label'],
 }
-const TYPED: Record<string, string[]> = {
-  '/dock': [''], '/scanRoots': [''], '/promptTemplates': ['label', 'text'],
-  '/pinnedServers': ['label', 'cwd', 'startCommand', 'logPath'],
-}
-// What a saved row is known by: emptying one of these is an edit to hold back, not a blank row.
-const ID: Record<string, string> = { '/promptTemplates': 'id', '/pinnedServers': 'key' }
+
+// What stands behind a row of an edited list: the row the Mac holds or, for one added here and not yet sent, how it
+// looked when added. Only a row of the second kind may be left out of a save; only Remove removes the other.
+type Slot = { was?: unknown; added?: unknown }
+type Slots = Record<string, Slot[]>
 
 const field = (row: unknown, name: string) =>
   String((name ? (row as Record<string, unknown> | undefined)?.[name] : row) ?? '').trim()
 
-function isBlank(root: string, row: unknown, saved: unknown[]): boolean {
-  if (TYPED[root]!.some((name) => field(row, name))) return false
-  const id = ID[root]
-  return !id || !saved.some((other) => field(other, id) === field(row, id))
-}
+const untouched = (slot: Slot | undefined, row: unknown) =>
+  slot !== undefined && slot.was === undefined && equal(slot.added, row)
 
-function rowErrors(draft: SettingsSlice, base: SettingsSlice): ValidationError[] {
+function rowErrors(draft: SettingsSlice, slots: Slots): ValidationError[] {
   return Object.entries(NEEDS).flatMap(([root, needs]) => {
-    const saved = (at(base, root) ?? []) as unknown[]
-    const rows = ((at(draft, root) ?? []) as unknown[])
-      .map((row, i) => ({ row, i, blank: isBlank(root, row, saved) }))
-    return rows.flatMap(({ row, i, blank }) => {
-      if (blank) return []
-      const errors = saved.some((other) => equal(other, row)) ? [] : needs.filter((name) => !field(row, name))
-        .map((name) => ({ path: [root, i, name].join('/'), message: 'Needed before this can be saved.' }))
+    const list = (at(draft, root) ?? []) as unknown[]
+    const blank = list.map((row, i) => untouched(slots[root]?.[i], row))
+    return list.flatMap((row, i) => {
+      if (blank[i]) return []
+      const slot = slots[root]?.[i]
+      // A saved row that hasn't changed is left alone, whatever it holds.
+      const errors = !slot || equal(slot.was, row) ? [] : needs.filter((name) => !field(row, name))
+        .map((name) => ({ path: [root, i, name].filter((part) => part !== '').join('/'),
+          message: 'Needed before this can be saved.' }))
       if (root === '/pinnedServers' &&
-          rows.some((other) => other.i !== i && !other.blank && field(other.row, 'key') === field(row, 'key'))) {
+          list.some((other, j) => j !== i && !blank[j] && field(other, 'key') === field(row, 'key'))) {
         errors.push({ path: `${root}/${i}/key`, message: 'Another server already uses this key.' })
       }
       return errors
@@ -46,21 +43,40 @@ function rowErrors(draft: SettingsSlice, base: SettingsSlice): ValidationError[]
   })
 }
 
-// What can be sent now: every edit with nothing wrong under it. A blank row stays on screen only, so its list is
-// sent without it. `whole` names the edits that went as they are.
-function sendable(base: SettingsSlice, edits: Edits): { payload: SettingsSlice; whole: string[] } {
+// What can be sent now. A new row that isn't ready stays on screen only; a saved row with something wrong goes as
+// the Mac holds it, so the rest of its list is still saved. `whole` names the edits that went as they are, and
+// `accepted` the rows the Mac will hold if the save works.
+function sendable(base: SettingsSlice, edits: Edits, slots: Slots) {
   const ready: Edits = {}
   const whole: string[] = []
-  for (const [root, value] of Object.entries(edits)) {
-    const saved = (at(base, root) ?? []) as unknown[]
-    const rows = root in NEEDS && Array.isArray(value) ? value.filter((row) => !isBlank(root, row, saved)) : undefined
-    const trial = overlay(base, { [root]: rows ?? value })
-    const wrong = [...draftErrors(trial, changedKeys(base, trial)), ...rowErrors(trial, base)]
-    if (wrong.some((e) => e.path === root || e.path.startsWith(`${root}/`))) continue
-    ready[root] = rows ?? value
-    if (!rows || rows.length === (value as unknown[]).length) whole.push(root)
+  const accepted: [Slot, unknown][] = []
+  const problems = (root: string, value: unknown, using: Slots) => {
+    const trial = overlay(base, { [root]: value })
+    return [...draftErrors(trial, changedKeys(base, trial)), ...rowErrors(trial, using)]
+      .filter((e) => e.path === root || e.path.startsWith(`${root}/`))
   }
-  return { payload: tidy(overlay(base, ready), ready), whole }
+  for (const [root, value] of Object.entries(edits)) {
+    let next = value
+    const kept: Slot[] = []
+    const going: [Slot, unknown][] = []
+    if (root in NEEDS && Array.isArray(value)) {
+      const errors = problems(root, value, slots)
+      next = value.flatMap((row, i) => {
+        const slot = slots[root]?.[i] ?? { was: row }
+        const wrong = errors.some((e) => e.path === `${root}/${i}` || e.path.startsWith(`${root}/${i}/`))
+        if (slot.was === undefined && (wrong || untouched(slot, row))) return []
+        const out = wrong ? slot.was : row
+        kept.push(slot)
+        going.push([slot, out])
+        return [out]
+      })
+    }
+    if (problems(root, next, { ...slots, [root]: kept }).length) continue
+    ready[root] = next
+    accepted.push(...going)
+    if (equal(next, value)) whole.push(root)
+  }
+  return { payload: tidy(overlay(base, ready), ready), whole, accepted }
 }
 
 const isTyping = (el: Element | null) =>
@@ -70,7 +86,11 @@ const isTyping = (el: Element | null) =>
 export function useAutoSaveDraft(): SettingsDraft {
   const live = useSlice('settings').data!
   const [edits, setEdits] = useState<Edits>({})
-  const [saved, setSaved] = useState<{ previous: SettingsSlice; value: SettingsSlice }>()
+  const rev = useStore((s) => s.slices.settings?.rev ?? 0)
+  // `rev` is the revision by which the Mac's updates include this value.
+  const [saved, setSaved] = useState<{ rev: number; value: SettingsSlice }>()
+  // Changed in place, always just before the edits are, so every render sees it current.
+  const [slots] = useState<Slots>(() => ({}))
   const [saving, setSaving] = useState(false)
   // Queued saves run after later renders, so they read these and not what one render closed over.
   const editsRef = useRef(edits)
@@ -78,18 +98,20 @@ export function useAutoSaveDraft(): SettingsDraft {
   const queue = useRef(Promise.resolve<ActionResult>({ ok: true }))
 
   const latest = () => (useStore.getState().slices.settings?.data as SettingsSlice | undefined) ?? live
-  // The last value the Mac accepted, until its update arrives.
-  const confirmed = (now: SettingsSlice) => savedRef.current?.previous === now ? savedRef.current.value : now
+  const latestRev = () => useStore.getState().slices.settings?.rev ?? 0
+  // The last value the Mac accepted, until its updates catch up. An update from before it must not undo it.
+  const confirmed = (now: SettingsSlice) =>
+    savedRef.current && latestRev() < savedRef.current.rev ? savedRef.current.value : now
 
   function update(next: Edits) {
     editsRef.current = next
     setEdits(next)
   }
 
-  const base = saved?.previous === live ? saved.value : live
+  const base = saved && rev < saved.rev ? saved.value : live
   const draft = overlay(base, edits)
   const changed = changedKeys(base, draft)
-  const errors = [...draftErrors(draft, changed), ...rowErrors(draft, base)]
+  const errors = [...draftErrors(draft, changed), ...rowErrors(draft, slots)]
 
   async function send(): Promise<ActionResult> {
     const now = latest()
@@ -98,12 +120,14 @@ export function useAutoSaveDraft(): SettingsDraft {
     const sent = Object.fromEntries(
       Object.entries(editsRef.current).filter(([root, value]) => !equal(value, at(from, root))))
     if (Object.keys(sent).length !== Object.keys(editsRef.current).length) update(sent)
-    const { payload, whole } = sendable(from, sent)
+    const { payload, whole, accepted } = sendable(from, sent, slots)
     if (equal(payload, from)) return { ok: true }
     setSaving(true)
+    const sentRev = latestRev()
     const result = await act('settings.set', payload)
     if (result.ok) {
-      savedRef.current = { previous: now, value: payload }
+      savedRef.current = { rev: Math.max(savedRef.current?.rev ?? 0, sentRev) + 1, value: payload }
+      for (const [slot, row] of accepted) slot.was = row
       setSaved(savedRef.current)
       const next = { ...editsRef.current }
       for (const root of whole) if (equal(next[root], sent[root])) delete next[root]
@@ -128,7 +152,21 @@ export function useAutoSaveDraft(): SettingsDraft {
 
   return {
     draft,
-    set: (path, value) => update(applyEdit(confirmed(latest()), editsRef.current, path, value, false)),
+    set: (path, value) => {
+      const from = confirmed(latest())
+      const [, name, index, inside] = path.split('/')
+      const list = `/${name}`
+      if (list in NEEDS && index !== undefined) {
+        if (!(list in editsRef.current)) {
+          slots[list] = ((at(from, list) ?? []) as unknown[]).map((was) => ({ was }))
+        }
+        const rows = slots[list]!
+        const i = Number(index)
+        if (inside === undefined && value === undefined) rows.splice(i, 1)
+        else rows[i] ??= { added: value }
+      }
+      update(applyEdit(from, editsRef.current, path, value, false))
+    },
     errors,
     changed,
     dirty: changed.length > 0,
