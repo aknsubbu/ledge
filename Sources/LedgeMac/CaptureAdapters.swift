@@ -9,11 +9,9 @@ import Vision
 
 public struct CaptureDisplayInventory: Sendable, Equatable {
     public var screens: [ScreenInfo]
-    public var ledgeScreenIDs: Set<Int>
 
-    public init(screens: [ScreenInfo], ledgeScreenIDs: Set<Int> = []) {
+    public init(screens: [ScreenInfo]) {
         self.screens = screens
-        self.ledgeScreenIDs = ledgeScreenIDs
     }
 }
 
@@ -46,7 +44,6 @@ public struct ScreenCaptureKitGrabber: ScreenGrabbing {
     }
 
     public func displays() -> CaptureDisplayInventory {
-        let ownPid = ProcessInfo.processInfo.processIdentifier
         let screenList: [ScreenInfo] = onMain {
             let all = NSScreen.screens
             let primary = all.first
@@ -61,29 +58,7 @@ public struct ScreenCaptureKitGrabber: ScreenGrabbing {
                 )
             }
         }
-        let primaryHeight = screenList.first(where: { $0.isMain })?.frame.height ?? screenList.first?.frame.height ?? 0
-        var ledgeScreens = Set<Int>()
-        if let windowList = CGWindowListCopyWindowInfo(.optionOnScreenOnly, kCGNullWindowID) as? [[String: Any]] {
-            for entry in windowList {
-                guard let pid = (entry[kCGWindowOwnerPID as String] as? NSNumber)?.int32Value,
-                      pid == ownPid,
-                      let layer = entry[kCGWindowLayer as String] as? Int,
-                      layer == 0,
-                      let boundsDict = entry[kCGWindowBounds as String] as? NSDictionary,
-                      let frame = CGRect(dictionaryRepresentation: boundsDict),
-                      frame.width > 0, frame.height > 0 else {
-                    continue
-                }
-                let center = CGPoint(x: frame.midX, y: frame.midY)
-                if let match = screenList.first(where: { s in
-                    let ax = CGRect(x: s.frame.minX, y: primaryHeight - s.frame.maxY, width: s.frame.width, height: s.frame.height)
-                    return ax.contains(center)
-                }) {
-                    ledgeScreens.insert(match.id)
-                }
-            }
-        }
-        return CaptureDisplayInventory(screens: screenList, ledgeScreenIDs: ledgeScreens)
+        return CaptureDisplayInventory(screens: screenList)
     }
 
     public func capturePNG(display: ScreenInfo?, excludingOwnWindows: Bool) async throws -> Data {

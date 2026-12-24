@@ -231,17 +231,7 @@ private actor WindowsEngine {
         let allScreens = screens.screens()
         let primaryH = screens.primaryHeight
         let targetName = await settings.windowsTarget()
-        let ledgeScreenIDs = WindowsSnapGeometry.screenIDsHostingLedge(
-            windows: allWindows,
-            ledgePid: ledgePid,
-            screens: allScreens,
-            primaryHeight: primaryH
-        )
-        guard let targetScreen = WindowsSnapGeometry.targetScreen(
-            named: targetName,
-            screens: allScreens,
-            ledgeScreenIDs: ledgeScreenIDs
-        ) else {
+        guard let targetScreen = WindowsSnapGeometry.targetScreen(named: targetName, screens: allScreens) else {
             throw LedgeError(code: .unavailable, message: "No display available")
         }
 
@@ -272,17 +262,7 @@ private actor WindowsEngine {
         let allScreens = screens.screens()
         let primaryH = screens.primaryHeight
         let targetName = await settings.windowsTarget()
-        let ledgeScreenIDs = WindowsSnapGeometry.screenIDsHostingLedge(
-            windows: allWindows,
-            ledgePid: ledgePid,
-            screens: allScreens,
-            primaryHeight: primaryH
-        )
-        guard let target = WindowsSnapGeometry.targetScreen(
-            named: targetName,
-            screens: allScreens,
-            ledgeScreenIDs: ledgeScreenIDs
-        ) else {
+        guard let target = WindowsSnapGeometry.targetScreen(named: targetName, screens: allScreens) else {
             await hub.publish("windows", status: .unavailable, message: "No display available", data: Optional<WindowsSlice>.none)
             return
         }

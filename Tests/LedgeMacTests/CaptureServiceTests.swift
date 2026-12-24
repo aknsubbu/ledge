@@ -289,29 +289,29 @@ import LedgeProto
         await h.service.stop()
     }
 
-    @Test func testCapturePickerPrefersNamedThenLargestNonLedge() async throws {
+    @Test func testCapturePickerPrefersNamedThenLargest() async throws {
         let main = ScreenInfo(id: 1, name: "Built-in", frame: CGRect(x: 0, y: 0, width: 1512, height: 982), visibleFrame: .zero, isMain: true)
         let studio = ScreenInfo(id: 2, name: "Studio Display", frame: CGRect(x: 1512, y: 0, width: 2560, height: 1440), visibleFrame: .zero, isMain: false)
         let side = ScreenInfo(id: 3, name: "Sidecar", frame: CGRect(x: -1024, y: 0, width: 1024, height: 768), visibleFrame: .zero, isMain: false)
 
         let h = try CaptureHarness()
         defer { h.cleanup() }
-        h.grabber.inventory = CaptureDisplayInventory(screens: [main, studio, side], ledgeScreenIDs: [studio.id])
+        h.grabber.inventory = CaptureDisplayInventory(screens: [main, studio, side])
         await h.start()
 
-        // No target name -> largest non-Ledge (main beats sidecar; studio hosts Ledge)
-        _ = try await h.call("capture.screen")
-        #expect(h.grabber.capturedCalls.last?.display?.id == main.id)
-
-        // Named target wins even if it hosts Ledge
-        h.settings.target = "Studio Display"
+        // No target name -> the largest display
         _ = try await h.call("capture.screen")
         #expect(h.grabber.capturedCalls.last?.display?.id == studio.id)
 
-        // Unknown target falls back to largest non-Ledge
-        h.settings.target = "Missing Monitor"
+        // A named target wins over size
+        h.settings.target = "Built-in"
         _ = try await h.call("capture.screen")
         #expect(h.grabber.capturedCalls.last?.display?.id == main.id)
+
+        // An unknown target falls back to the largest
+        h.settings.target = "Missing Monitor"
+        _ = try await h.call("capture.screen")
+        #expect(h.grabber.capturedCalls.last?.display?.id == studio.id)
 
         await h.service.stop()
     }

@@ -66,7 +66,7 @@ import LedgeProto
 
     @Test func testWindowOnOtherDisplayExcluded() async throws {
         let h = try WindowsHarness(screens: [WindowsTestFixtures.mainScreen, WindowsTestFixtures.leftScreen])
-        // Ledge window is on main, so default target becomes `left` (largest non-Ledge).
+        // `left` is the largest display, so it is the default target.
         // `left` axFrame is (-2560, -458, 2560, 1440).
         h.windows.windowsList = [
             WindowsTestFixtures.window(id: 30, pid: h.ledgePid, app: "Ledge", frame: CGRect(x: 100, y: 100, width: 900, height: 600)),

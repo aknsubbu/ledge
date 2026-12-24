@@ -10,8 +10,7 @@ final class CaptureGrabberFake: ScreenGrabbing, @unchecked Sendable {
     private let lock = NSLock()
     private var _preflight = true
     private var _inventory = CaptureDisplayInventory(
-        screens: [ScreenInfo(id: 1, name: "Main", frame: CGRect(x: 0, y: 0, width: 1512, height: 982), visibleFrame: CGRect(x: 0, y: 0, width: 1512, height: 950), isMain: true)],
-        ledgeScreenIDs: []
+        screens: [ScreenInfo(id: 1, name: "Main", frame: CGRect(x: 0, y: 0, width: 1512, height: 982), visibleFrame: CGRect(x: 0, y: 0, width: 1512, height: 950), isMain: true)]
     )
     private var _pngData = Data([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A])
     private var _error: Error?

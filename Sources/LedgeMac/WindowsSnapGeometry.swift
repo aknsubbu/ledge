@@ -25,35 +25,9 @@ public enum WindowsSnapGeometry {
         )
     }
 
-    /// Picks the target display: explicit `named` match first, else largest screen not in `ledgeScreenIDs` via
-    /// `DisplayChooser.pick`, else largest overall.
-    public static func targetScreen(
-        named: String?,
-        screens: [ScreenInfo],
-        ledgeScreenIDs: Set<Int>
-    ) -> ScreenInfo? {
-        if let named, let match = screens.first(where: { $0.name == named }) {
-            return match
-        }
-        let nonLedge = screens.filter { !ledgeScreenIDs.contains($0.id) }
-        return DisplayChooser.pick(target: nil, screens: nonLedge)
-            ?? DisplayChooser.pick(target: nil, screens: screens)
-    }
-
-    static func screenIDsHostingLedge(
-        windows: [NativeWindowInfo],
-        ledgePid: Int32,
-        screens: [ScreenInfo],
-        primaryHeight: CGFloat
-    ) -> Set<Int> {
-        var ids = Set<Int>()
-        for w in windows where w.pid == ledgePid && w.layer == 0 && w.onScreen && w.frame.width > 0 && w.frame.height > 0 {
-            let center = CGPoint(x: w.frame.midX, y: w.frame.midY)
-            if let screen = screens.first(where: { axFrame(of: $0, primaryHeight: primaryHeight).contains(center) }) {
-                ids.insert(screen.id)
-            }
-        }
-        return ids
+    /// Picks the target display: the `named` one if connected, else the largest (`DisplayChooser`).
+    public static func targetScreen(named: String?, screens: [ScreenInfo]) -> ScreenInfo? {
+        DisplayChooser.pick(target: named, screens: screens)
     }
 
     private static func axRectFromCocoa(_ r: CGRect, primaryHeight: CGFloat) -> CGRect {

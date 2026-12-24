@@ -58,38 +58,14 @@ import LedgeCore
     }
 
     @Test func testTargetScreenByNameWins() {
-        let picked = WindowsSnapGeometry.targetScreen(
-            named: "main",
-            screens: [main, left, above],
-            ledgeScreenIDs: [main.id]
-        )
-        #expect(picked == main)
+        #expect(WindowsSnapGeometry.targetScreen(named: "main", screens: [main, left, above]) == main)
     }
 
-    @Test func testTargetScreenDefaultsToLargestNonLedge() {
-        let picked = WindowsSnapGeometry.targetScreen(
-            named: nil,
-            screens: [main, left, above],
-            ledgeScreenIDs: [main.id]
-        )
-        #expect(picked == left)
-    }
-
-    @Test func testTargetScreenFallsBackToLargestWhenOnlyLedgeScreen() {
-        let picked = WindowsSnapGeometry.targetScreen(
-            named: nil,
-            screens: [main],
-            ledgeScreenIDs: [main.id]
-        )
-        #expect(picked == main)
+    @Test func testTargetScreenDefaultsToLargest() {
+        #expect(WindowsSnapGeometry.targetScreen(named: nil, screens: [main, left, above]) == left)
     }
 
     @Test func testUnknownTargetNameFallsBackToDefault() {
-        let picked = WindowsSnapGeometry.targetScreen(
-            named: "Missing Display",
-            screens: [main, left, above],
-            ledgeScreenIDs: [main.id]
-        )
-        #expect(picked == left)
+        #expect(WindowsSnapGeometry.targetScreen(named: "Missing Display", screens: [main, left, above]) == left)
     }
 }

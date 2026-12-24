@@ -170,14 +170,7 @@ private actor CaptureEngine {
 
         let targetName = await settings.captureTarget()
         let inv = grabber.displays()
-        let chosen: ScreenInfo?
-        if let targetName, inv.screens.contains(where: { $0.name == targetName }) {
-            chosen = DisplayChooser.pick(target: targetName, screens: inv.screens)
-        } else {
-            let nonLedge = inv.screens.filter { !inv.ledgeScreenIDs.contains($0.id) }
-            chosen = DisplayChooser.pick(target: nil, screens: nonLedge)
-                ?? DisplayChooser.pick(target: nil, screens: inv.screens)
-        }
+        let chosen = DisplayChooser.pick(target: targetName, screens: inv.screens)
 
         let png: Data
         do {
