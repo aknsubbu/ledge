@@ -3,7 +3,7 @@ import WebKit
 
 /// The settings window: the web UI's host view. The dashboard is shown only on the iPad.
 @MainActor
-final class WebWindow: NSObject, WKNavigationDelegate {
+final class WebWindow: NSObject, WKNavigationDelegate, NSWindowDelegate {
     private let window: NSWindow
     private let webView: WKWebView
     private let origin: URL
@@ -13,7 +13,7 @@ final class WebWindow: NSObject, WKNavigationDelegate {
         origin = url
         webView = WKWebView(frame: .zero, configuration: WKWebViewConfiguration())
         window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 960, height: 680),
+            contentRect: NSRect(x: 0, y: 0, width: 820, height: 600),
             styleMask: [.titled, .closable, .miniaturizable, .resizable],
             backing: .buffered,
             defer: false
@@ -22,10 +22,11 @@ final class WebWindow: NSObject, WKNavigationDelegate {
         window.title = "Ledge"
         window.appearance = NSAppearance(named: .darkAqua)
         window.collectionBehavior = .fullScreenNone
-        window.contentMinSize = NSSize(width: 920, height: 600)
+        window.contentMinSize = NSSize(width: 720, height: 520)
         window.contentView = webView
         window.isReleasedWhenClosed = false
         window.center()
+        window.delegate = self
         webView.navigationDelegate = self
         webView.load(URLRequest(url: url))
     }
@@ -52,6 +53,14 @@ final class WebWindow: NSObject, WKNavigationDelegate {
             NSWorkspace.shared.open(url)
         }
     }
+
+    /// Settings are saved as they are made, text when its field is left: this leaves the field. The web view outlives
+    /// the closed window, so the save still finishes.
+    func commit() {
+        webView.evaluateJavaScript("document.activeElement?.blur()", completionHandler: nil)
+    }
+
+    func windowWillClose(_ notification: Notification) { commit() }
 
     func show() {
         if window.isMiniaturized { window.deminiaturize(nil) }

@@ -180,6 +180,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                     return
                 }
             }
+            if let window {
+                // Quitting closes nothing first, so save what is still being typed while the server is up.
+                window.commit()
+                try? await Task.sleep(for: .milliseconds(300))
+            }
             await shutDown()
             sender.reply(toApplicationShouldTerminate: true)
         }
