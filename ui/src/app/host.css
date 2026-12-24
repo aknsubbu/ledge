@@ -28,13 +28,15 @@
   font-size: 13px; }
 #host #settings .settings-fields input:is([type=text], [type=number], [type=date]), #host #settings select {
   min-height: 28px; padding: 0 8px; border-radius: 6px; font-size: 13px; }
-#host #settings label { font-size: 13px; }
+/* The global label and button sizes are for fingers. */
+#host #settings label { min-height: 28px; font-size: 13px; }
 #host #settings .m, #host #settings .serr, #host #settings .agent-status, #host #settings .permission-state {
   font-size: 12px; }
 #host #settings :is(.row, .settings-fields > .r, .settings-fields > .fld, .setting-line, .coordinates, .ipad-address) {
   padding: 6px 12px; border-radius: 8px; }
 #host #settings .permission-list { border-radius: 8px; }
-#host #settings .permission-row { min-height: 34px; margin: 0 12px; font-size: 13px; }
+#host #settings .permission-row { grid-template-columns: minmax(0, 1fr) 140px 116px; min-height: 34px; margin: 0 12px; font-size: 13px; }
+#host #settings .permission-row button { white-space: nowrap; }
 #host #settings details { border-radius: 8px; padding: 0 12px; }
 #host #settings summary { min-height: 30px; padding: 6px 0; }
 #host #settings details > .row { padding: 0 0 10px; }

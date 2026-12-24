@@ -90,7 +90,8 @@ function HostBody() {
   return (
     <div className="host-shell" onBlur={() => void d.save()}
       onKeyDown={(e) => { if (e.key === 'Enter' && e.target instanceof HTMLInputElement) void d.save() }}>
-      <nav className="host-nav" aria-label="Settings">
+      {/* A div: the dashboard styles every <nav> as its floating bottom bar. */}
+      <div role="navigation" className="host-nav" aria-label="Settings">
         {pages.map((page) => {
           const { icon, color } = sections.find((s) => s.id === page.icon)!
           const count = page.id === 'mac' ? blocked : 0
@@ -110,7 +111,7 @@ function HostBody() {
           <span className={`host-dot ${tone}`} aria-hidden="true" />
           <span role="status">{short}</span>
         </p>
-      </nav>
+      </div>
       <div className="host-page" key={selected.id}>
         <h1>{selected.title}</h1>
         {selected.id === 'ipad' && <HostIPad d={d} />}
