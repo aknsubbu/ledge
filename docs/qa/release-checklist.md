@@ -14,6 +14,7 @@
 | Menu bar host: the settings window opens at launch only while no device is paired; Settings… and Pair iPad… land on the right page; turning iPad access off from the menu asks first | By hand. Pending. |
 | With the iPad closed and the Mac window open, ask Claude and then Codex for something that needs permission: both terminals prompt at once. If Codex's does not, Codex needs the watcher check too | By hand. Pending. |
 | On the real iPad, the chime plays with music on headphones and the music keeps going; with the iPad silenced; after a reload and one tap; and after a minute with no taps. If only the last fails, keep the audio context running instead of suspending it and repeat the headphone check. A disabled Chime switch means Safari over HTTP has no `audioSession` (so far confirmed only from WebKit's source) | By hand. Pending. |
+| Settings window, in the real app: type in a field then click a switch; type then change group; type then close with ⌘W and reopen; type then quit with ⌘Q and reopen. Each keeps the text and the switch. **Pair iPad…** from the menu lands on the iPad page | By hand. Pending. |
 | With Mac notifications on and the Ledge window in front, a permission request still shows a banner | By hand. Pending. |
 | Lock the iPad and time how long the Mac window takes to say no iPad is connected. If it lags badly, the page should close its stream while hidden | By hand. Pending. |
 

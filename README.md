@@ -56,7 +56,7 @@ Run these commands from the root of the [cloned repository](#try-the-demo). The 
 open /Applications/Ledge.app
 ```
 
-Ledge lives in the menu bar and has no Dock icon. While no device is paired, its settings window opens at **iPad access**.
+Ledge lives in the menu bar and has no Dock icon. While no device is paired, its settings window opens on its **iPad** page.
 
 The installer verifies the signature, copies Ledge to `/Applications` and places its two helpers in `~/.ledge/bin`. It stops if the app already exists. Connecting a tool is a separate step.
 
@@ -69,7 +69,7 @@ The build uses the signing identity named `Ledge Dev Local` if available. With a
 
 ### Make it yours
 
-Choose **Settings…** from the menu bar to set Ledge up on the Mac. The dashboard runs on the iPad, so arrange it there.
+Choose **Settings…** from the menu bar to set Ledge up on the Mac; changes are saved as you make them. The dashboard runs on the iPad, so arrange it there.
 
 - **Home** — On an iPad with Control access, select the pencil to move or resize widgets. Give **AI sessions** three columns and two rows to see recent activity and individual projects.
 - **Dev** — Set **Scan roots** to the folders where you keep repositories. Add a port and label under **Pinned servers** to track a local service.
