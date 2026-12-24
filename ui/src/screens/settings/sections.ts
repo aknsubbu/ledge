@@ -8,6 +8,7 @@ import { ClaudeSection } from './sections/ClaudeSection'
 import { Countdown } from './sections/Countdown'
 import { Dock } from './sections/Dock'
 import { Display } from './sections/Display'
+import { General } from './sections/General'
 import { PermissionsSection } from './sections/PermissionsSection'
 import { PinnedServers } from './sections/PinnedServers'
 import { ScanRoots } from './sections/ScanRoots'
@@ -25,8 +26,9 @@ type SectionDef = {
 }
 
 export const sections: SectionDef[] = [
+  { id: 'general', title: 'General', group: 'General', color: 'indigo', icon: 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z M12 3v3 M12 18v3 M3 12h3 M18 12h3 M5.6 5.6l2.1 2.1 M16.3 16.3l2.1 2.1 M18.4 5.6l-2.1 2.1 M7.7 16.3l-2.1 2.1', fields: ['launchAtLogin', 'notifications'], Component: General },
   { id: 'permissions', title: 'Permissions', group: 'Access', color: 'green', icon: 'M12 3 4 6v6c0 4 4 7 8 9 4-2 8-5 8-9V6z M8.5 12l2.5 2.5 4.5-5', fields: [], Component: PermissionsSection },
-  { id: 'ipad', title: 'Display & iPad access', group: 'Access', color: 'blue', icon: 'M6 3h12a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z M11 18h2', fields: ['lan'], Component: IPadAccess },
+  { id: 'ipad', title: 'iPad access', group: 'Access', color: 'blue', icon: 'M6 3h12a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z M11 18h2', fields: ['lan'], Component: IPadAccess },
   { id: 'claude', title: 'AI tools', group: 'Tools', color: 'purple', icon: 'm12 3 2.3 6.7L21 12l-6.7 2.3L12 21l-2.3-6.7L3 12l6.7-2.3z', fields: [], Component: ClaudeSection },
   { id: 'approval', title: 'Approval', group: 'Tools', color: 'orange', icon: 'M4 6h16v11h-8l-5 4v-4H4z m4 5 3 3 5-6', fields: ['approvalTimeoutSec', 'onApprovalTimeout'], Component: Approval },
   { id: 'templates', title: 'Prompt templates', group: 'Tools', color: 'purple', icon: 'M6 3h9l4 4v14H6z M14 3v5h5 M9 12h7 M9 16h5', fields: ['promptTemplates'], Component: Templates },

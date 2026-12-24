@@ -39,6 +39,8 @@ const mount = (opts: Parameters<typeof renderScreen>[1]) =>
   )
 const openCategory = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
 const names = (calls: { name: string }[]) => calls.map((c) => c.name)
+const quiet = () => ({ ...settings(), launchAtLogin: false, notifications: false })
+const quietSlices = () => slices({ settings: { ...fx('settings'), data: quiet() } })
 
 afterEach(() => useToast.setState({ message: undefined }))
 
@@ -47,8 +49,9 @@ describe('Settings screen', () => {
     mount({ slices: slices(), respond: responder() })
     await flush()
     const list = within(screen.getByRole('navigation', { name: 'Settings categories' }))
-    expect(list.getAllByRole('button')).toHaveLength(12)
+    expect(list.getAllByRole('button')).toHaveLength(13)
     expect(list.getByRole('button', { name: 'Permissions' }).getAttribute('aria-description')).toContain('1 blocked')
+    openCategory('Permissions')
     expect(within(screen.getByTestId('perm-accessibility')).getByText('Blocked')).toBeTruthy()
     expect(within(screen.getByTestId('perm-screenRecording')).getByText('Not requested')).toBeTruthy()
     expect(screen.queryByRole('textbox', { name: 'Ledge display' })).toBeNull()
@@ -139,7 +142,7 @@ describe('Settings screen', () => {
     for (const h of [
       'AI tools',
       'Permissions',
-      'Display & iPad access',
+      'iPad access',
       'Scan roots',
       'Pinned servers',
       'Countdown',
@@ -153,6 +156,8 @@ describe('Settings screen', () => {
       openCategory(h)
       expect(screen.getByRole('heading', { name: h })).toBeTruthy()
     }
+    openCategory('General')
+    expect(screen.getByRole('group', { name: 'General' })).toBeTruthy()
     openCategory('City')
     expect((screen.getByLabelText('Weather city') as HTMLSelectElement).value).toBe('Amsterdam')
     openCategory('Pinned servers')
@@ -201,7 +206,7 @@ describe('Settings screen', () => {
       'Choose Connect for Claude or Codex and review the settings diff.',
       'Confirm your review and select Apply.',
       'In Codex, open /hooks to review and trust Ledge’s hooks.',
-      'Start a new session and check the AI tab in Ledge.',
+      'Start a new session and check the AI tab on your iPad.',
     ])
   })
 
@@ -446,6 +451,7 @@ describe('Settings screen', () => {
   it('permissionRowsButtonsPerState', async () => {
     const { actCalls } = mount({ slices: slices(), respond: responder() })
     await flush()
+    openCategory('Permissions')
     const row = (k: string) => within(screen.getByTestId(`perm-${k}`))
     expect(row('calendars').queryByRole('button')).toBeNull() // granted
     expect(row('location').queryByRole('button')).toBeNull() // unknown
@@ -595,9 +601,38 @@ describe('Settings screen', () => {
     items.find((i) => i.kind === 'screenRecording')!.state = 'unknown'
     const { actCalls } = mount({ slices: slices({ permissions }), respond: responder() })
     await flush()
+    openCategory('Permissions')
     fireEvent.click(within(screen.getByTestId('perm-screenRecording')).getByRole('button', { name: 'Open Settings' }))
     await flush()
     expect(actCalls).toContainEqual({ name: 'permissions.openSettings', params: { kind: 'screenRecording' } })
+  })
+
+  it('General saves launch at login and Mac notifications', async () => {
+    const { actCalls } = mount({ slices: quietSlices(), respond: responder() })
+    await flush()
+    openCategory('General')
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Launch at login' }))
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Mac notifications' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await flush()
+    expect(actCalls).toContainEqual({
+      name: 'settings.set',
+      params: { ...quiet(), launchAtLogin: true, notifications: true },
+    })
+  })
+
+  it('saving General keeps an iPad access change made meanwhile', async () => {
+    const { actCalls } = mount({ slices: quietSlices(), respond: responder() })
+    await flush()
+    openCategory('General')
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Launch at login' }))
+    const live = { ...quiet(), ui: { mode: 'network' as const } }
+    rtlAct(() => useStore.setState((state) => ({
+      slices: { ...state.slices, settings: { ...fx('settings'), data: live } },
+    })))
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await flush()
+    expect(actCalls).toContainEqual({ name: 'settings.set', params: { ...live, launchAtLogin: true } })
   })
 
   it('hasDataScreenAndIncludesIpadSection', async () => {

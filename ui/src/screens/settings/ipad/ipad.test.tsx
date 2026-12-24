@@ -29,7 +29,7 @@ function renderAccess(data = lanFixture(), config = settings()) {
   const view = renderScreen(<><SettingsScreen /><ConfirmDialog /><Toast /></>, {
     slices: { settings: { ...fx('settings'), data: config }, lan: { ...fx('lan'), data } },
   })
-  openCategory('Display & iPad access')
+  openCategory('iPad access')
   return view
 }
 
@@ -185,7 +185,7 @@ test('clearing Additional hostnames returns to clean state when hostnames starte
 test('shows a listener failure and leaves its configuration available', () => {
   const lan = { ...fx('lan', 'unavailable'), message: 'TLS certificate unreadable' }
   renderScreen(<SettingsScreen />, { slices: { settings: fx('settings'), lan } })
-  openCategory('Display & iPad access')
+  openCategory('iPad access')
   expect(screen.getByText('TLS certificate unreadable')).toBeTruthy()
   expect(screen.getByRole('textbox', { name: 'Certificate path' })).toBeTruthy()
 })
@@ -197,7 +197,7 @@ test('HTTP shows an honest disabled switch and iPad guidance without using media
   expect(screen.queryByRole('radiogroup', { name: 'Display mode' })).toBeNull()
   expect(screen.queryByRole('button', { name: 'Pair a device' })).toBeNull()
   expect(screen.queryByText('Paired devices')).toBeNull()
-  expect(screen.getByText('Display mode, pairing and devices are managed on the Mac.')).toBeTruthy()
+  expect(screen.getByText('Pairing and devices are managed on the Mac.')).toBeTruthy()
   const toggle = screen.getByRole('switch', { name: 'Keep screen on' }) as HTMLInputElement
   expect(toggle.disabled).toBe(true)
   expect(toggle.checked).toBe(false)
@@ -219,7 +219,7 @@ test('retry after native denial uses only the screen lock API', async () => {
   await flush(async () => fireEvent.click(screen.getByRole('button', { name: 'Try again' })))
   expect(screen.getByText('Screen Wake Lock active')).toBeTruthy()
   openCategory('City')
-  openCategory('Display & iPad access')
+  openCategory('iPad access')
   expect(screen.getByText('Screen Wake Lock active')).toBeTruthy()
   expect(request).toHaveBeenCalledTimes(2)
   expect(play).not.toHaveBeenCalled()
@@ -238,7 +238,7 @@ test('the real Settings screen leaves the iPad switch usable without enabling Ma
       lan: { ...fx('lan'), data: { enabled: true } },
     },
   })
-  openCategory('Display & iPad access')
+  openCategory('iPad access')
   const toggle = screen.getByRole('switch', { name: 'Keep screen on' })
   expect(toggle.matches(':disabled')).toBe(false)
   expect(screen.getByRole('button', { name: 'Save' }).matches(':disabled')).toBe(true)
@@ -251,12 +251,12 @@ test('the real Settings screen leaves the iPad switch usable without enabling Ma
 
 test('discarding from another category clears HTTPS edits', () => {
   renderScreen(<SettingsScreen />, { slices: { settings: fx('settings'), lan: fx('lan') } })
-  openCategory('Display & iPad access')
+  openCategory('iPad access')
   fireEvent.change(screen.getByRole('textbox', { name: 'Additional hostnames' }), { target: { value: 'draft.local' } })
   openCategory('Approval')
   expect(screen.getByRole('status').textContent).toContain('Unsaved changes')
   fireEvent.click(screen.getByRole('button', { name: 'Discard' }))
-  openCategory('Display & iPad access')
+  openCategory('iPad access')
   expect((screen.getByRole('textbox', { name: 'Additional hostnames' }) as HTMLInputElement).value)
     .toBe(settings().lan?.hostnames.join(', '))
 })

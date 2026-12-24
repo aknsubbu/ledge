@@ -17,7 +17,7 @@ export function IPadAccess({ d }: SectionProps) {
     <div className="ipad-access">
       {remote ? (
         <>
-          <p className="m">Display mode, pairing and devices are managed on the Mac.</p>
+          <p className="m">Pairing and devices are managed on the Mac.</p>
           <ThisDevice />
         </>
       ) : (
