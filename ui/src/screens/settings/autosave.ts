@@ -113,15 +113,17 @@ export function useAutoSaveDraft(): SettingsDraft {
     return result
   }
 
+  // With nothing pending nothing is queued: a queued save would pick up text typed before it runs.
   function save(): Promise<ActionResult> {
-    queue.current = queue.current.then(send)
+    if (Object.keys(editsRef.current).length) queue.current = queue.current.then(send)
     return queue.current
   }
 
   // Text is saved when the field is left (the window calls `save`); everything else, at once.
   useEffect(() => {
-    // With nothing pending, a queued save could only pick up text typed before it runs.
-    if (Object.keys(edits).length && !isTyping(document.activeElement)) void save()
+    if (!isTyping(document.activeElement)) void save()
+    // Only a new edit may start a save: depending on `save` would retry a failed one on every render.
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [edits])
 
   return {

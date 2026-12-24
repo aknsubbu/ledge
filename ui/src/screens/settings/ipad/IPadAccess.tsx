@@ -16,6 +16,15 @@ async function copy(url: string) {
   }
 }
 
+export function Addresses({ urls }: { urls?: string[] }) {
+  return urls?.map((url) => (
+    <div className="ipad-address" key={url}>
+      <code>{url}</code>
+      <button type="button" onClick={() => void copy(url)}>Copy</button>
+    </div>
+  ))
+}
+
 export function IPadAccess({ d }: SectionProps) {
   const lan = useSlice('lan')
   const settings = useSlice('settings')
@@ -30,12 +39,7 @@ export function IPadAccess({ d }: SectionProps) {
         </>
       ) : (
         <>
-          {lan.data?.urls?.map((url) => (
-            <div className="ipad-address" key={url}>
-              <code>{url}</code>
-              <button type="button" onClick={() => void copy(url)}>Copy</button>
-            </div>
-          ))}
+          <Addresses urls={lan.data?.urls} />
           <StatusGate slice={lan} label="LAN access">
             {(data) => (
               <>

@@ -1,10 +1,9 @@
 import { useEffect } from 'react'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { Toast } from '../components/Toast'
-import SettingsScreen from '../screens/settings'
 import { startStore } from '../store/store'
 import { useUi } from '../store/ui'
-import { HostStatus } from './HostStatus'
+import { HostSettings } from './HostSettings'
 import './host.css'
 
 declare global {
@@ -14,7 +13,7 @@ declare global {
   }
 }
 
-// What the Mac window shows: the iPad's status and the settings. The dashboard lives on the iPad.
+// What the Mac window shows: the settings, with the iPad's status. The dashboard lives on the iPad.
 export function HostView() {
   useEffect(() => {
     window.ledgeShowSection = (id) => {
@@ -25,8 +24,7 @@ export function HostView() {
   }, [])
   return (
     <div id="host">
-      <HostStatus />
-      <SettingsScreen />
+      <HostSettings />
       <ConfirmDialog />
       <Toast />
     </div>
