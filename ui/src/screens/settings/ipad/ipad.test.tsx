@@ -33,33 +33,6 @@ function renderAccess(data = lanFixture(), config = settings()) {
   return view
 }
 
-test('renders three modes and applies changes with the full live settings', async () => {
-  const config = { ...settings(), ui: { mode: 'network' as const } }
-  const { actCalls } = renderAccess(lanFixture(), config)
-  expect(within(screen.getByRole('radiogroup', { name: 'Display mode' })).getAllByRole('radio')).toHaveLength(3)
-  const labels = { window: 'Window', network: 'iPad', both: 'Both' }
-  expect((screen.getByRole('radio', { name: labels[config.ui.mode] }) as HTMLInputElement).checked).toBe(true)
-  fireEvent.click(screen.getByRole('radio', { name: 'Both' }))
-  await waitFor(() => expect(actCalls).toContainEqual({
-    name: 'settings.set',
-    params: { ...settings(), ui: { ...settings().ui, mode: 'both' } },
-  }))
-})
-
-test('asks before disconnecting devices by switching to Window', async () => {
-  const { actCalls } = renderAccess()
-  flush(() => useStore.setState((state) => ({
-    slices: { ...state.slices, settings: { ...fx('settings'), data: { ...settings(), ui: { mode: 'both' } } } },
-  })))
-  fireEvent.click(screen.getByRole('radio', { name: 'Window' }))
-  expect(screen.getByText('iPad clients will be disconnected')).toBeTruthy()
-  await flush(async () => fireEvent.click(within(document.querySelector('[data-confirm]') as HTMLElement).getByText('Cancel')))
-  expect(actCalls).toEqual([])
-  fireEvent.click(screen.getByRole('radio', { name: 'Window' }))
-  await flush(async () => fireEvent.click(screen.getByText('Switch to Window')))
-  expect(actCalls).toContainEqual({ name: 'settings.set', params: { ...settings(), ui: { mode: 'window' } } })
-})
-
 test('each listener URL can be copied', async () => {
   const clipboard = { writeText: vi.fn().mockResolvedValue(undefined) }
   const previous = Object.getOwnPropertyDescriptor(navigator, 'clipboard')
@@ -194,7 +167,7 @@ test('HTTP shows an honest disabled switch and iPad guidance without using media
   const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue()
   localStorage.setItem('ledge.keepawake.video', 'true')
   const { actCalls } = renderAccess({ enabled: true })
-  expect(screen.queryByRole('radiogroup', { name: 'Display mode' })).toBeNull()
+  expect(screen.queryByRole('switch', { name: 'iPad access' })).toBeNull()
   expect(screen.queryByRole('button', { name: 'Pair a device' })).toBeNull()
   expect(screen.queryByText('Paired devices')).toBeNull()
   expect(screen.getByText('Pairing and devices are managed on the Mac.')).toBeTruthy()

@@ -1,6 +1,7 @@
-import { Fragment, useRef, useState } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
 import { StatusGate } from '../../components/StatusGate'
 import { useSlice } from '../../store/store'
+import { useUi } from '../../store/ui'
 import { useSettingsDraft } from './draft'
 import { sections } from './sections'
 import { useSettingsReadOnly } from './sections/shared'
@@ -24,6 +25,19 @@ function SettingsBody() {
   const blocked = permissions.data?.items.filter((p) => p.state === 'denied').length ?? 0
   const [selected, select] = useState(sections[0]!)
   const [detailOpen, setDetailOpen] = useState(false)
+  useEffect(() => {
+    // The Mac app asks for a page from outside React ("Pair iPad…"), possibly before this screen has mounted.
+    const open = (id: string | undefined) => {
+      const item = sections.find((section) => section.id === id)
+      if (!item) return
+      useUi.setState({ settingsSection: undefined })
+      select(item)
+      setDetailOpen(true)
+    }
+    const stop = useUi.subscribe((state) => open(state.settingsSection))
+    open(useUi.getState().settingsSection)
+    return stop
+  }, [])
   const title = useRef<HTMLHeadingElement>(null)
   const currentButton = useRef<HTMLButtonElement>(null)
   const { Component } = selected

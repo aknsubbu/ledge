@@ -1,12 +1,20 @@
 import { StatusGate } from '../../../components/StatusGate'
-import { useSlice } from '../../../store/store'
+import { toast, useSlice } from '../../../store/store'
 import { useSettingsReadOnly, type SectionProps } from '../sections/shared'
 import { DevicesList } from './DevicesList'
-import { ModeControl } from './ModeControl'
 import { PairingPanel } from './PairingPanel'
 import { ThisDevice } from './ThisDevice'
 import { TlsPanel } from './TlsPanel'
 import './ipad.css'
+
+async function copy(url: string) {
+  try {
+    await navigator.clipboard.writeText(url)
+    toast('Copied')
+  } catch {
+    toast("Couldn't copy the address")
+  }
+}
 
 export function IPadAccess({ d }: SectionProps) {
   const lan = useSlice('lan')
@@ -22,9 +30,12 @@ export function IPadAccess({ d }: SectionProps) {
         </>
       ) : (
         <>
-          {settings.data && (
-            <ModeControl settings={settings.data} lan={lan.data} />
-          )}
+          {lan.data?.urls?.map((url) => (
+            <div className="ipad-address" key={url}>
+              <code>{url}</code>
+              <button type="button" onClick={() => void copy(url)}>Copy</button>
+            </div>
+          ))}
           <StatusGate slice={lan} label="LAN access">
             {(data) => (
               <>
