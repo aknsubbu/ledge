@@ -140,14 +140,34 @@ test('reconnectBackoffIs500_1000_2000_4000_8000_8000 and reloads the snapshot ea
   }
 })
 
-test('staleTrueAfter20sWithoutBytesAndClearedByPing', async () => {
+test('staleTrueAfter20sWithoutBytes, and late bytes reopen the stream with a fresh snapshot', async () => {
   vi.useFakeTimers()
   stop = startStore()
   await flush()
   await vi.advanceTimersByTimeAsync(21_000)
   expect(useStore.getState().stale).toBe(true)
-  sse.push(': ping\n\n')
+
+  const late = sse
+  sse = openSse()
+  sse.push(': connected\n\n')
+  late.push(sliceEvent('system', env(99))) // queued during the silence: the new snapshot replaces it
   await vi.waitFor(() => expect(useStore.getState().stale).toBe(false))
+  expect(callsTo('/api/events')).toHaveLength(2)
+  expect(callsTo('/api/snapshot')).toHaveLength(2)
+  expect(useStore.getState().slices.system?.rev).toBe(17)
+})
+
+test('bytes that arrive on time keep the same stream', async () => {
+  vi.useFakeTimers()
+  stop = startStore()
+  await flush()
+  for (let i = 0; i < 4; i++) {
+    await vi.advanceTimersByTimeAsync(15_000)
+    sse.push(': ping\n\n')
+    await flush()
+  }
+  expect(useStore.getState().stale).toBe(false)
+  expect(callsTo('/api/events')).toHaveLength(1)
 })
 
 test('firstLoadExchangesHashToken', async () => {

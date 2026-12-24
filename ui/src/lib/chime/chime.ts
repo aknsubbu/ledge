@@ -7,6 +7,7 @@ const notesHz = [880, 1320]
 const noteSeconds = 0.12
 const rampSeconds = 0.01
 const peakGain = 0.15
+const resumeLimitMs = 1000
 
 let context: AudioContext | undefined
 let unlocked = false
@@ -67,6 +68,20 @@ export async function unlockChime(): Promise<void> {
   }
 }
 
+// False when iOS won't give the audio back: after a lock or a call it can hold a context, or never answer.
+async function resumed(audio: AudioContext): Promise<boolean> {
+  let limit: ReturnType<typeof setTimeout> | undefined
+  const gaveUp = new Promise<void>((done) => (limit = setTimeout(done, resumeLimitMs)))
+  try {
+    await Promise.race([audio.resume(), gaveUp])
+    return audio.state === 'running'
+  } catch {
+    return false
+  } finally {
+    clearTimeout(limit)
+  }
+}
+
 function note(audio: AudioContext, hz: number, at: number) {
   const oscillator = audio.createOscillator()
   const gain = audio.createGain()
@@ -88,8 +103,13 @@ export async function playChime(): Promise<void> {
   const now = Date.now()
   if (now - lastPlayed < minimumGapMs) return
   lastPlayed = now
+  if (!(await resumed(audio))) {
+    // Bring the hint back: the next tap gets the audio again.
+    unlocked = false
+    publish()
+    return
+  }
   try {
-    await audio.resume()
     const start = audio.currentTime
     const notes = notesHz.map((hz, i) => note(audio, hz, start + i * noteSeconds))
     notes[notes.length - 1]!.onended = () => void audio.suspend()

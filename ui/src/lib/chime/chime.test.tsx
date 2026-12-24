@@ -65,7 +65,7 @@ async function load({ client = 'lan', supported = true } = {}) {
   contexts = []
   if (supported) audioSession()
   else Reflect.deleteProperty(navigator, 'audioSession')
-  const [{ useStore }, { ChimeRuntime }, chime, { ThisDevice }] = await Promise.all([
+  const [{ useStore, startStore }, { ChimeRuntime }, chime, { ThisDevice }] = await Promise.all([
     import('../../store/store'),
     import('./ChimeRuntime'),
     import('./chime'),
@@ -78,7 +78,7 @@ async function load({ client = 'lan', supported = true } = {}) {
   const apply = (slices: Partial<Record<SliceName, RawEnvelope>>, rest: { snapshots?: number; stale?: boolean } = {}) =>
     act(async () => useStore.setState((s) => ({ slices: { ...s.slices, ...slices }, ...rest })))
   const tap = () => act(async () => void fireEvent.click(document.body))
-  return { useStore, ChimeRuntime, ThisDevice, chime, apply, tap }
+  return { useStore, startStore, ChimeRuntime, ThisDevice, chime, apply, tap }
 }
 
 async function running(options?: Parameters<typeof load>[0]) {
@@ -204,4 +204,80 @@ test('the tap hint goes once sound is unlocked', async () => {
   expect(screen.getByText('Tap anywhere to turn on sound')).toBeTruthy()
   await page.tap()
   expect(screen.queryByText('Tap anywhere to turn on sound')).toBeNull()
+})
+
+function fakeMac(first: RawEnvelope) {
+  const streams: ReadableStreamDefaultController<Uint8Array>[] = []
+  const appinfo = fx('appinfo')
+  const slices = {
+    appinfo: { ...appinfo, data: { ...(appinfo.data as object), client: { kind: 'lan', scope: 'control' } } },
+    claude: first,
+  }
+  vi.stubGlobal('fetch', async (url: string) => {
+    if (url === '/api/snapshot') return new Response(JSON.stringify({ slices }))
+    const body = new ReadableStream<Uint8Array>({ start: (controller) => void streams.push(controller) })
+    return new Response(body)
+  })
+  const send = (stream: number, text: string) =>
+    act(async () => {
+      streams[stream]!.enqueue(new TextEncoder().encode(text))
+      await new Promise((done) => setTimeout(done, 0))
+    })
+  const change = (stream: number, envelope: RawEnvelope) => {
+    slices.claude = envelope
+    return send(stream, `event: slice\ndata: ${JSON.stringify({ name: 'claude', slice: envelope })}\n\n`)
+  }
+  return { send, change, streams }
+}
+
+test('stays quiet for a request the stream held while the iPad slept', async () => {
+  const page = await load()
+  const mac = fakeMac(claude())
+  const stop = page.startStore()
+  try {
+    render(<page.ChimeRuntime />)
+    await vi.waitFor(() => expect(mac.streams).toHaveLength(1))
+    await mac.send(0, ': connected\n\n')
+    await page.tap()
+
+    vi.setSystemTime(Date.now() + 5 * 60_000)
+    await mac.change(0, claude(['asleep']))
+    await vi.waitFor(() => expect(mac.streams).toHaveLength(2))
+    await mac.send(1, ': connected\n\n')
+    expect(oscillators).toHaveLength(0)
+
+    later()
+    await mac.change(1, claude(['asleep', 'awake']))
+    await vi.waitFor(() => expect(oscillators).toHaveLength(2))
+    expect(mac.streams).toHaveLength(2)
+  } finally {
+    stop()
+  }
+})
+
+test('comes back after iOS takes the audio away', async () => {
+  const page = await running()
+  await page.tap()
+  contexts[0]!.resume = async () => void (contexts[0]!.state = 'interrupted')
+  await page.apply({ claude: claude(['a']) })
+  expect(oscillators).toHaveLength(0)
+  expect(page.chime.chimeUnlocked()).toBe(false)
+
+  contexts[0]!.resume = async () => void (contexts[0]!.state = 'running')
+  await page.tap()
+  expect(page.chime.chimeUnlocked()).toBe(true)
+  later()
+  await page.apply({ claude: claude(['a', 'b']) })
+  expect(oscillators).toHaveLength(2)
+})
+
+test('gives up on audio that never resumes, so a tap can try again', async () => {
+  const page = await running()
+  await page.tap()
+  vi.useFakeTimers()
+  contexts[0]!.resume = () => new Promise<never>(() => {})
+  await page.apply({ claude: claude(['a']) })
+  await act(async () => void (await vi.advanceTimersByTimeAsync(1100)))
+  expect(oscillators).toHaveLength(0)
+  expect(page.chime.chimeUnlocked()).toBe(false)
 })

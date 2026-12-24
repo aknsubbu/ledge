@@ -110,9 +110,15 @@ async function connect(): Promise<void> {
     const live: Record<string, RawEnvelope> = {}
     const loaded = await loadSnapshot(c.signal, live as Slices)
     c.signal.throwIfAborted()
+    // Counted per stream: a new one must not inherit the silence that ended the last.
+    let lastChunk = Date.now()
     void readSse(response.body, {
       onChunk: () => {
         if (c.signal.aborted) return
+        // Silence this long means the page slept or the link stalled. What the stream still holds from then is
+        // old news that would look new if applied as live, so start over from a snapshot.
+        if (Date.now() - lastChunk > STALE_MS) return void resync()
+        lastChunk = Date.now()
         attempt = 0
         touch()
       },
