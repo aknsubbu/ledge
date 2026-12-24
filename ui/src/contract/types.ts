@@ -1226,6 +1226,16 @@ export interface AppInfoSlice {
   port: number;
   displayName: string;
   connectedClients: number;
+  /**
+   * Hook configuration status for paired devices. Omit a tool if the Mac cannot check its configuration.
+   */
+  agentConnections?: {
+    claude?: boolean;
+    codex?: boolean;
+    copilot?: boolean;
+    antigravity?: boolean;
+    grok?: boolean;
+  };
   client: AppClient;
 }
 /**

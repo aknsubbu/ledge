@@ -57,6 +57,18 @@
           "type": "integer",
           "minimum": 0
         },
+        "agentConnections": {
+          "description": "Hook configuration status for paired devices. Omit a tool if the Mac cannot check its configuration.",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "claude": { "type": "boolean" },
+            "codex": { "type": "boolean" },
+            "copilot": { "type": "boolean" },
+            "antigravity": { "type": "boolean" },
+            "grok": { "type": "boolean" }
+          }
+        },
         "client": {
           "title": "AppClient",
           "description": "Injected per listener by AuthPolicy.filter (Swift: optional, the producer omits it).",

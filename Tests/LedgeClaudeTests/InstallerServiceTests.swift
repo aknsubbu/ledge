@@ -263,6 +263,32 @@ func sha(_ d: Data) -> String { SHA256.hash(data: d).map { String(format: "%02x"
         #expect(groups(v, "PermissionRequest")[0]["hooks"]?[0]?["timeout"]?.intValue == 110)
     }
 
+    @Test func connectionChecksNeverPrepareAnApplyOrLeakConfigAndTrackEachAgent() async throws {
+        let home = try makeTempDir("connections")
+        let settings = home.appendingPathComponent("claude.json")
+        try Data("invalid".utf8).write(to: settings)
+        let service = InstallerService(settingsPath: settings, savedStatuslinePath: home.appendingPathComponent("saved.json"),
+                                       shim: testShim, deployer: nil, agentHome: home)
+        let initial = await service.agentConnections()
+        #expect(initial == ["codex": false, "copilot": false, "antigravity": false, "grok": false])
+        await #expect(throws: LedgeError.self) { try await service.apply(agent: .codex) }
+        try Data(#"{"env":{"SECRET":"private"}}"#.utf8).write(to: settings)
+        for agent in AgentKind.allCases {
+            let preview = try await service.preview(agent: agent)
+            #expect(await service.agentConnections()[agent.rawValue] == false)
+            _ = try await service.apply(agent: agent, previewId: preview.previewId)
+            #expect(await service.agentConnections()[agent.rawValue] == true)
+        }
+        let all = await service.agentConnections()
+        #expect(all.count == AgentKind.allCases.count)
+        #expect(all.values.allSatisfy { $0 })
+        try service.uninstall(agent: .codex)
+        #expect(await service.agentConnections()["codex"] == false)
+        #expect(await service.agentConnections()["claude"] == true)
+        try Data("{}".utf8).write(to: settings, options: .atomic)
+        #expect(await service.agentConnections()["claude"] == false)
+    }
+
     @Test func perAgentPendingPreviewIsIsolated() async throws {
         let home = try makeTempDir("c4p")
         let claudeSettings = home.appendingPathComponent(".claude/settings.json")

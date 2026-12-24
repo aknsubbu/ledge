@@ -21,6 +21,15 @@ public final class InstallerService: LedgeService, @unchecked Sendable {
     private let lock = NSLock()
     private var hub: Hub?
     private var pending: [AgentKind: Pending] = [:]
+    private var connections: [AgentKind: Connection] = [:]
+
+    // Only for the read-only indicator. Apply always rechecks the full file stamp.
+    private struct Connection {
+        var inode: ino_t
+        var changeTime: timespec
+        var timeout: Int
+        var installed: Bool
+    }
 
     private struct Stamp: Equatable {
         var exists: Bool
@@ -133,27 +142,60 @@ public final class InstallerService: LedgeService, @unchecked Sendable {
         return try AgentHookPlanner.configPath(agent, home: agentHome, env: agentEnv)
     }
 
-    // MARK: preview
+    // MARK: Connection status and preview
 
-    func preview(agent: AgentKind = .claude) async throws -> InstallPlan {
-        let settingsPath = try targetPath(for: agent)
-        let timeout: Int
-        if let o = approvalTimeoutOverride { timeout = o }
-        else if let hub = lock.withLock({ self.hub }) { timeout = await hub.settings().approvalTimeoutSec }
-        else { timeout = InstallConfig().approvalTimeoutSec }
+    private func approvalTimeout() async -> Int {
+        if let approvalTimeoutOverride { return approvalTimeoutOverride }
+        if let hub = lock.withLock({ self.hub }) { return await hub.settings().approvalTimeoutSec }
+        return InstallConfig().approvalTimeoutSec
+    }
 
-        let resolved = settingsPath.resolvingSymlinksInPath()
-        let (value, stamp) = try readSettings(resolved)
-        var planned: PlannedInstall
+    /// Paired devices get booleans only. Never prepare an apply, send a diff or expose a file error.
+    public func agentConnections() async -> [String: Bool] {
+        let timeout = await approvalTimeout()
+        var result: [String: Bool] = [:]
+        for agent in AgentKind.allCases {
+            guard let url = try? targetPath(for: agent) else { continue }
+            var info = stat()
+            guard stat(url.path, &info) == 0 else {
+                if errno == ENOENT { result[agent.rawValue] = false }
+                continue
+            }
+            guard info.st_mode & S_IFMT == S_IFREG else { continue }
+            if let cached = lock.withLock({ connections[agent] }),
+               cached.inode == info.st_ino, cached.timeout == timeout,
+               cached.changeTime.tv_sec == info.st_ctimespec.tv_sec,
+               cached.changeTime.tv_nsec == info.st_ctimespec.tv_nsec {
+                result[agent.rawValue] = cached.installed
+                continue
+            }
+            guard let (value, _) = try? readSettings(url),
+                  let installed = try? plan(agent, value, timeout: timeout, includeDiff: false).plan.alreadyInstalled else { continue }
+            result[agent.rawValue] = installed
+            lock.withLock {
+                connections[agent] = Connection(inode: info.st_ino, changeTime: info.st_ctimespec, timeout: timeout, installed: installed)
+            }
+        }
+        return result
+    }
+
+    private func plan(_ agent: AgentKind, _ value: JSONValue, timeout: Int, includeDiff: Bool) throws -> PlannedInstall {
         do {
             if agent == .claude {
-                planned = try InstallPlanner.planned(settings: value, shim: shim, cfg: InstallConfig(approvalTimeoutSec: timeout))
-            } else {
-                planned = try AgentHookPlanner.planned(agent, config: value, hook: agentHookPath, holdSec: timeout)
+                return try InstallPlanner.planned(settings: value, shim: shim, cfg: InstallConfig(approvalTimeoutSec: timeout), includeDiff: includeDiff)
             }
+            return try AgentHookPlanner.planned(agent, config: value, hook: agentHookPath, holdSec: timeout, includeDiff: includeDiff)
         } catch {
             throw Self.badRequest(error)
         }
+    }
+
+    func preview(agent: AgentKind = .claude) async throws -> InstallPlan {
+        let settingsPath = try targetPath(for: agent)
+        let timeout = await approvalTimeout()
+        let resolved = settingsPath.resolvingSymlinksInPath()
+        let (value, stamp) = try readSettings(resolved)
+        var planned = try plan(agent, value, timeout: timeout, includeDiff: true)
         planned.plan.settingsPath = settingsPath.path
 
         var saved: JSONValue?

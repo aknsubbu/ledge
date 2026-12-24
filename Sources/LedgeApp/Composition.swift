@@ -39,7 +39,9 @@ enum Composition {
             CaptureService(), adapters.clipboard, CameraService(), adapters.media, FocusService(), DictationService(),
             // app level (I1, I4) and LAN (L1)
             PermissionsService(query: adapters.permissionQuery, opener: adapters.permissionOpener, clock: adapters.clock),
-            AppInfoService(port: adapters.loopbackPort, clock: adapters.clock),
+            AppInfoService(port: adapters.loopbackPort, clock: adapters.clock, agentConnections: { [installer = adapters.installer] in
+                await installer.agentConnections()
+            }),
             ModesService(), CanvasService(), LANService(registry: adapters.listeners),
         ]
     }

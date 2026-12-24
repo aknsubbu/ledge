@@ -94,7 +94,7 @@ public enum InstallPlanner {
     }
 
     /// `plan.settingsPath` is left empty; the service fills it in.
-    public static func planned(settings: JSONValue, shim: ShimPaths, cfg: InstallConfig) throws -> PlannedInstall {
+    public static func planned(settings: JSONValue, shim: ShimPaths, cfg: InstallConfig, includeDiff: Bool = true) throws -> PlannedInstall {
         guard case .object(var root) = settings else { throw PlanError.notAnObject }
         var changes: [InstallChange] = []
         var warnings: [String] = []
@@ -155,7 +155,7 @@ public enum InstallPlanner {
         planStatusLine(&root, shim: shim, changes: &changes, warnings: &warnings)
 
         let newSettings = JSONValue.object(root)
-        let diff = unifiedDiff(old: canonicalText(settings), new: canonicalText(newSettings))
+        let diff = includeDiff ? unifiedDiff(old: canonicalText(settings), new: canonicalText(newSettings)) : ""
         let plan = InstallPlan(
             settingsPath: "", alreadyInstalled: !changes.contains { $0.kind != .keep },
             diff: diff, changes: changes, warnings: warnings

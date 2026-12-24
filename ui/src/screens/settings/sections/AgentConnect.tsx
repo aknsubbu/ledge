@@ -3,7 +3,7 @@ import { AgentIcon } from '../../../components/AgentIcon'
 import { useConfirm } from '../../../components/ConfirmDialog'
 import type { AgentKind, InstallPlan } from '../../../contract'
 import { AGENT_NAMES } from '../../../lib/agents'
-import { act, toast } from '../../../store/store'
+import { act, toast, useSlice } from '../../../store/store'
 import type { ActionResult } from '../../../store/types'
 import { useSettingsReadOnly } from './shared'
 
@@ -18,7 +18,9 @@ const AGENT_NOTES: Partial<Record<AgentKind, string>> = {
 export function AgentConnect({ agent }: { agent: AgentKind }) {
   const confirm = useConfirm()
   const readOnly = useSettingsReadOnly()
-  const [status, setStatus] = useState<InstallPlan>()
+  const sharedStatus = useSlice('appinfo').data?.agentConnections?.[agent]
+  const [localStatus, setLocalStatus] = useState<boolean>()
+  const connected = readOnly ? sharedStatus : localStatus
   const [pending, setPending] = useState<InstallPlan>()
   const [busy, setBusy] = useState(false)
   const [reviewed, setReviewed] = useState(false)
@@ -33,11 +35,11 @@ export function AgentConnect({ agent }: { agent: AgentKind }) {
   const fetchPreview = useCallback(() => act('claude.install.preview', params, { silent: true }), [params])
 
   const applyStatusResult = useCallback((res: ActionResult) => {
-    if (res.ok) {
+    if (res.ok && res.data) {
       setError(undefined)
-      setStatus(res.data as InstallPlan | undefined)
+      setLocalStatus((res.data as InstallPlan).alreadyInstalled)
     } else {
-      setError(res.error.message)
+      setError(res.ok ? "Couldn't check the connection" : res.error.message)
     }
   }, [])
 
@@ -53,6 +55,13 @@ export function AgentConnect({ agent }: { agent: AgentKind }) {
     }
   }, [applyStatusResult, fetchPreview, readOnly])
 
+  const retry = async () => {
+    if (readOnly || busy) return
+    setBusy(true)
+    applyStatusResult(await fetchPreview())
+    setBusy(false)
+  }
+
   const connect = async () => {
     if (readOnly || busy) return
     setBusy(true)
@@ -60,6 +69,8 @@ export function AgentConnect({ agent }: { agent: AgentKind }) {
     const res = await fetchPreview()
     setBusy(false)
     if (res.ok && res.data) {
+      applyStatusResult(res)
+      if ((res.data as InstallPlan).alreadyInstalled) return
       setReviewed(false)
       setPending(res.data as InstallPlan)
       return
@@ -80,6 +91,7 @@ export function AgentConnect({ agent }: { agent: AgentKind }) {
       return
     }
     toast(`Backup saved to ${(res.data as { backupPath: string }).backupPath}`)
+    setLocalStatus(true)
     setPending(undefined)
     setReviewed(false)
     applyStatusResult(await fetchPreview())
@@ -105,6 +117,7 @@ export function AgentConnect({ agent }: { agent: AgentKind }) {
       return
     }
     toast(`Disconnected from ${label}`)
+    setLocalStatus(false)
     applyStatusResult(await fetchPreview())
   }
 
@@ -114,23 +127,28 @@ export function AgentConnect({ agent }: { agent: AgentKind }) {
     setError(undefined)
   }
 
+  const statusText = connected !== undefined ? (connected ? 'Connected' : 'Not connected')
+    : readOnly ? 'Check on Mac' : error ? 'Status unavailable' : 'Checking connection…'
+
   return (
     <div className="row" data-agent={agent}>
       <div className="r agent-header">
         <div className="agent-identity">
           <AgentIcon agent={agent} size={22} />
           <strong>{name}</strong>
-          <div className={status?.alreadyInstalled ? 'agent-status connected' : error ? 'agent-status error' : 'agent-status'}>
-            {status ? (status.alreadyInstalled ? 'Connected' : 'Not connected') : readOnly || error ? 'Status unavailable' : 'Checking connection…'}
+          <div className={connected ? 'agent-status connected' : error ? 'agent-status error' : 'agent-status'}>
+            {statusText}
           </div>
         </div>
         {!pending &&
-          (status?.alreadyInstalled ? (
+          (error && connected === undefined && !readOnly ? (
+            <button type="button" disabled={busy} onClick={() => void retry()}>Retry</button>
+          ) : connected ? (
             <button type="button" disabled={readOnly || busy} onClick={() => void disconnect()}>
               Disconnect
             </button>
           ) : (
-            <button type="button" aria-label={`Connect to ${label}`} disabled={readOnly || busy} onClick={() => void connect()}>
+            <button type="button" aria-label={`Connect to ${label}`} disabled={readOnly || busy || connected === undefined} onClick={() => void connect()}>
               Connect
             </button>
           ))}

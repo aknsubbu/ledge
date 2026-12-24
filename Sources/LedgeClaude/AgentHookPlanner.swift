@@ -47,7 +47,7 @@ public enum AgentHookPlanner {
     }
 
     /// Computes the diff and updated config JSON for installing `agent`'s Ledge hook using absolute `hook` path.
-    public static func planned(_ agent: AgentKind, config: JSONValue, hook: String, holdSec: Int) throws -> PlannedInstall {
+    public static func planned(_ agent: AgentKind, config: JSONValue, hook: String, holdSec: Int, includeDiff: Bool = true) throws -> PlannedInstall {
         guard case .object(var root) = config else { throw PlanError.notAnObject }
         var changes: [InstallChange] = []
 
@@ -86,7 +86,7 @@ public enum AgentHookPlanner {
         }
 
         let newSettings = JSONValue.object(root)
-        let diff = InstallPlanner.unifiedDiff(old: InstallPlanner.canonicalText(config), new: InstallPlanner.canonicalText(newSettings))
+        let diff = includeDiff ? InstallPlanner.unifiedDiff(old: InstallPlanner.canonicalText(config), new: InstallPlanner.canonicalText(newSettings)) : ""
         let plan = InstallPlan(
             settingsPath: "",
             alreadyInstalled: !changes.contains { $0.kind != .keep },

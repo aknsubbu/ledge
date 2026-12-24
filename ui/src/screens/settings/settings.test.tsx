@@ -1,7 +1,7 @@
 import { act as rtlAct, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
-import { useToast } from '../../store/store'
+import { useStore, useToast } from '../../store/store'
 import type { SettingsSlice } from '../../contract'
 import type { ActionResult, RawEnvelope, SliceName } from '../../store/types'
 import { fx, renderScreen } from '../../test/harness'
@@ -468,6 +468,43 @@ describe('Settings screen', () => {
     await flush()
     expect(screen.getByText('Settings unavailable')).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Save' })).toBeNull()
+  })
+
+  it.each(['view', 'control'])('shows live hook status on a %s iPad without an installer call', async (scope) => {
+    const appinfo = fx('appinfo', 'lan-view')
+    const data = { ...appinfo.data as object, client: { kind: 'lan', scope } }
+    const { container, actCalls } = mount({
+      slices: slices({ appinfo: { ...appinfo, data }, lan: fx('lan', 'lan-client-view') }),
+    })
+    openCategory('AI tools')
+    await flush()
+    const row = (agent: string) => within(container.querySelector(`[data-agent="${agent}"]`) as HTMLElement)
+    expect(row('claude').getByText('Connected')).toBeTruthy()
+    expect(row('codex').getByText('Connected')).toBeTruthy()
+    expect(row('grok').getByText('Not connected')).toBeTruthy()
+    expect(row('claude').getByRole('button', { name: 'Disconnect' }).matches(':disabled')).toBe(true)
+    rtlAct(() => useStore.setState((state) => ({
+      slices: { ...state.slices, appinfo: { ...appinfo, data: { ...data, agentConnections: { codex: false } } } },
+    })))
+    expect(row('codex').getByText('Not connected')).toBeTruthy()
+    expect(row('grok').getByText('Check on Mac')).toBeTruthy()
+    expect(actCalls).toEqual([])
+  })
+
+  it('can retry a failed Mac status check without opening an install diff', async () => {
+    let offline = true
+    const { container } = mount({ slices: slices(), respond: (name) => offline
+      ? { ok: false, error: { code: 'unavailable', message: 'Offline' } }
+      : responder(true)(name) })
+    openCategory('AI tools')
+    await flush()
+    const row = within(container.querySelector('[data-agent="codex"]') as HTMLElement)
+    offline = false
+    fireEvent.click(row.getByRole('button', { name: 'Retry' }))
+    await flush()
+    expect(row.getByText('Connected')).toBeTruthy()
+    expect(row.queryByRole('alert')).toBeNull()
+    expect(container.querySelector('pre')).toBeNull()
   })
 
   it('lanClientIsReadOnly', async () => {

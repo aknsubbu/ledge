@@ -1893,6 +1893,13 @@ export const slices = {
       "port": 47822,
       "displayName": "Ledge",
       "connectedClients": 2,
+      "agentConnections": {
+        "claude": true,
+        "codex": true,
+        "copilot": false,
+        "antigravity": false,
+        "grok": false
+      },
       "client": {
         "kind": "lan",
         "scope": "view"

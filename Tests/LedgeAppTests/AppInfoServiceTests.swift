@@ -16,6 +16,29 @@ import Testing
         await service.stop()
     }
 
+    @Test func viewOnlyDevicesReceiveHookChangesWithoutReconnecting() async throws {
+        let hub = testHub()
+        let clock = ManualClock()
+        await hub.clientConnected(remote: false)
+        await hub.updateSettings(SettingsSlice(ui: SettingsUI(mode: .both)))
+        let service = AppInfoService(clock: clock, agentConnections: {
+            ["codex": await hub.settings().approvalTimeoutSec == 50]
+        })
+        await service.start(hub: hub)
+        try #require(await eventually {
+            await hub.snapshot()["appinfo"]?.decoded(AppInfoSlice.self)?.agentConnections == ["codex": true] && clock.sleeperCount == 1
+        })
+        await hub.updateSettings(SettingsSlice(approvalTimeoutSec: 60, ui: SettingsUI(mode: .both)))
+        clock.advance(by: .seconds(1))
+        try #require(await eventually {
+            await hub.snapshot()["appinfo"]?.decoded(AppInfoSlice.self)?.agentConnections == ["codex": false] && clock.sleeperCount == 1
+        })
+        await hub.updateSettings(.defaults)
+        clock.advance(by: .seconds(1))
+        #expect(await eventually { await hub.snapshot()["appinfo"]?.decoded(AppInfoSlice.self)?.agentConnections == nil })
+        await service.stop()
+    }
+
     @Test func connectedClientsMirrorsHub() async throws {
         let hub = testHub()
         let clock = ManualClock()

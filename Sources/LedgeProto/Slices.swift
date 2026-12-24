@@ -791,6 +791,7 @@ public struct AppInfoSlice: Codable, Sendable, Equatable {
     public var port: Int
     public var displayName: String
     public var connectedClients: Int
+    public var agentConnections: [String: Bool]?
     public var client: AppClient?
     public init(version: String, port: Int, displayName: String, connectedClients: Int, client: AppClient? = nil) {
         self.version = version
