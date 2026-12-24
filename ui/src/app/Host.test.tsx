@@ -175,3 +175,30 @@ test('sends a replaced certificate and key together', async () => {
   expect(actCalls).toHaveLength(1)
   expect(sent(actCalls)).toMatchObject({ lan: { tls: { certPath: '/new.crt', keyPath: '/new.key' } } })
 })
+
+test('says why a cleared dock app has not been saved, and keeps it', async () => {
+  const { actCalls } = mount('network')
+  fireEvent.click(tab('Dashboard'))
+  const app = screen.getByRole('textbox', { name: 'Dock app 1' }) as HTMLInputElement
+  app.focus()
+  await flush(() => fireEvent.change(app, { target: { value: '' } }))
+  await flush(() => app.blur())
+  expect(screen.getByText('Needed before this can be saved.')).toBeTruthy()
+  expect(actCalls).toEqual([])
+})
+
+test('holds half an HTTPS pair while another app is in front', async () => {
+  const { actCalls } = mount('network')
+  const cert = screen.getByLabelText('Certificate path') as HTMLInputElement
+  const key = screen.getByLabelText('Key path') as HTMLInputElement
+  cert.focus()
+  await flush(() => fireEvent.change(cert, { target: { value: '/new.crt' } }))
+  // Switching apps leaves the field focused and only tells it that focus is gone.
+  await flush(() => fireEvent.focusOut(cert))
+  expect(actCalls).toEqual([])
+  await flush(() => key.focus())
+  await flush(() => fireEvent.change(key, { target: { value: '/new.key' } }))
+  await flush(() => key.blur())
+  expect(actCalls).toHaveLength(1)
+  expect(sent(actCalls)).toMatchObject({ lan: { tls: { certPath: '/new.crt', keyPath: '/new.key' } } })
+})

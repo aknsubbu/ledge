@@ -90,9 +90,12 @@ function HostBody() {
   return (
     <div className="host-shell"
       onBlur={(e) => {
-        // The two HTTPS paths are one setting: moving between them is not leaving it.
-        const pair = (e.target as HTMLElement).dataset.pair
-        if (pair && (e.relatedTarget as HTMLElement | null)?.dataset.pair === pair) return
+        // The two HTTPS paths are one setting: moving between them is not leaving it. Nor is switching to another
+        // app (to copy the second path), which blurs the field but leaves it focused.
+        const field = e.target as HTMLElement
+        const pair = field.dataset.pair
+        if (pair && (document.activeElement === field ||
+            (e.relatedTarget as HTMLElement | null)?.dataset.pair === pair)) return
         void d.save()
       }}
       onKeyDown={(e) => { if (e.key === 'Enter' && e.target instanceof HTMLInputElement) void d.save() }}>
