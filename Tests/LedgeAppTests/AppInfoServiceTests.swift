@@ -9,10 +9,9 @@ import Testing
         let hub = testHub()
         let service = AppInfoService(version: "test-version", port: 43210, displayName: "Test Ledge")
         await service.start(hub: hub)
-        #expect(await eventually {
-            await hub.snapshot()["appinfo"]?.decoded(AppInfoSlice.self) ==
-                AppInfoSlice(version: "test-version", port: 43210, displayName: "Test Ledge", connectedClients: 0)
-        })
+        var expected = AppInfoSlice(version: "test-version", port: 43210, displayName: "Test Ledge", connectedClients: 0)
+        expected.connectedDevices = ConnectedDevices(control: 0, view: 0)
+        #expect(await eventually { await hub.snapshot()["appinfo"]?.decoded(AppInfoSlice.self) == expected })
         await service.stop()
     }
 

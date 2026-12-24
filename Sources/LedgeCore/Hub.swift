@@ -51,6 +51,9 @@ public actor Hub {
     private var assetProviders: [String: @Sendable (String) async -> AssetData?] = [:]
     private var clients = 0
     private var remotes = 0
+    /// Open streams per paired device, so a reconnect that overlaps the old stream still counts one device.
+    private var controlStreams: [String: Int] = [:]
+    private var viewStreams: [String: Int] = [:]
 
     public init(paths: Paths, clock: LedgeClock = SystemClock(), logger: LedgeLogging = NullLogger()) {
         self.paths = paths
@@ -93,13 +96,24 @@ public actor Hub {
     public var connectedClients: Int { clients }
     /// The ones on a paired device. The Mac window's own stream stays open while the window is hidden, so it never counts.
     public var remoteClients: Int { remotes }
-    public func clientConnected(remote: Bool = false) {
+    public var connectedDevices: ConnectedDevices {
+        ConnectedDevices(control: controlStreams.count,
+                         view: viewStreams.keys.filter { controlStreams[$0] == nil }.count)
+    }
+    /// `remote` is a device with control access; `device` is its id, nil for the Mac window.
+    public func clientConnected(remote: Bool = false, device: String? = nil) {
         clients += 1
         if remote { remotes += 1 }
+        guard let device else { return }
+        if remote { controlStreams[device, default: 0] += 1 } else { viewStreams[device, default: 0] += 1 }
     }
-    public func clientDisconnected(remote: Bool = false) {
+    public func clientDisconnected(remote: Bool = false, device: String? = nil) {
         clients = max(0, clients - 1)
         if remote { remotes = max(0, remotes - 1) }
+        guard let device else { return }
+        let open = (remote ? controlStreams[device] : viewStreams[device]) ?? 0
+        let left: Int? = open > 1 ? open - 1 : nil
+        if remote { controlStreams[device] = left } else { viewStreams[device] = left }
     }
 
     // MARK: settings

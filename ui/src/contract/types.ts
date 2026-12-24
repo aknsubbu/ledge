@@ -1227,6 +1227,13 @@ export interface AppInfoSlice {
   displayName: string;
   connectedClients: number;
   /**
+   * Paired devices with a live stream, each counted once. The Mac window is not a device.
+   */
+  connectedDevices?: {
+    control: number;
+    view: number;
+  };
+  /**
    * Hook configuration status for paired devices. Omit a tool if the Mac cannot check its configuration.
    */
   agentConnections?: {

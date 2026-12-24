@@ -1920,6 +1920,10 @@ export const slices = {
       "port": 47821,
       "displayName": "Ledge",
       "connectedClients": 2,
+      "connectedDevices": {
+        "control": 1,
+        "view": 0
+      },
       "client": {
         "kind": "window"
       }

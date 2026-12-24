@@ -99,6 +99,19 @@ import LedgeProto
         #expect(await hub.connectedClients == 0)
     }
 
+    @Test func connectedDevicesCountsEachDeviceOnce() async throws {
+        let hub = Hub(paths: try makeTestPaths())
+        await hub.clientConnected()                               // the Mac window
+        await hub.clientConnected(remote: true, device: "ipad")
+        await hub.clientConnected(remote: true, device: "ipad")   // reconnect overlap
+        await hub.clientConnected(device: "wall")                 // view only
+        #expect(await hub.connectedDevices == ConnectedDevices(control: 1, view: 1))
+        await hub.clientDisconnected(remote: true, device: "ipad")
+        #expect(await hub.connectedDevices == ConnectedDevices(control: 1, view: 1))
+        await hub.clientDisconnected(remote: true, device: "ipad")
+        #expect(await hub.connectedDevices == ConnectedDevices(control: 0, view: 1))
+    }
+
     @Test func onlyRemoteClientsAreCountedAsRemote() async throws {
         let hub = Hub(paths: try makeTestPaths())
         await hub.clientConnected()

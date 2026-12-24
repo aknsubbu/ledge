@@ -26,12 +26,15 @@ import LedgeCore
             defer { viewer.close() }
             #expect(await eventually { await h.hub.connectedClients == 2 })
             #expect(await h.hub.remoteClients == 0)
+            #expect(await h.hub.connectedDevices == ConnectedDevices(control: 0, view: 1))
 
             let remote = try openRequest(port: port, path: "/api/events", host: "127.0.0.1:\(port)",
                                          headers: ["Cookie": "ledge_device=\(token)"])
             #expect(await eventually { await h.hub.remoteClients == 1 })
+            #expect(await h.hub.connectedDevices == ConnectedDevices(control: 1, view: 1))
             remote.close()
             #expect(await eventually { await h.hub.remoteClients == 0 })
+            #expect(await h.hub.connectedDevices == ConnectedDevices(control: 0, view: 1))
             #expect(await h.hub.connectedClients == 2)
         } catch {
             await h.registry.removeAll()

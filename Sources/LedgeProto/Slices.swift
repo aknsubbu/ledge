@@ -785,6 +785,16 @@ public struct AppClient: Codable, Sendable, Equatable {
     }
 }
 
+/// Paired devices with a live stream, each counted once. The Mac window is not a device.
+public struct ConnectedDevices: Codable, Sendable, Equatable {
+    public var control: Int
+    public var view: Int
+    public init(control: Int, view: Int) {
+        self.control = control
+        self.view = view
+    }
+}
+
 /// `client` is injected per listener by AuthPolicy.filter, so the producer (AppInfoService) leaves it nil; it is always present on the wire.
 public struct AppInfoSlice: Codable, Sendable, Equatable {
     public var version: String
@@ -792,6 +802,7 @@ public struct AppInfoSlice: Codable, Sendable, Equatable {
     public var displayName: String
     public var connectedClients: Int
     public var agentConnections: [String: Bool]?
+    public var connectedDevices: ConnectedDevices?
     public var client: AppClient?
     public init(version: String, port: Int, displayName: String, connectedClients: Int, client: AppClient? = nil) {
         self.version = version

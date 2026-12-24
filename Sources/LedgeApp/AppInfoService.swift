@@ -34,6 +34,7 @@ actor AppInfoService: LedgeService {
             while !Task.isCancelled {
                 let count = await hub.connectedClients
                 var info = AppInfoSlice(version: version, port: port, displayName: displayName, connectedClients: count)
+                info.connectedDevices = await hub.connectedDevices
                 // remoteClients counts only devices that can answer an approval. View-only
                 // devices and snapshot-only clients need the same connection indicators.
                 if await hub.settings().ui.mode != .window {

@@ -57,6 +57,19 @@
           "type": "integer",
           "minimum": 0
         },
+        "connectedDevices": {
+          "description": "Paired devices with a live stream, each counted once. The Mac window is not a device.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "control",
+            "view"
+          ],
+          "properties": {
+            "control": { "type": "integer", "minimum": 0 },
+            "view": { "type": "integer", "minimum": 0 }
+          }
+        },
         "agentConnections": {
           "description": "Hook configuration status for paired devices. Omit a tool if the Mac cannot check its configuration.",
           "type": "object",
