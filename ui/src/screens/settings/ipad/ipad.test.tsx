@@ -13,6 +13,8 @@ afterEach(async () => {
   await releaseWakeLock()
   localStorage.removeItem('ledge.keepawake.video')
   localStorage.removeItem('ledge.keepawake')
+  localStorage.removeItem('ledge.chime')
+  Reflect.deleteProperty(navigator, 'audioSession')
   vi.restoreAllMocks()
 })
 
@@ -254,4 +256,38 @@ test('saving a dirty Settings form preserves display and HTTPS changes received 
     name: 'settings.set',
     params: { ...live, approvalTimeoutSec: 60 },
   })
+})
+
+function renderPairedDevice() {
+  const appinfo = fx('appinfo')
+  renderScreen(<SettingsScreen />, {
+    slices: {
+      settings: fx('settings'),
+      appinfo: { ...appinfo, data: { ...(appinfo.data as object), client: { kind: 'lan', scope: 'control' } } },
+      lan: { ...fx('lan'), data: { enabled: true } },
+    },
+  })
+  openCategory('iPad access')
+}
+
+test('a paired iPad chimes unless it is switched off', () => {
+  Object.defineProperty(navigator, 'audioSession', { configurable: true, value: { type: 'auto' } })
+  vi.stubGlobal('AudioContext', class {})
+  renderPairedDevice()
+  const toggle = screen.getByRole('switch', { name: 'Chime' }) as HTMLInputElement
+  expect(toggle.disabled).toBe(false)
+  expect(toggle.checked).toBe(true)
+  expect(screen.getByText('Tap anywhere to turn on sound')).toBeTruthy()
+  fireEvent.click(toggle)
+  expect(localStorage.getItem('ledge.chime')).toBe('off')
+  expect(toggle.checked).toBe(false)
+  expect(screen.queryByText('Tap anywhere to turn on sound')).toBeNull()
+})
+
+test('the chime is unavailable where it would interrupt other audio', () => {
+  renderPairedDevice()
+  const toggle = screen.getByRole('switch', { name: 'Chime' }) as HTMLInputElement
+  expect(toggle.disabled).toBe(true)
+  expect(toggle.checked).toBe(false)
+  expect(screen.getByText('This browser can’t play a chime without interrupting other audio.')).toBeTruthy()
 })

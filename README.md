@@ -122,6 +122,8 @@ When a request appears on the iPad, choose **Review** and check the command, wor
 3. Scan the QR code with the iPad, or open the displayed address in Safari and enter the six-digit code.
 4. Optionally choose **Share → Add to Home Screen** in Safari. To remove access, select **Revoke** beside the device on the Mac.
 
+The iPad chimes when a request or a session needs you, or a timer finishes. Tap the screen once after opening Ledge to turn sound on. The chime mixes with other audio; switch it off under **Settings → iPad access** on the iPad.
+
 > [!IMPORTANT]
 > Paired devices can see project names, command summaries and approval details, even in **View only** mode. HTTP traffic is unencrypted. Use a trusted network and configure **HTTPS** with certificate and key paths on the Mac. A secure connection also enables **Keep screen on** in supported browsers.
 

@@ -4,6 +4,7 @@ import { Toast } from '../components/Toast'
 import { ApprovalModal } from '../components/approval/ApprovalModal'
 import { MiniBar } from '../components/media/MiniBar'
 import { Sheet } from '../components/media/Sheet'
+import { ChimeRuntime } from '../lib/chime/ChimeRuntime'
 import { PwaRuntime } from '../lib/pwa/PwaRuntime'
 import { screens } from '../screens'
 import { startStore } from '../store/store'
@@ -20,6 +21,7 @@ export default function App() {
   return (
     <>
       <PwaRuntime />
+      <ChimeRuntime />
       <Fit>
         <Nav />
         <Suspense fallback={null}>

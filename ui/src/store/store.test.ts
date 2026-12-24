@@ -67,6 +67,17 @@ test('snapshotLoadPopulatesSlices', async () => {
   await vi.waitFor(() => expect(useStore.getState().slices.system?.rev).toBe(17))
 })
 
+test('each applied snapshot is counted, so a reload can be told from a live update', async () => {
+  stop = startStore()
+  await vi.waitFor(() => expect(useStore.getState().slices.system?.rev).toBe(17))
+  expect(useStore.getState().snapshots).toBe(1)
+  sse.push(sliceEvent('system', env(18)))
+  await vi.waitFor(() => expect(useStore.getState().slices.system?.rev).toBe(18))
+  expect(useStore.getState().snapshots).toBe(1)
+  await refreshSnapshot()
+  expect(useStore.getState().snapshots).toBe(2)
+})
+
 test('an edit published during the snapshot fetch is replayed on top of the snapshot', async () => {
   handler = async (url) => {
     if (url === '/api/events') return sse.res

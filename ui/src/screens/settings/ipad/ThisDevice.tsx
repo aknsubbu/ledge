@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import { chimeOn, chimeSupported, chimeUnlocked, setChimeOn, subscribeChime } from '../../../lib/chime/chime'
 import {
   acquireWakeLock,
   releaseWakeLock,
@@ -12,6 +13,24 @@ const messages = {
   starting: 'Requesting screen wake lock…',
   wakelock: 'Screen Wake Lock active',
   unavailable: 'Keep-awake paused. The screen may lock.',
+}
+
+function ChimeSwitch() {
+  const supported = chimeSupported()
+  const on = useSyncExternalStore(subscribeChime, chimeOn)
+  const unlocked = useSyncExternalStore(subscribeChime, chimeUnlocked)
+
+  return (
+    <>
+      <label className="ipad-switch">
+        <input type="checkbox" role="switch" disabled={!supported} checked={supported && on}
+          onChange={(e) => setChimeOn(e.target.checked)} />
+        Chime
+      </label>
+      {!supported && <p className="m">This browser can’t play a chime without interrupting other audio.</p>}
+      {supported && on && !unlocked && <p className="m">Tap anywhere to turn on sound</p>}
+    </>
+  )
 }
 
 export function ThisDevice() {
@@ -41,6 +60,7 @@ export function ThisDevice() {
       )}
       {status !== 'off' && <p className="m" role="status">{messages[status]}</p>}
       {status === 'unavailable' && <button type="button" onClick={() => void acquireWakeLock()}>Try again</button>}
+      <ChimeSwitch />
     </div>
   )
 }

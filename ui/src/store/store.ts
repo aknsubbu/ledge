@@ -8,9 +8,11 @@ type StoreState = {
   slices: Partial<Record<SliceName, RawEnvelope>>
   stale: boolean
   lastBytesAt: number
+  // How many snapshots have been applied, so a reload can be told from a live update.
+  snapshots: number
 }
 
-export const useStore = create<StoreState>()(() => ({ slices: {}, stale: false, lastBytesAt: 0 }))
+export const useStore = create<StoreState>()(() => ({ slices: {}, stale: false, lastBytesAt: 0, snapshots: 0 }))
 
 const STALE_MS = 20_000
 const BACKOFF_MS = [500, 1000, 2000, 4000, 8000, 8000]
@@ -46,7 +48,7 @@ async function fetchSnapshot(signal?: AbortSignal): Promise<Slices> {
 
 export async function refreshSnapshot(signal?: AbortSignal): Promise<void> {
   const slices = await fetchSnapshot(signal)
-  if (!signal?.aborted) useStore.setState({ slices })
+  if (!signal?.aborted) useStore.setState((s) => ({ slices, snapshots: s.snapshots + 1 }))
 }
 
 // Loads the snapshot under its own time limit, so a slow or failing one never closes the event stream.
@@ -63,7 +65,7 @@ async function loadSnapshot(connection: AbortSignal, live: Slices): Promise<bool
       const loaded = slices[name]
       if (!loaded || env.rev > loaded.rev) slices[name] = env
     }
-    useStore.setState({ slices })
+    useStore.setState((s) => ({ slices, snapshots: s.snapshots + 1 }))
     return true
   } catch {
     return false
