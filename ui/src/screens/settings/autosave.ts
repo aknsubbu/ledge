@@ -89,12 +89,12 @@ export function useAutoSaveDraft(): SettingsDraft {
   const rev = useStore((s) => s.slices.settings?.rev ?? 0)
   // `rev` is the revision by which the Mac's updates include this value.
   const [saved, setSaved] = useState<{ rev: number; value: SettingsSlice }>()
-  // Changed in place, always just before the edits are, so every render sees it current.
-  const [slots] = useState<Slots>(() => ({}))
+  const [slots, setSlots] = useState<Slots>({})
   const [saving, setSaving] = useState(false)
   // Queued saves run after later renders, so they read these and not what one render closed over.
   const editsRef = useRef(edits)
   const savedRef = useRef(saved)
+  const slotsRef = useRef(slots)
   const queue = useRef(Promise.resolve<ActionResult>({ ok: true }))
 
   const latest = () => (useStore.getState().slices.settings?.data as SettingsSlice | undefined) ?? live
@@ -106,6 +106,11 @@ export function useAutoSaveDraft(): SettingsDraft {
   function update(next: Edits) {
     editsRef.current = next
     setEdits(next)
+  }
+
+  function keep(next: Slots) {
+    slotsRef.current = next
+    setSlots(next)
   }
 
   const base = saved && rev < saved.rev ? saved.value : live
@@ -120,14 +125,17 @@ export function useAutoSaveDraft(): SettingsDraft {
     const sent = Object.fromEntries(
       Object.entries(editsRef.current).filter(([root, value]) => !equal(value, at(from, root))))
     if (Object.keys(sent).length !== Object.keys(editsRef.current).length) update(sent)
-    const { payload, whole, accepted } = sendable(from, sent, slots)
+    const { payload, whole, accepted } = sendable(from, sent, slotsRef.current)
     if (equal(payload, from)) return { ok: true }
     setSaving(true)
     const sentRev = latestRev()
     const result = await act('settings.set', payload)
     if (result.ok) {
       savedRef.current = { rev: Math.max(savedRef.current?.rev ?? 0, sentRev) + 1, value: payload }
-      for (const [slot, row] of accepted) slot.was = row
+      // Rows are matched by their record, not their place: some may have moved while this was in flight.
+      const held = new Map(accepted)
+      keep(Object.fromEntries(Object.entries(slotsRef.current).map(([list, rows]) =>
+        [list, rows.map((slot) => (held.has(slot) ? { was: held.get(slot) } : slot))])))
       setSaved(savedRef.current)
       const next = { ...editsRef.current }
       for (const root of whole) if (equal(next[root], sent[root])) delete next[root]
@@ -157,13 +165,12 @@ export function useAutoSaveDraft(): SettingsDraft {
       const [, name, index, inside] = path.split('/')
       const list = `/${name}`
       if (list in NEEDS && index !== undefined) {
-        if (!(list in editsRef.current)) {
-          slots[list] = ((at(from, list) ?? []) as unknown[]).map((was) => ({ was }))
-        }
-        const rows = slots[list]!
+        const rows: Slot[] = list in editsRef.current ? [...slotsRef.current[list]!]
+          : ((at(from, list) ?? []) as unknown[]).map((was) => ({ was }))
         const i = Number(index)
         if (inside === undefined && value === undefined) rows.splice(i, 1)
         else rows[i] ??= { added: value }
+        keep({ ...slotsRef.current, [list]: rows })
       }
       update(applyEdit(from, editsRef.current, path, value, false))
     },

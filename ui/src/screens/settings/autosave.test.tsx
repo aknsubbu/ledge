@@ -216,3 +216,15 @@ test('a change made from the menu bar is taken as current', async () => {
   await p.set('/units', 'F')
   expect(p.sent().at(-1)).toMatchObject({ ui: { mode: 'window' }, units: 'F' })
 })
+
+test('holds a row that was added and saved, even while another new row waits', async () => {
+  const p = probe()
+  await p.set('/dock/3', '')
+  await p.set('/dock/4', '')
+  await p.set('/dock/3', 'com.apple.Safari')
+  expect(p.sent()[0]!.dock).toHaveLength(4)
+  await p.set('/dock/3', '')
+  await p.set('/notifications', false)
+  expect(p.sent().at(-1)!.dock).toContain('com.apple.Safari')
+  expect(p.d.errors.map((e) => e.path)).toContain('/dock/3')
+})
