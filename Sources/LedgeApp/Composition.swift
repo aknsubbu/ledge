@@ -19,7 +19,6 @@ enum Composition {
         var media = MediaService()
         var loopbackPort = ServerConfig.fromEnvironment().port
         var listeners: (any ListenerManaging)? = nil
-        var windowVisible: @Sendable () async -> Bool = { await AppDelegate.windowIsShowing() }
     }
 
     /// `ManagedSessionService` (C7) must stay BEFORE `TerminalService` (C5): C7 answers `claude.inject|interrupt|focusTerminal`
@@ -31,7 +30,7 @@ enum Composition {
             // system (B1-B6)
             SystemStatsService(), ProcessService(), adapters.servers, RepoService(), adapters.weather, PowerService(),
             // claude (C2-C7)
-            ClaudeService(shared: adapters.claudeShared, windowVisible: adapters.windowVisible),
+            ClaudeService(shared: adapters.claudeShared),
             UsageService(shared: adapters.claudeShared), adapters.installer,
             ManagedSessionService(shared: adapters.claudeShared), TerminalService(shared: adapters.claudeShared), ReaperService(),
             // native mac (N1-N6)

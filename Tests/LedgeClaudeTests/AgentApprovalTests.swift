@@ -11,11 +11,11 @@ import LedgeCore
         let handler: ClaudeService
         let service: ClaudeService
 
-        init(visible: Bool = false) async throws {
+        init() async throws {
             hub = Hub(paths: try makeTestPaths())
             // The app creates separate socket and action handlers on the same registry.
             handler = ClaudeService(shared: shared)
-            service = ClaudeService(shared: shared, windowVisible: { visible })
+            service = ClaudeService(shared: shared)
             await service.start(hub: hub)
         }
 
@@ -130,9 +130,9 @@ import LedgeCore
         #expect(await waitUntil { await r.shared.broker.approvals().first?.state == .resolvedElsewhere })
     }
 
-    @Test(arguments: [true, false]) func aPairedDeviceOrAVisibleWindowCounts(visible: Bool) async throws {
-        let r = try await Rig(visible: visible)
-        if !visible { await r.hub.clientConnected(remote: true) }
+    @Test func onlyAPairedControlDeviceCounts() async throws {
+        let r = try await Rig()
+        await r.hub.clientConnected(remote: true)
         let hook = r.hook(.grok, command: "pwd")
         defer { hook.cancel() }
         let approval = try await r.pending("pwd")

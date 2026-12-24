@@ -7,20 +7,15 @@ import LedgeProto
 public final class ClaudeService: LedgeService, @unchecked Sendable {
     public let name = "claude"
     private let shared: ClaudeShared
-    private let windowVisible: @Sendable () async -> Bool
 
-    public init(shared: ClaudeShared = .shared, windowVisible: @escaping @Sendable () async -> Bool = { false }) {
+    public init(shared: ClaudeShared = .shared) {
         self.shared = shared
-        self.windowVisible = windowVisible
     }
 
     public func start(hub: Hub) async {
-        let windowVisible = windowVisible
-        // Someone can answer only while the Mac window is showing or a paired device is connected.
-        await shared.registry.setWatcher {
-            if await windowVisible() { return true }
-            return await hub.remoteClients > 0
-        }
+        // Someone can answer only while a paired device with control access is connected. The Mac window holds
+        // settings only, so it never counts.
+        await shared.registry.setWatcher { await hub.remoteClients > 0 }
         await shared.attach(hub: hub)
     }
 
