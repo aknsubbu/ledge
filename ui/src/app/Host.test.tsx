@@ -153,3 +153,25 @@ test('shows templates as one line each', () => {
   const lines = [...document.querySelectorAll('[data-section="templates"] summary')].map((s) => s.textContent)
   expect(lines).toEqual(['Run tests', 'Review diff'])
 })
+
+test('keeps the HTTPS fields in reach when the listener has failed', () => {
+  renderScreen(<HostView />, { slices: {
+    settings: fx('settings'), lan: fx('lan', 'unavailable'), permissions: fx('permissions'), appinfo: fx('appinfo'),
+  } })
+  expect(screen.getByLabelText('Certificate path')).toBeTruthy()
+  expect(screen.getByText('HTTPS', { selector: 'summary' }).closest('details')!.open).toBe(true)
+})
+
+test('sends a replaced certificate and key together', async () => {
+  const { actCalls } = mount('network')
+  const cert = screen.getByLabelText('Certificate path') as HTMLInputElement
+  const key = screen.getByLabelText('Key path') as HTMLInputElement
+  cert.focus()
+  await flush(() => fireEvent.change(cert, { target: { value: '/new.crt' } }))
+  await flush(() => key.focus())
+  expect(actCalls).toEqual([])
+  await flush(() => fireEvent.change(key, { target: { value: '/new.key' } }))
+  await flush(() => key.blur())
+  expect(actCalls).toHaveLength(1)
+  expect(sent(actCalls)).toMatchObject({ lan: { tls: { certPath: '/new.crt', keyPath: '/new.key' } } })
+})

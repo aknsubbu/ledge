@@ -5,7 +5,7 @@ import { DevicesList } from '../screens/settings/ipad/DevicesList'
 import { Addresses } from '../screens/settings/ipad/IPadAccess'
 import { PairingPanel } from '../screens/settings/ipad/PairingPanel'
 import { TlsPanel } from '../screens/settings/ipad/TlsPanel'
-import type { SectionProps } from '../screens/settings/sections/shared'
+import { FoldRow, type SectionProps } from '../screens/settings/sections/shared'
 import { useSlice } from '../store/store'
 import { hostStatus } from './statusText'
 
@@ -16,6 +16,8 @@ export function HostIPad({ d }: SectionProps) {
   const devices = useSlice('appinfo').data?.connectedDevices
   const confirm = useConfirm()
   const [busy, setBusy] = useState(false)
+  // A failed listener or a half-entered pair is fixed in the HTTPS fields, so they open themselves.
+  const broken = (lan.status !== 'ok' && lan.status !== 'loading') || d.errors.some((e) => e.path === '/lan/tls')
 
   // iPad access is `ui.mode`: anything but "window" keeps the network listener on.
   async function toggle(on: boolean) {
@@ -53,13 +55,13 @@ export function HostIPad({ d }: SectionProps) {
                 Traffic on this network is not encrypted — use a trusted network or enable HTTPS
               </p>
             )}
-            <details>
-              <summary>HTTPS</summary>
-              <TlsPanel d={d} warn={false} />
-            </details>
           </>
         )}
       </StatusGate>
+      {/* Outside the gate: when the listener fails, these are what fixes it. */}
+      <FoldRow title="HTTPS" isNew={broken} wrong={broken}>
+        <TlsPanel d={d} warn={false} />
+      </FoldRow>
     </div>
   )
 }

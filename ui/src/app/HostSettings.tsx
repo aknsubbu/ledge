@@ -88,7 +88,13 @@ function HostBody() {
   }, [])
 
   return (
-    <div className="host-shell" onBlur={() => void d.save()}
+    <div className="host-shell"
+      onBlur={(e) => {
+        // The two HTTPS paths are one setting: moving between them is not leaving it.
+        const pair = (e.target as HTMLElement).dataset.pair
+        if (pair && (e.relatedTarget as HTMLElement | null)?.dataset.pair === pair) return
+        void d.save()
+      }}
       onKeyDown={(e) => { if (e.key === 'Enter' && e.target instanceof HTMLInputElement) void d.save() }}>
       {/* A div: the dashboard styles every <nav> as its floating bottom bar. */}
       <div role="navigation" className="host-nav" aria-label="Settings">

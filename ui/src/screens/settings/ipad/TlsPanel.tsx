@@ -19,11 +19,11 @@ export function TlsPanel({ d, warn }: SectionProps & { warn: boolean }) {
         <div className="ipad-tls-form">
           <label className="fld">
             <span>Certificate path</span>
-            <input type="text" value={lan.tls?.certPath ?? ''} onChange={(event) => setPath('certPath', event.target.value)} />
+            <input type="text" data-pair="tls" value={lan.tls?.certPath ?? ''} onChange={(event) => setPath('certPath', event.target.value)} />
           </label>
           <label className="fld">
             <span>Key path</span>
-            <input type="text" value={lan.tls?.keyPath ?? ''} onChange={(event) => setPath('keyPath', event.target.value)} />
+            <input type="text" data-pair="tls" value={lan.tls?.keyPath ?? ''} onChange={(event) => setPath('keyPath', event.target.value)} />
           </label>
           <label className="fld">
             <span>Additional hostnames</span>
