@@ -64,7 +64,7 @@ MainActor.assumeIsolated {
         withExtendedLifetime(shutdown) { app.run() }
     } else {
         app.setActivationPolicy(.accessory)
-        let delegate = AppDelegate(hub: hub, server: server, services: services, logger: logger, paths: paths)
+        let delegate = AppDelegate(hub: hub, server: server, services: services, logger: logger)
         app.delegate = delegate
         signal(SIGTERM, SIG_IGN)
         let shutdown = DispatchSource.makeSignalSource(signal: SIGTERM, queue: .main)

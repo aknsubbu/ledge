@@ -11,6 +11,9 @@
 | Release gate | Pending. Desktop visual parity failed and the live security, performance, and Claude reports still have open checks. |
 | Synthetic installer preview, apply, backup, and rollback | Passed through the isolated release app. The backup matched the original byte-for-byte, and CLI uninstall restored the original settings semantically. |
 | Real Claude setup and rollback | Human gate. Review the actual diff before Apply, confirm a new Claude session appears within two seconds, then verify rollback and semantic restoration of the user settings. |
+| Menu bar host: the settings window opens at launch only while no device is paired; Settings… and Pair iPad… land on the right page; turning iPad access off from the menu asks first | By hand. Pending. |
+| With the iPad closed and the Mac window open, ask Claude and then Codex for something that needs permission: both terminals prompt at once. If Codex's does not, Codex needs the watcher check too | By hand. Pending. |
+| Lock the iPad and time how long the Mac window takes to say no iPad is connected. If it lags badly, the page should close its stream while hidden | By hand. Pending. |
 
 Run packaging fixtures with an isolated signed bundle.
 

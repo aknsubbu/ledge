@@ -65,13 +65,12 @@ final class NotificationController {
         self.post = post
     }
 
-    func apply(claude: ClaudeSlice, enabled: Bool, windowIsKey: Bool) {
-        let shouldNotify = enabled && !windowIsKey
-        for approval in transitions.newAgentApprovals(claude, enabled: shouldNotify) {
+    func apply(claude: ClaudeSlice, enabled: Bool) {
+        for approval in transitions.newAgentApprovals(claude, enabled: enabled) {
             guard let agent = approval.agent else { continue }
             post("\(agent.rawValue.capitalized) needs you", (approval.cwd as NSString).lastPathComponent)
         }
-        for project in transitions.approvals(claude, enabled: shouldNotify, now: Date()) {
+        for project in transitions.approvals(claude, enabled: enabled, now: Date()) {
             let content = NotificationContent.make(project: project)
             post(content.title, content.body)
         }

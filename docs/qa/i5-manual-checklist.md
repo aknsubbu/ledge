@@ -4,17 +4,20 @@ Seven Chrome tests passed with synthetic screens, activation policies,
 notification transitions and login-item responses. The normal GUI app needs an owner-run pass
 with a dedicated bundle and temporary Ledge state.
 
+The Mac app became a menu bar host on 2026-12-24. It has no window modes, full screen, saved window frames,
+global hotkey or Dock icon, so the rows about those are retired.
+
 | Owner check | Status |
 |---|---|
-| Launch in Window, iPad and Both modes. iPad starts without a window and the menu can still summon it. | Pending |
-| Switch modes in the status menu, open Settings, and open Pair iPad directly at Display & iPad access. | Pending |
-| Connect Sidecar after launch and target `Sidecar Display (AirPlay)`. Enter fullscreen with the menu and ⌃⌘F. | Pending |
-| Disconnect while fullscreen. Verify the window returns to the main display and the fullscreen Space closes. Repeat with an abrupt drop and reconnect. | Pending P1 |
-| Resize on each display, quit and relaunch with temporary state, and check that each display restores its own frame. | Partial. The primary display restored the same frame on December 8. Other displays pending. |
-| Toggle with ⌥Space, then change the binding in the temporary settings profile. | Pending |
+| Launch in Window, iPad and Both modes. iPad starts without a window and the menu can still summon it. | Retired |
+| Toggle **iPad access** in the status menu, open Settings, and open Pair iPad directly at the iPad access page. | Pending |
+| Connect Sidecar after launch and target `Sidecar Display (AirPlay)`. Enter fullscreen with the menu and ⌃⌘F. | Retired |
+| Disconnect while fullscreen. Verify the window returns to the main display and the fullscreen Space closes. Repeat with an abrupt drop and reconnect. | Retired |
+| Resize on each display, quit and relaunch with temporary state, and check that each display restores its own frame. | Retired |
+| Toggle with ⌥Space, then change the binding in the temporary settings profile. | Retired |
 | Trigger a fixture approval. The menu updates within two seconds and quitting asks whether to fall back to the terminal. | Pending |
-| Opt in to notifications on the owner-run instance. Check project-only approval text, suppression for a key window and within 30 seconds, and a timer completion. | Pending |
-| Test launch at login and Dock visibility with the owner's permission. | Pending |
+| Turn on **Mac notifications** under Settings → General. Check project-only approval text, suppression within 30 seconds, and a timer completion. | Pending |
+| Test launch at login with the owner's permission. | Pending |
 
 ## December 8 findings
 

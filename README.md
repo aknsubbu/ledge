@@ -6,7 +6,7 @@
 
 <p align="center">
   <strong>A live dashboard for your coding agents and your Mac.</strong><br>
-  Keep it beside your editor or put it on an iPad.
+  Your Mac runs it from the menu bar. An iPad beside your desk shows it.
 </p>
 
 <p align="center">
@@ -56,6 +56,8 @@ Run these commands from the root of the [cloned repository](#try-the-demo). The 
 open /Applications/Ledge.app
 ```
 
+Ledge lives in the menu bar and has no Dock icon. While no device is paired, its settings window opens at **iPad access**.
+
 The installer verifies the signature, copies Ledge to `/Applications` and places its two helpers in `~/.ledge/bin`. It stops if the app already exists. Connecting a tool is a separate step.
 
 <details>
@@ -67,9 +69,9 @@ The build uses the signing identity named `Ledge Dev Local` if available. With a
 
 ### Make it yours
 
-Press <kbd>Option</kbd> + <kbd>Space</kbd> to toggle Ledge, or choose **Show Ledge** from the menu bar. Use the gear in the sidebar to open **Settings**.
+Choose **Settings…** from the menu bar to set Ledge up on the Mac. The dashboard runs on the iPad, so arrange it there.
 
-- **Home** — Select the pencil to move or resize widgets. Give **AI sessions** three columns and two rows to see recent activity and individual projects.
+- **Home** — On an iPad with Control access, select the pencil to move or resize widgets. Give **AI sessions** three columns and two rows to see recent activity and individual projects.
 - **Dev** — Set **Scan roots** to the folders where you keep repositories. Add a port and label under **Pinned servers** to track a local service.
 - **Canvas** — Grab the Mac screen, draw over the part you mean and send the annotated image to a compatible Claude Code session.
 - **Day** — Check the next meeting, finish a reminder or choose a focus timer length.
@@ -90,7 +92,7 @@ Open **Settings → Permissions** in Ledge and grant access for the features you
 | Microphone | Microphone | Recording spoken prompts |
 | Speech Recognition | Speech Recognition | Transcribing dictated prompts with the speech recognizer |
 | Location | Location Services | Optional. Weather works with the city in Settings. |
-| Notifications | System Settings → Notifications → Ledge | Alerts for approval requests and finished timers |
+| Notifications | System Settings → Notifications → Ledge | Mac alerts for approval requests and finished timers, switched on under **Settings → General** |
 
 </details>
 
@@ -107,15 +109,15 @@ Open **Settings → Permissions** in Ledge and grant access for the features you
 3. For Codex, open `/hooks` in Codex and review and trust the Ledge hooks.
 4. With Ledge running, start a new Claude Code or Codex session and submit a prompt. Look for the project under **AI → Live sessions**.
 
-When a request appears, choose **Review** and check the command, working directory and file targets before deciding. If a warning says some detail is hidden, check the terminal. Under **Settings → Approval**, the default Claude timeout returns the decision to the terminal after 50 seconds.
+When a request appears on the iPad, choose **Review** and check the command, working directory and file targets before deciding. If a warning says some detail is hidden, check the terminal. Under **Settings → Approval**, the default Claude timeout returns the decision to the terminal after 50 seconds.
 
 **Integration status** — Usage depends on what each installed CLI reports. Live testing across all five tools is still in progress. Read the tool-specific notes before connecting, especially for Grok, where tablet approval can leave Ledge as the only approval prompt. Use **Disconnect** on the same screen to remove a tool’s hooks.
 
 ## Pair an iPad
 
-Ledge starts in **Window** mode. The Mac runs the app and serves the same dashboard to a paired iPad over your local network.
+**iPad access** is off on a new install, and only the Mac itself can connect. With it on, the Mac serves the dashboard to a paired iPad over your local network. Only a paired iPad with **Control** access can answer a request; the Mac window holds settings only.
 
-1. On the Mac, open **Settings → Display & iPad access** and select **Both** to keep the Mac window visible.
+1. Choose **Pair iPad…** from the menu bar. It turns iPad access on and opens the pairing page.
 2. Choose **View only** for a status display or **Control** to act on requests and operate the Mac. Select **Pair a device**.
 3. Scan the QR code with the iPad, or open the displayed address in Safari and enter the six-digit code.
 4. Optionally choose **Share → Add to Home Screen** in Safari. To remove access, select **Revoke** beside the device on the Mac.
@@ -123,11 +125,11 @@ Ledge starts in **Window** mode. The Mac runs the app and serves the same dashbo
 > [!IMPORTANT]
 > Paired devices can see project names, command summaries and approval details, even in **View only** mode. HTTP traffic is unencrypted. Use a trusted network and configure **HTTPS** with certificate and key paths on the Mac. A secure connection also enables **Keep screen on** in supported browsers.
 
-Settings changes, permission requests, hook installation and device management stay on the Mac. Switch back to **Window** to disconnect network clients.
+Settings changes, permission requests, hook installation and device management stay on the Mac. Turn **iPad access** off, from the menu bar or the window, to disconnect network clients.
 
 ## Data and privacy
 
-- **Local state** lives in `~/Library/Application Support/Ledge`. The Mac window connects over loopback. Pairing is optional.
+- **Local state** lives in `~/Library/Application Support/Ledge`. The Mac window connects over loopback. With iPad access off, nothing else can connect.
 - **Weather** sends the configured city’s coordinates to [Open-Meteo](https://open-meteo.com/). The default city is New York.
 - **Usage** can run installed agent CLIs in the background even before you connect their hooks. Those tools may contact their providers. To disable polling, quit Ledge and launch it with `open --env LEDGE_USAGE_POLL=0 /Applications/Ledge.app`.
 
@@ -138,7 +140,7 @@ Settings changes, permission requests, hook installation and device management s
 | No Codex session appears | Review `/hooks` after any hook change. Start a fresh session while Ledge is open. Earlier activity is not replayed. |
 | An approval is stuck | Check the original terminal. To stop forwarding requests, use **Settings → AI tools → Disconnect**. |
 | A permission says **Check on Mac** | Open **Settings → Permissions** on the Mac. For screen capture or Accessibility, use **Open Settings** to trigger the initial request. |
-| The iPad cannot connect | Check that both devices are on the same network and the Mac is in **Both** or **iPad** mode. Generate a new code if the previous one expired. |
+| The iPad cannot connect | Check that both devices are on the same network and **iPad access** is on. Generate a new code if the previous one expired. |
 
 <details>
 <summary><strong>Remove hooks or uninstall Ledge</strong></summary>
@@ -155,7 +157,7 @@ For a full uninstall, run `./scripts/uninstall.sh` from the repository. It remov
 
 ## Development
 
-The [Swift app](Sources/LedgeApp) hosts an AppKit window with a WKWebView. The [React and TypeScript UI](ui/src) reads a snapshot from the [Hummingbird server](Sources/LedgeServer), then receives updates over Server-Sent Events. Agent hooks report to the Mac through a Unix socket.
+The [Swift app](Sources/LedgeApp) is a menu bar host with a settings window (WKWebView); paired devices load the dashboard from it. The [React and TypeScript UI](ui/src) reads a snapshot from the [Hummingbird server](Sources/LedgeServer), then receives updates over Server-Sent Events. Agent hooks report to the Mac through a Unix socket.
 
 Run the checks from the repository root after installing UI dependencies. The Swift network tests share system resources, so run them serially.
 

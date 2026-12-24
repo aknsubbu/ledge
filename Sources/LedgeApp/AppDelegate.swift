@@ -9,9 +9,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let server: LedgeServer
     private let services: [LedgeService]
     private let logger: LedgeLogging
-    private let framesURL: URL
     private var window: WebWindow?
-    private var displayTarget: String?
     private var menu: MenuBarController?
     private var settingsTask: Task<Void, Never>?
     private var slicesTask: Task<Void, Never>?
@@ -21,22 +19,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var notificationsEnabled = false
     private var usage: UsageSlice?
     private var claude: ClaudeSlice?
+    private var lan: LanSlice?
+    private var checkedLaunchWindow = false
     private let notifications = NotificationController()
     private let loginItem = LoginItemController()
-    private lazy var hotkey = HotKeyController { [weak self] in
-        guard let self else { return }
-        if window?.isVisible == true { window?.hide() } else { openWindow()?.show() }
-    }
-    private lazy var uiMode = UIModeController(show: { [weak self] in self?.openWindow()?.show() },
-                                               hide: { [weak self] in self?.window?.hide() },
-                                               setPolicy: { _ = NSApp.setActivationPolicy($0) })
 
-    init(hub: Hub, server: LedgeServer, services: [LedgeService], logger: LedgeLogging, paths: Paths) {
+    init(hub: Hub, server: LedgeServer, services: [LedgeService], logger: LedgeLogging) {
         self.hub = hub
         self.server = server
         self.services = services
         self.logger = logger
-        framesURL = paths.appSupport.appendingPathComponent("window-frames.json")
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -82,11 +74,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func apply(_ settings: SettingsSlice) {
-        displayTarget = settings.display.target
-        window?.setTarget(displayTarget)
-        uiMode.apply(settings)
-        menu?.update(mode: settings.ui.mode)
-        hotkey.update(settings.hotkey)
+        menu?.update(iPadAccess: settings.ui.mode != .window)
         if settings.notifications && !notificationsEnabled { notifications.requestAuthorization() }
         notificationsEnabled = settings.notifications
         do { try loginItem.apply(settings.launchAtLogin) }
@@ -99,9 +87,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             usage = decode(envelope)
         case "claude":
             claude = decode(envelope)
-            if let claude { notifications.apply(claude: claude, enabled: notificationsEnabled, windowIsKey: window?.isKey == true) }
+            if let claude { notifications.apply(claude: claude, enabled: notificationsEnabled) }
         case "timer":
             if let timer: TimerSlice = decode(envelope) { notifications.apply(timer: timer, enabled: notificationsEnabled) }
+        case "lan":
+            lan = decode(envelope)
+            if !checkedLaunchWindow, let opens = HostPolicy.opensWindowAtLaunch(status: envelope.status, lan: lan) {
+                checkedLaunchWindow = true
+                if opens { openWindow()?.show(section: "ipad") }
+            }
         default:
             return
         }
@@ -118,37 +112,49 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func openWindow() -> WebWindow? {
         if let window { return window }
-        // The UI exchanges the fragment token for a cookie, then strips the fragment.
-        guard let url = URL(string: "http://127.0.0.1:\(server.port)/#token=\(server.token)") else { return nil }
-        let window = WebWindow(url: url, framesURL: framesURL)
-        window.setTarget(displayTarget)
+        guard let url = HostPolicy.windowURL(port: server.port, token: server.token) else { return nil }
+        let window = WebWindow(url: url)
         self.window = window
         return window
     }
 
     private func perform(_ command: MenuBarController.Command) {
         switch command {
-        case .show: openWindow()?.show()
-        case .settings: openWindow()?.showSettings(pairing: false)
-        case .pair: openWindow()?.showSettings(pairing: true)
-        case .fullscreen:
-            let window = openWindow()
-            window?.show()
-            window?.toggleFullScreen()
-        case .mode(let mode):
-            Task {
-                var settings = await hub.settings()
-                settings.ui.mode = mode
-                do {
-                    _ = try await hub.perform(action: "settings.set", params: JSONEncoder().encode(SettingsSetParams(settings)))
-                } catch {
-                    logger.log(.warn, "could not set UI mode: \(error)")
-                }
+        case .settings:
+            openWindow()?.show()
+        case .pair:
+            setMode(HostPolicy.modeForPairing)
+            openWindow()?.show(section: "ipad")
+        case .iPadAccess(true):
+            setMode(HostPolicy.modeForPairing)
+        case .iPadAccess(false):
+            guard !HostPolicy.turningOffNeedsConfirmation(lan) || confirmTurningAccessOff() else { return }
+            setMode { _ in .window }
+        }
+    }
+
+    private func setMode(_ next: @escaping (UIMode) -> UIMode) {
+        Task {
+            var settings = await hub.settings()
+            let mode = next(settings.ui.mode)
+            guard mode != settings.ui.mode else { return }
+            settings.ui.mode = mode
+            do {
+                _ = try await hub.perform(action: "settings.set", params: JSONEncoder().encode(SettingsSetParams(settings)))
+            } catch {
+                logger.log(.warn, "could not set iPad access: \(error)")
             }
         }
     }
 
-    func applicationDidChangeScreenParameters(_ notification: Notification) { window?.screensChanged() }
+    private func confirmTurningAccessOff() -> Bool {
+        let alert = NSAlert()
+        alert.messageText = "iPad clients will be disconnected"
+        alert.addButton(withTitle: "Cancel")
+        alert.addButton(withTitle: "Turn off")
+        NSApp.activate(ignoringOtherApps: true)
+        return alert.runModal() == .alertSecondButtonReturn
+    }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         guard !terminating else { return .terminateLater }
@@ -192,13 +198,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         settingsTask?.cancel()
         slicesTask?.cancel()
         menuRefresh?.invalidate()
-        hotkey.stop()
         for service in services.reversed() { await service.stop() }
         await server.stop()
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
-        if !hasVisibleWindows, menu != nil { openWindow()?.show() }
+        if menu != nil { openWindow()?.show() }
         return true
     }
 
