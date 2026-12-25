@@ -26,7 +26,8 @@ struct SessionOffer {
         switch fields["type"]?.stringValue {
         case "setMode":
             guard fields.count == 2, fields["mode"] == .string("acceptEdits") else { return nil }
-            return ["all file edits"]
+            // Claude Code's acceptEdits mode also runs these commands without asking.
+            return ["all file edits (also rm, rmdir, mv, cp, sed, mkdir, touch)"]
         case "addDirectories":
             guard fields.count == 2, let paths = fields["directories"]?.arrayValue,
                   (1...10).contains(paths.count) else { return nil }

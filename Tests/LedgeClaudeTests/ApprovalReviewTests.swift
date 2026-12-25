@@ -172,11 +172,11 @@ private let dateRule = #"[{"type":"addRules","rules":[{"toolName":"Bash","ruleCo
     }
 
     @Test(arguments: [
-        (#"[{"type":"setMode","mode":"acceptEdits","destination":"session"}]"#, ["all file edits"]),
+        (#"[{"type":"setMode","mode":"acceptEdits","destination":"session"}]"#, ["all file edits (also rm, rmdir, mv, cp, sed, mkdir, touch)"]),
         (#"[{"type":"addDirectories","directories":["/tmp/x","/tmp/y"],"destination":"session"}]"#, ["access to /tmp/x", "access to /tmp/y"]),
         (#"[{"type":"addRules","rules":[{"toolName":"WebSearch"}],"behavior":"allow","destination":"localSettings"}]"#, ["every WebSearch call"]),
         (#"[{"type":"addRules","rules":[{"toolName":"Bash","ruleContent":"npm test:*"},{"toolName":"Bash","ruleContent":"npm run:*"}],"behavior":"allow","destination":"userSettings"},{"type":"setMode","mode":"acceptEdits","destination":"session"}]"#,
-         ["Bash(npm test:*)", "Bash(npm run:*)", "all file edits"]),
+         ["Bash(npm test:*)", "Bash(npm run:*)", "all file edits (also rm, rmdir, mv, cp, sed, mkdir, touch)"]),
     ])
     func theScopeIsSpelledOut(_ suggestions: String, _ lines: [String]) async throws {
         let h = try await hold("Bash", bash("date"), suggestions: json(suggestions))
