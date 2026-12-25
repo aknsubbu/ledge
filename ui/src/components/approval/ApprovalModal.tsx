@@ -3,6 +3,7 @@ import type { Approval, Session } from '../../contract'
 import { agentName, basename } from '../../lib/agents'
 import { toast, useCanAct, useSlice } from '../../store/store'
 import { Gauge } from '../../widgets/shared/Gauge'
+import { ApprovalDiff } from './ApprovalDiff'
 import './approval.css'
 import { decide, useApprovalModal } from './useApprovalModal'
 import { useNow } from './useNow'
@@ -36,14 +37,15 @@ export function ApprovalModal() {
       : denyMode
         ? `auto-deny in ${secs}s`
         : `falls back to your terminal in ${secs}s`
-  const risky = /TRUNCATED|symlink|NOT resolved|SANDBOX DISABLED|scroll to read all|not identified|may be incomplete/.test(
-    approval.detail ?? '',
+  const scope = approval.sessionScope ?? []
+  const risky = /TRUNCATED|symlink|NOT resolved|SANDBOX DISABLED|scroll to read all|not identified|may be incomplete|unprintable/.test(
+    approval.detail ?? approval.summary,
   )
   const disabledProps = canAct ? {} : { disabled: true, title: 'View-only device' }
 
   return (
     <div id="ap" style={{ display: 'grid' }}>
-      <div className="w">
+      <div key={approval.id} className={approval.changes?.length ? 'w wide' : 'w'}>
         <div className="r">
           <b>
             {agentName(approval.agent)} · {session?.project ?? basename(approval.cwd)} wants to use {approval.tool}
@@ -53,13 +55,22 @@ export function ApprovalModal() {
             <span>{countdown}</span>
           </span>
         </div>
-        <pre>{approval.summary}</pre>
         {risky && (
           <div className="warn" role="alert">
             Part of this request may be hidden, or it reaches further than it looks. Check it in the terminal before allowing.
           </div>
         )}
-        {approval.detail && <pre className="detail">{approval.detail}</pre>}
+        <pre className={approval.detail != null ? 'detail' : undefined}>{approval.detail ?? approval.summary}</pre>
+        {approval.note && <div className="ap-note">{agentName(approval.agent)} says: {approval.note}</div>}
+        {approval.changes?.map((change, index, changes) => (
+          <ApprovalDiff
+            key={index}
+            change={change}
+            number={index + 1}
+            total={changes.length}
+            write={approval.tool === 'Write' || approval.tool === 'NotebookEdit'}
+          />
+        ))}
         <div className="m">cwd: {approval.cwd}</div>
         <div className="r">
           <button type="button" className="dec" {...disabledProps} onClick={() => void decide(approval.id, 'deny')}>
@@ -69,6 +80,16 @@ export function ApprovalModal() {
             Allow once
           </button>
         </div>
+        {scope.length > 0 && (
+          <button
+            type="button"
+            className="dec ap-session"
+            {...disabledProps}
+            onClick={() => void decide(approval.id, 'allowSession')}
+          >
+            {scope.length === 1 ? `Allow ${scope[0]} for this session` : ['Allow for this session', ...scope].join('\n')}
+          </button>
+        )}
       </div>
     </div>
   )

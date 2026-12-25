@@ -13,7 +13,7 @@ const current = (id: string) =>
   (useStore.getState().slices.claude?.data as { approvals?: Approval[] } | undefined)?.approvals?.find((a) => a.id === id)
 
 // A click is only valid while the approval is still pending in the latest slice (Review Focus 2).
-export async function decide(approvalId: string, decision: 'allow' | 'deny'): Promise<{ ignored: true } | { ignored?: false; ok: boolean }> {
+export async function decide(approvalId: string, decision: 'allow' | 'deny' | 'allowSession'): Promise<{ ignored: true } | { ignored?: false; ok: boolean }> {
   if (current(approvalId)?.state !== 'pending') return { ignored: true }
   useApprovalModal.setState({ deciding: approvalId })
   const res = await act('claude.decide', { approvalId, decision })
