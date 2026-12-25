@@ -28,7 +28,13 @@ public final class ClaudeService: LedgeService, @unchecked Sendable {
         guard let p = try? JSONDecoder().decode(ClaudeDecideParams.self, from: params) else {
             throw LedgeError(code: .badRequest, message: "invalid parameters")
         }
-        try await shared.registry.decide(approvalId: p.approvalId, p.decision == .allow ? .allow : .deny(message: nil), interrupt: false)
+        let decision: ApprovalDecision
+        switch p.decision {
+        case .allow: decision = .allow
+        case .deny: decision = .deny(message: nil)
+        case .allowSession: throw LedgeError(code: .badRequest, message: "not offered for this request")
+        }
+        try await shared.registry.decide(approvalId: p.approvalId, decision, interrupt: false)
         return Data("{}".utf8)
     }
 

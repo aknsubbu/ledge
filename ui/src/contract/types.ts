@@ -528,6 +528,30 @@ export interface Approval {
   deadlineAt: number;
   state: "pending" | "allowed" | "denied" | "expired" | "resolvedElsewhere";
   agent?: AgentKind;
+  /**
+   * Claude's own description of a command. Not a statement of what it does.
+   */
+  note?: string;
+  /**
+   * File edits as before and after text. Present instead of the raw input fields.
+   */
+  changes?: ApprovalChange[];
+  /**
+   * What "Allow for this session" would stop asking about, one line each. Absent = not offered.
+   */
+  sessionScope?: string[];
+}
+/**
+ * This interface was referenced by `ClaudeSliceEnvelope`'s JSON-Schema
+ * via the `definition` "ApprovalChange".
+ */
+export interface ApprovalChange {
+  before: string;
+  after: string;
+  /**
+   * The edit replaces every occurrence.
+   */
+  everyMatch?: boolean;
 }
 export interface UsageSliceEnvelope {
   rev: number;
@@ -1258,7 +1282,7 @@ export interface AppClient {
 }
 export interface ClaudeDecideParams {
   approvalId: string;
-  decision: "allow" | "deny";
+  decision: "allow" | "deny" | "allowSession";
 }
 /**
  * Success with no result: {ok:true}
@@ -1605,6 +1629,7 @@ export interface HookPayload {
 export interface HookReply {
   decision: "allow" | "deny" | "none";
   message?: string;
+  updatedPermissions?: {}[];
 }
 /**
  * POST /ingest/statusline body

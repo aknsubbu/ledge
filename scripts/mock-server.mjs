@@ -131,7 +131,10 @@ async function runAction(name, params) {
     if (!appr || appr.state !== 'pending') {
       return { ok: false, error: { code: 'invalidState', message: 'approval is not pending' } }
     }
-    appr.state = params.decision === 'allow' ? 'allowed' : 'denied'
+    if (params.decision === 'allowSession' && !appr.sessionScope) {
+      return { ok: false, error: { code: 'badRequest', message: 'not offered for this request' } }
+    }
+    appr.state = params.decision === 'deny' ? 'denied' : 'allowed'
     const sess = claude.sessions.find((s) => s.id === appr.sessionId)
     if (sess) sess.status = 'working'
     publish('claude', claude)

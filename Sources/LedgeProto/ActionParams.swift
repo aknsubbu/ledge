@@ -5,6 +5,7 @@ import Foundation
 public enum ClaudeDecision: String, Codable, Sendable, Equatable, CaseIterable {
     case allow
     case deny
+    case allowSession
 }
 
 public enum InjectVia: String, Codable, Sendable, Equatable, CaseIterable {

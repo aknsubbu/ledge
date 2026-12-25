@@ -217,6 +217,45 @@
         },
         "agent": {
           "$ref": "#/$defs/AgentKind"
+        },
+        "note": {
+          "type": "string",
+          "description": "Claude's own description of a command. Not a statement of what it does."
+        },
+        "changes": {
+          "type": "array",
+          "description": "File edits as before and after text. Present instead of the raw input fields.",
+          "items": {
+            "$ref": "#/$defs/ApprovalChange"
+          }
+        },
+        "sessionScope": {
+          "type": "array",
+          "description": "What \"Allow for this session\" would stop asking about, one line each. Absent = not offered.",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ApprovalChange": {
+      "title": "ApprovalChange",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "before",
+        "after"
+      ],
+      "properties": {
+        "before": {
+          "type": "string"
+        },
+        "after": {
+          "type": "string"
+        },
+        "everyMatch": {
+          "type": "boolean",
+          "description": "The edit replaces every occurrence."
         }
       }
     },
