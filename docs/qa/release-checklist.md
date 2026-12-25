@@ -17,6 +17,8 @@
 | Settings window, in the real app: type in a field then click a switch; type then change group; type then close with ⌘W and reopen; type then quit with ⌘Q and reopen. Each keeps the text and the switch. **Pair iPad…** from the menu lands on the iPad page. Also: type in a field, switch to another app, then quit from the menu bar icon; and replace both HTTPS paths, switching apps between them: nothing is sent until both are in | By hand. Pending. |
 | On the real iPad canvas: draw with each colour, grab the Mac screen and mark it up, tap **Copy to Mac**, then paste into two or three Mac apps. The picture has a light background and matches what was on the iPad | By hand. Pending. |
 | With Mac notifications on and the Ledge window in front, a permission request still shows a banner | By hand. Pending. |
+| Allow for this session, with a real Claude session: tap it for a command, then ask for the same command again, and it runs without asking. Repeat with a file edit. A new session asks again, and no settings file has changed | By hand. Pending. |
+| On the real iPad: the banner and the AI badge appear for a waiting request on each screen, and a side-by-side file edit is readable and scrolls | By hand. Pending. |
 | Lock the iPad and time how long the Mac window takes to say no iPad is connected. If it lags badly, the page should close its stream while hidden | By hand. Pending. |
 
 Run packaging fixtures with an isolated signed bundle.
