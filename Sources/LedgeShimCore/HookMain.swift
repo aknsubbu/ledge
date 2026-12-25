@@ -97,8 +97,8 @@ public enum HookMain {
                                    replyWait: isDecision ? nil : nonDecisionReplyWait)
         guard isDecision, let reply, reply.status == 200 else { return fallback }
         if agent != nil, HookEnvelope.agentObject(reply.body[...]) == nil { return fallback }
-        let (decision, message) = HookReplyParser.parse(reply.body)
-        return AgentReply.stdout(agent ?? .claude, decision, message: message)
+        let (decision, message, updates) = HookReplyParser.parse(reply.body)
+        return AgentReply.stdout(agent ?? .claude, decision, message: message, updates: updates)
     }
 
     private static func jsonValuesEqual(_ a: Any, _ b: Any) -> Bool {

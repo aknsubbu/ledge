@@ -32,7 +32,7 @@ public final class ClaudeService: LedgeService, @unchecked Sendable {
         switch p.decision {
         case .allow: decision = .allow
         case .deny: decision = .deny(message: nil)
-        case .allowSession: throw LedgeError(code: .badRequest, message: "not offered for this request")
+        case .allowSession: decision = .allowSession
         }
         try await shared.registry.decide(approvalId: p.approvalId, decision, interrupt: false)
         return Data("{}".utf8)
@@ -53,8 +53,9 @@ public final class ClaudeService: LedgeService, @unchecked Sendable {
             for await decision in held.stream {
                 switch decision {
                 case .allow: return HookReply(decision: .allow)
+                case .allowedWithUpdates(let updates): return HookReply(decision: .allow, updatedPermissions: updates)
                 case .deny(let message): return HookReply(decision: .deny, message: message)
-                case .none: return HookReply(decision: .none)
+                case .none, .allowSession: return HookReply(decision: .none)
                 }
             }
             return HookReply(decision: .none)

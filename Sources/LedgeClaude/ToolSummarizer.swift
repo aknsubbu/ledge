@@ -40,11 +40,13 @@ enum ToolSummarizer {
             return (clip(sanitize("\(tool) \(collapse(pattern))")), bounded(pattern) + fullInput(input, besides: ["pattern"]))
         default:
             // Unknown tool: show a bounded rendering of the whole input rather than only its name.
-            guard let input, let data = try? JSONEncoder().encode(input), let text = String(data: data, encoding: .utf8) else {
-                return (clip(sanitize(tool)), nil)
-            }
-            return (clip(sanitize(tool)), bounded(text))
+            return (clip(sanitize(tool)), rawDetail(input))
         }
+    }
+
+    private static func rawDetail(_ input: JSONValue?) -> String? {
+        guard let input, let data = try? JSONEncoder().encode(input) else { return nil }
+        return bounded(String(decoding: data, as: UTF8.self))
     }
 
     /// Every input field not already shown (e.g. a Grep `path`, a Write `content`), bounded, so nothing is left out silently.
@@ -99,16 +101,19 @@ enum ToolSummarizer {
 
     /// Full text up to `detailLimit`, with an explicit marker when anything is cut off. Display-hostile characters are replaced.
     private static func bounded(_ text: String) -> String {
-        let clean = collapseBlankRuns(sanitize(text))
+        limitText(collapseBlankRuns(sanitize(text)), limit: detailLimit)
+    }
+
+    fileprivate static func limitText(_ clean: String, limit: Int) -> String {
         // Counted in scalars: any number of combining marks is still one `Character`.
         let scalars = clean.unicodeScalars
-        guard scalars.count > detailLimit else { return clean }
-        let hidden = scalars.count - detailLimit
-        return String(String.UnicodeScalarView(scalars.prefix(detailLimit))) + "\n… [TRUNCATED: \(hidden) more characters not shown. Review in the terminal before allowing]"
+        guard scalars.count > limit else { return clean }
+        let hidden = scalars.count - limit
+        return String(String.UnicodeScalarView(scalars.prefix(limit))) + "\n… [TRUNCATED: \(hidden) more characters not shown. Review in the terminal before allowing]"
     }
 
     /// Three or more blank lines in a row become one marker, so padding cannot push the rest of the text out of view.
-    private static func collapseBlankRuns(_ text: String) -> String {
+    fileprivate static func collapseBlankRuns(_ text: String) -> String {
         var out: [Substring] = []
         var blank: [Substring] = []
         func flush() {
@@ -177,5 +182,86 @@ enum ToolSummarizer {
         let base = (cwd as NSString).standardizingPath
         let prefix = base.hasSuffix("/") ? base : base + "/"
         return path.hasPrefix(prefix) ? String(path.dropFirst(prefix.count)) : path
+    }
+}
+
+extension ToolSummarizer {
+    struct Review {
+        var summary: String
+        var detail: String?
+        var note: String?
+        var changes: [ApprovalChange]?
+    }
+
+    static func review(tool: String, input: JSONValue?, cwd: String) -> Review {
+        var fields = input?.objectValue ?? [:]
+        var note: String?
+        var edits: [ApprovalChange]?
+        if tool == "Bash", let description = fields["description"]?.stringValue {
+            note = String(sanitize(description).replacingOccurrences(of: "\n", with: " ").prefix(300))
+            fields["description"] = nil
+        } else if fields[tool == "NotebookEdit" ? "notebook_path" : "file_path"]?.stringValue != nil {
+            edits = extract(tool, from: &fields)
+        }
+        let remaining = edits == nil && note == nil ? input : .object(fields)
+        let (summary, detail) = summarize(tool: tool, input: remaining, cwd: cwd)
+        var result = Review(summary: summary, detail: detail ?? rawDetail(remaining), note: note)
+        if let edits { result.render(edits) }
+        return result
+    }
+
+    private static func extract(_ tool: String, from fields: inout [String: JSONValue]) -> [ApprovalChange]? {
+        let keys = ["old_string", "new_string", "replace_all"]
+        func edit(_ object: [String: JSONValue]) -> ApprovalChange? {
+            guard let before = object["old_string"]?.stringValue, let after = object["new_string"]?.stringValue,
+                  object["replace_all"] == nil || object["replace_all"]?.boolValue != nil else { return nil }
+            return ApprovalChange(before: before, after: after, everyMatch: object["replace_all"] == .bool(true) ? true : nil)
+        }
+        switch tool {
+        case "Edit":
+            guard let change = edit(fields) else { return nil }
+            for key in keys { fields[key] = nil }
+            return [change]
+        case "MultiEdit":
+            guard let edits = fields["edits"]?.arrayValue, !edits.isEmpty else { return nil }
+            var changes: [ApprovalChange] = []
+            for item in edits {
+                guard let object = item.objectValue, object.keys.allSatisfy(keys.contains),
+                      let change = edit(object) else { return nil }
+                changes.append(change)
+            }
+            fields["edits"] = nil
+            return changes
+        case "Write", "NotebookEdit":
+            let key = tool == "Write" ? "content" : "new_source"
+            guard let text = fields[key]?.stringValue else { return nil }
+            fields[key] = nil
+            return [ApprovalChange(before: "", after: text)]
+        default: return nil
+        }
+    }
+}
+
+extension ToolSummarizer.Review {
+    mutating func render(_ edits: [ApprovalChange]) {
+        var truncated = edits.count > 20
+        var replaced = false
+        func side(_ text: String) -> String {
+            let clean = ToolSummarizer.sanitize(text)
+            if clean != text { replaced = true }
+            let collapsed = ToolSummarizer.collapseBlankRuns(clean)
+            if collapsed.unicodeScalars.count > 4000 { truncated = true }
+            return ToolSummarizer.limitText(collapsed, limit: 4000)
+        }
+        changes = edits.prefix(20).map {
+            ApprovalChange(before: side($0.before), after: side($0.after), everyMatch: $0.everyMatch)
+        }
+        if !replaced {
+            replaced = edits.dropFirst(20).contains {
+                ToolSummarizer.sanitize($0.before) != $0.before || ToolSummarizer.sanitize($0.after) != $0.after
+            }
+        }
+        if truncated { detail? += "\n⚠ TRUNCATED changes — review in the terminal before allowing" }
+        if replaced { detail? += "\n⚠ unprintable characters replaced — changes may look identical" }
     }
 }
