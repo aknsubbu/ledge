@@ -7,7 +7,7 @@ type Props = { change: ApprovalChange; number: number; total: number; write: boo
 export const ApprovalDiff = memo(function ApprovalDiff({ change, number, total, write }: Props) {
   const rows = diffRows(change.before, change.after, write)
   return (
-    <section className="ap-diff">
+    <div className="ap-diff">
       <header>
         {total > 1 && <b>Change {number} of {total}</b>}
         {change.everyMatch && <strong>Replaces every match</strong>}
@@ -26,6 +26,6 @@ export const ApprovalDiff = memo(function ApprovalDiff({ change, number, total, 
           </div>
         ))}
       </div>
-    </section>
+    </div>
   )
 })

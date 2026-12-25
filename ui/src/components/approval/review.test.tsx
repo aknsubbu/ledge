@@ -60,6 +60,12 @@ test('an edit is shown side by side', async () => {
   expect(card().classList.contains('wide')).toBe(true)
 })
 
+// wireframe.css hides every <section> that is not the screen being shown, and jsdom would not notice.
+test('the change block is not an element the screen styles hide', async () => {
+  await show(edit('a', 'b'))
+  expect(document.querySelector('#ap section')).toBeNull()
+})
+
 test('added lines leave the other side empty and keep the rest lined up', async () => {
   await show(edit('x\ny', 'x\nnew 1\nnew 2\ny'))
   expect(rows()).toEqual([
