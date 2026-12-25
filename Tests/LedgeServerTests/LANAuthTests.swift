@@ -271,6 +271,24 @@ import LedgeCore
         }
     }
 
+    @Test func testCanvasCopyNeedsControlScope() async throws {
+        try await Harness.with { h in
+            func copy(_ token: String) async throws -> Int {
+                try await httpRequest(
+                    port: h.port, method: "POST", path: "/api/actions/clipboard.copyImage", host: h.hostHeader,
+                    headers: ["Cookie": "ledge_device=\(token)", "X-Ledge": "1"],
+                    body: Data(#"{"pngBase64":"iVBORw0KGgo="}"#.utf8)
+                ).status
+            }
+            let asViewer = try await copy(h.viewToken)
+            #expect(asViewer == 403)
+            #expect(h.service.calls.isEmpty)
+            let asController = try await copy(h.controlToken)
+            #expect(asController == 200)
+            #expect(h.service.calls.count == 1)
+        }
+    }
+
     @Test func testControlClaudeDecideForwarded() async throws {
         try await Harness.with { h in
             let params = Data("{\"approvalId\":\"ap-1\",\"decision\":\"allow\"}".utf8)
