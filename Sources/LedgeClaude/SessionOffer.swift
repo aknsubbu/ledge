@@ -43,7 +43,8 @@ struct SessionOffer {
             for rule in rules {
                 guard let name = rule["toolName"]?.stringValue, !name.isEmpty else { return nil }
                 if let content = rule["ruleContent"] {
-                    guard rule.objectValue?.count == 2, let text = content.stringValue else { return nil }
+                    // An empty rule may match every call, which "Tool()" would not say.
+                    guard rule.objectValue?.count == 2, let text = content.stringValue, !text.isEmpty else { return nil }
                     lines.append("\(name)(\(text))")
                 } else {
                     guard rule.objectValue?.count == 1 else { return nil }

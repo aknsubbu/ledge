@@ -203,6 +203,7 @@ private let dateRule = #"[{"type":"addRules","rules":[{"toolName":"Bash","ruleCo
         #"[{"type":"addRules","behavior":"allow"}]"#,
         #"[{"type":"addRules","rules":[{"toolName":""}],"behavior":"allow"}]"#,
         #"[{"type":"addRules","rules":[{"toolName":1}],"behavior":"allow"}]"#,
+        #"[{"type":"addRules","rules":[{"toolName":"Bash","ruleContent":""}],"behavior":"allow"}]"#,
         #"[{"type":"addRules","rules":[{"toolName":"Bash","ruleContent":5}],"behavior":"allow"}]"#,
         #"[{"type":"addRules","rules":[{"toolName":"Bash","ruleContent":"ls","surprise":true}],"behavior":"allow"}]"#,
         #"[{"type":"addRules","rules":[{"toolName":"Bash","ruleContent":"ls"}],"behavior":"allow","surprise":true}]"#,
