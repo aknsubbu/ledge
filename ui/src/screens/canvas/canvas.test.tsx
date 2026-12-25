@@ -332,6 +332,58 @@ test('navigating away and back preserves the drawn canvas and its undo history',
   expect(ctx.clearRect).toHaveBeenCalledWith(0, 0, W, H)
 })
 
+const touch = (type: 'Down' | 'Move' | 'Up' | 'Cancel', pointerId: number, pointerType: string, at: number) =>
+  fireEvent[`pointer${type}`](canvasEl(), { pointerId, pointerType, clientX: at, clientY: at })
+
+test('a tap leaves a dot, and Undo takes it away', () => {
+  renderScreen(<Canvas />, { slices: { claude: fx('claude') }, now: NOW })
+  touch('Down', 1, 'touch', 7)
+  expect(ctx.stroke).not.toHaveBeenCalled()
+  touch('Up', 1, 'touch', 7)
+  expect(ctx.stroke).toHaveBeenCalledTimes(1)
+  expect(ctx.moveTo).toHaveBeenCalledWith(7, 7)
+  // A line of no length paints nothing.
+  expect(ctx.lineTo.mock.calls[0]![0]).toBeGreaterThan(7)
+  expect(ctx.lineTo.mock.calls[0]![0]).toBeLessThan(7.1)
+  expect(repaintedBy('Undo')).toEqual([])
+})
+
+test('a second contact draws nothing while one is drawing', () => {
+  renderScreen(<Canvas />, { slices: { claude: fx('claude') }, now: NOW })
+  touch('Down', 1, 'touch', 1)
+  touch('Down', 2, 'touch', 50)
+  touch('Move', 2, 'touch', 60)
+  touch('Up', 2, 'touch', 60)
+  expect(ctx.stroke).not.toHaveBeenCalled()
+  touch('Move', 1, 'touch', 5)
+  expect(ctx.moveTo.mock.calls).toEqual([[1, 1]])
+  expect(ctx.lineTo.mock.calls).toEqual([[5, 5]])
+})
+
+test('the Pencil takes over from a palm, and what the palm drew is taken back', () => {
+  renderScreen(<Canvas />, { slices: { claude: fx('claude') }, now: NOW })
+  drag(100, 110)
+  touch('Down', 1, 'touch', 1)
+  touch('Move', 1, 'touch', 5)
+  ctx.lineTo.mockClear()
+  touch('Down', 2, 'pen', 30)
+  // The sheet is repainted without the palm's mark.
+  expect(ctx.lineTo.mock.calls).toEqual([[110, 110]])
+  touch('Move', 1, 'touch', 9)
+  touch('Move', 2, 'pen', 40)
+  touch('Up', 2, 'pen', 40)
+  expect(repaintedBy('Undo')).toEqual([[110, 110]])
+})
+
+test('a contact the iPad cancels leaves no dot and no extra Undo step', () => {
+  renderScreen(<Canvas />, { slices: { claude: fx('claude') }, now: NOW })
+  drag(100, 110)
+  touch('Down', 1, 'touch', 7)
+  touch('Cancel', 1, 'touch', 7)
+  expect(ctx.stroke).toHaveBeenCalledTimes(1)
+  expect(repaintedBy('Undo')).toEqual([])
+})
+
 const ink = (name: string) => screen.getByRole('button', { name: `${name} ink` })
 
 function stroke() {

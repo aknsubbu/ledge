@@ -7,7 +7,7 @@ import { act, toast, useCanAct, useSlice } from '../../store/store'
 import { pressureToWidth } from './geometry'
 import { INKS, rememberedInk, rememberInk } from './inks'
 import { pictureBase64 } from './picture'
-import { BLANK, drawSegment, paint, pictureSize, type Scene, type Stroke } from './scene'
+import { BLANK, drawSegment, paint, pictureSize, type Scene, type Segment, type Stroke } from './scene'
 import { SnapshotStack } from './SnapshotStack'
 
 const VIEW_ONLY = 'View-only device'
@@ -22,8 +22,8 @@ export default function Canvas() {
   const claude = useSlice('claude')
   const confirm = useConfirm()
   const ref = useRef<HTMLCanvasElement>(null)
-  // The stroke being drawn and where the pen was last, while it is down; null otherwise.
-  const last = useRef<{ x: number; y: number; stroke: Stroke } | null>(null)
+  // The one contact that is drawing: its stroke, where it was last and how wide it began. Null when none is.
+  const last = useRef<{ id: number; type: string; x: number; y: number; width: number; stroke: Stroke } | null>(null)
   const scene = useRef<Scene>(BLANK)
   const [ink, setInk] = useState(rememberedInk)
   const [undo] = useState(() => new SnapshotStack<Scene>())
@@ -53,32 +53,64 @@ export default function Canvas() {
     return { x: (e.clientX - r.left) * sx, y: (e.clientY - r.top) * sy, scale: sx }
   }
 
+  // A stroke joins the picture with its first mark, so a contact that draws nothing leaves no Undo step.
+  function mark(c: CanvasRenderingContext2D, stroke: Stroke, segment: Segment) {
+    if (!stroke.segments.length) {
+      // A new scene, so Undo still has the one without this stroke.
+      undo.push(scene.current)
+      scene.current = { ...scene.current, strokes: [...scene.current.strokes, stroke] }
+    }
+    stroke.segments.push(segment)
+    drawSegment(c, stroke.color, segment)
+  }
+
   function down(e: ReactPointerEvent<HTMLCanvasElement>) {
     const cv = ref.current
     if (!context() || !cv) return
-    const stroke: Stroke = { color: ink, segments: [] }
-    // A new scene, so Undo still has the one without this stroke.
-    undo.push(scene.current)
-    scene.current = { ...scene.current, strokes: [...scene.current.strokes, stroke] }
+    const held = last.current
+    if (held) {
+      // One contact draws at a time. A palm often lands before the Pencil, so the Pencil takes over
+      // and what the touch drew is taken back.
+      if (e.pointerType !== 'pen' || held.type !== 'touch') return
+      const before = held.stroke.segments.length ? undo.pop() : undefined
+      if (before) show(before)
+    }
     cv.setPointerCapture?.(e.pointerId)
-    last.current = { ...toCanvas(e), stroke }
+    const p = toCanvas(e)
+    last.current = {
+      id: e.pointerId,
+      type: e.pointerType,
+      x: p.x,
+      y: p.y,
+      // Pen width is a size on screen, so it looks the same on a picture with more pixels than the screen shows.
+      width: pressureToWidth(e) * p.scale,
+      stroke: { color: ink, segments: [] },
+    }
   }
 
   function move(e: ReactPointerEvent<HTMLCanvasElement>) {
     const from = last.current
-    if (!from) return
+    if (!from || from.id !== e.pointerId) return
     const c = context()
     if (!c) return
     const p = toCanvas(e)
-    // Pen width is a size on screen, so it looks the same on a picture with more pixels than the screen shows.
-    const segment = { x0: from.x, y0: from.y, x1: p.x, y1: p.y, width: pressureToWidth(e) * p.scale }
-    from.stroke.segments.push(segment)
-    drawSegment(c, from.stroke.color, segment)
-    last.current = { x: p.x, y: p.y, stroke: from.stroke }
+    mark(c, from.stroke, { x0: from.x, y0: from.y, x1: p.x, y1: p.y, width: pressureToWidth(e) * p.scale })
+    from.x = p.x
+    from.y = p.y
   }
 
-  function up() {
+  function up(e: ReactPointerEvent<HTMLCanvasElement>) {
+    const from = last.current
+    if (!from || from.id !== e.pointerId) return
     last.current = null
+    const c = context()
+    // A tap never moves, and a line of no length paints nothing, so a hair of length makes the dot.
+    if (c && !from.stroke.segments.length)
+      mark(c, from.stroke, { x0: from.x, y0: from.y, x1: from.x + 0.01, y1: from.y, width: from.width })
+  }
+
+  function cancel(e: ReactPointerEvent<HTMLCanvasElement>) {
+    if (last.current?.id === e.pointerId) last.current = null
   }
 
   function pickInk(color: string) {
@@ -217,7 +249,7 @@ export default function Canvas() {
             onPointerDown={down}
             onPointerMove={move}
             onPointerUp={up}
-            onPointerCancel={up}
+            onPointerCancel={cancel}
           />
         </div>
       </div>
