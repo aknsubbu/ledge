@@ -1,6 +1,9 @@
 import type { ReactNode } from 'react'
+import { waitingCount } from '../lib/requests'
 import type { ScreenName } from '../screens'
+import { useSlice } from '../store/store'
 import { useUi } from '../store/ui'
+import './requests.css'
 
 // AI uses Lucide's message-square-code with the same stroke as the wireframe icons.
 const ITEMS: { name: ScreenName; label: string; icon: ReactNode }[] = [
@@ -47,21 +50,28 @@ const ITEMS: { name: ScreenName; label: string; icon: ReactNode }[] = [
 export default function Nav() {
   const screen = useUi((s) => s.screen)
   const go = useUi((s) => s.go)
+  const claude = useSlice('claude')
+  const waiting = waitingCount(claude.status === 'ok' ? claude.data : undefined)
   return (
     <nav>
-      {ITEMS.map((it) => (
-        <button
-          key={it.name}
-          type="button"
-          data-s={it.name}
-          aria-label={it.label}
-          title={it.label}
-          className={screen === it.name ? 'on' : undefined}
-          onClick={() => go(it.name)}
-        >
-          <svg viewBox="0 0 24 24">{it.icon}</svg>
-        </button>
-      ))}
+      {ITEMS.map((it) => {
+        const count = it.name === 'claude' ? waiting : 0
+        return (
+          <button
+            key={it.name}
+            type="button"
+            data-s={it.name}
+            aria-label={it.label}
+            aria-description={count ? `${count} waiting` : undefined}
+            title={it.label}
+            className={screen === it.name ? 'on' : undefined}
+            onClick={() => go(it.name)}
+          >
+            <svg viewBox="0 0 24 24">{it.icon}</svg>
+            {count > 0 && <span className="badge">{count}</span>}
+          </button>
+        )
+      })}
     </nav>
   )
 }
