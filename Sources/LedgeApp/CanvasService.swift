@@ -6,13 +6,12 @@ import LedgeProto
 /// Saves canvas images inside the same private directory used by Claude image injection.
 public actor CanvasService: LedgeService {
     public nonisolated let name = "canvas"
-    private static let pngSignature: [UInt8] = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]
     private let clock: any LedgeClock
     private let maxBytes: Int
     private let keep: Int
     private var directory: URL?
 
-    public init(clock: any LedgeClock = SystemClock(), maxBytes: Int = 10 * 1024 * 1024, keep: Int = 20) {
+    public init(clock: any LedgeClock = SystemClock(), maxBytes: Int = CanvasPNG.maxBytes, keep: Int = 20) {
         self.clock = clock
         self.maxBytes = max(0, maxBytes)
         self.keep = max(1, keep)
@@ -27,21 +26,7 @@ public actor CanvasService: LedgeService {
         guard let request = try? JSONDecoder().decode(CanvasSaveParams.self, from: params) else {
             throw LedgeError(code: .badRequest, message: "expected a base64 PNG")
         }
-        // Each complete group of four characters covers at most three decoded bytes.
-        let maxGroups = maxBytes / 3 + (maxBytes % 3 == 0 ? 0 : 1)
-        let byteCount = request.pngBase64.utf8.count
-        guard byteCount / 4 + (byteCount % 4 == 0 ? 0 : 1) <= maxGroups else {
-            throw LedgeError(code: .badRequest, message: "canvas image is too large")
-        }
-        guard let bytes = Data(base64Encoded: request.pngBase64) else {
-            throw LedgeError(code: .badRequest, message: "invalid base64")
-        }
-        guard bytes.count <= maxBytes else {
-            throw LedgeError(code: .badRequest, message: "canvas image is too large")
-        }
-        guard bytes.starts(with: Self.pngSignature) else {
-            throw LedgeError(code: .badRequest, message: "canvas image is not a PNG")
-        }
+        let bytes = try CanvasPNG.decode(request.pngBase64, maxBytes: maxBytes)
 
         do {
             let path = try save(bytes, in: directory)

@@ -102,5 +102,11 @@ nav svg {
   font-size: 14px;
 }
 
+/* Ink swatches: a wide tap target around a small dot, the chosen one ringed. */
+#canvas .inks { display: flex; gap: 4px; }
+#canvas .ink { width: 44px; padding: 0; background: none; display: grid; place-items: center; }
+#canvas .ink::before { content: ''; width: 24px; height: 24px; border-radius: 50%; background: var(--ink); box-shadow: 0 0 0 1px #ffffff66; }
+#canvas .ink[aria-pressed='true']::before { box-shadow: 0 0 0 2px #000, 0 0 0 4px #fff; }
+
 /* Messages: wide enough to read a full sentence, above everything else, and never in the way of a tap. */
 #toast { width: max-content; max-width: 70%; text-align: center; border-radius: 22px; z-index: 50; pointer-events: none; }

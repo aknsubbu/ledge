@@ -92,6 +92,8 @@ final class ClipboardPasteboardFake: PasteboardReading, PasteboardWriting, @unch
     private var _snapshotReadCount = 0
     private var _changeCountReadCount = 0
     private var _writes: [String] = []
+    private var _imageWrites: [Data] = []
+    private var _refusesImages = false
 
     init(changeCount: Int = 0, types: [String] = [], text: String? = nil) {
         _snapshot = PasteboardSnapshot(changeCount: changeCount, types: types, text: text)
@@ -112,6 +114,21 @@ final class ClipboardPasteboardFake: PasteboardReading, PasteboardWriting, @unch
     var snapshotReadCount: Int { lock.withLock { _snapshotReadCount } }
     var changeCountReadCount: Int { lock.withLock { _changeCountReadCount } }
     var writes: [String] { lock.withLock { _writes } }
+    var imageWrites: [Data] { lock.withLock { _imageWrites } }
+    var refusesImages: Bool {
+        get { lock.withLock { _refusesImages } }
+        set { lock.withLock { _refusesImages = newValue } }
+    }
+
+    func write(png: Data) -> Int? {
+        lock.withLock {
+            if _refusesImages { return nil }
+            _imageWrites.append(png)
+            let next = _snapshot.changeCount + 1
+            _snapshot = PasteboardSnapshot(changeCount: next, types: ["public.png"], text: nil)
+            return next
+        }
+    }
 
     func setContent(types: [String] = ["public.utf8-plain-text"], text: String?) {
         lock.withLock {

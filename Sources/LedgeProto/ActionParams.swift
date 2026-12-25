@@ -384,6 +384,13 @@ public struct ClipboardCopyParams: Codable, Sendable, Equatable {
     }
 }
 
+public struct ClipboardCopyImageParams: Codable, Sendable, Equatable {
+    public var pngBase64: String
+    public init(pngBase64: String) {
+        self.pngBase64 = pngBase64
+    }
+}
+
 public struct CanvasSaveParams: Codable, Sendable, Equatable {
     public var pngBase64: String
     public init(pngBase64: String) {

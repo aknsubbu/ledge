@@ -280,6 +280,10 @@ export interface LedgeContract {
       request?: ClipboardCopyParams;
       response?: OkResponse;
     };
+    "clipboard.copyImage"?: {
+      request?: ClipboardCopyImageParams;
+      response?: OkResponse;
+    };
     "canvas.save"?: {
       request?: CanvasSaveParams;
       response?: CanvasSaveResponse;
@@ -1474,6 +1478,9 @@ export interface LanDeviceRenameParams {
 }
 export interface ClipboardCopyParams {
   id: string;
+}
+export interface ClipboardCopyImageParams {
+  pngBase64: string;
 }
 export interface CanvasSaveParams {
   pngBase64: string;

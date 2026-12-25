@@ -15,12 +15,16 @@ const H = 570
 
 // Plain 2D-context double: records every call; getImageData returns a distinct object per call.
 let ctx: Record<string, any>
+// The context of any other canvas: the one the exported picture is painted on.
+let out: Record<string, any>
 
 function makeCtx() {
   let n = 0
   return {
     lineWidth: 1,
     strokeStyle: '',
+    fillStyle: '',
+    fillRect: vi.fn(),
     lineCap: '',
     lineJoin: '',
     beginPath: vi.fn(),
@@ -36,8 +40,15 @@ function makeCtx() {
 
 beforeEach(() => {
   ctx = makeCtx()
-  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(() => ctx as never)
-  vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockImplementation(() => 'data:image/png;base64,AAAA')
+  out = makeCtx()
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(function (this: HTMLCanvasElement) {
+    return (this.id === 'cv' ? ctx : out) as never
+  })
+  // The drawing surface itself is see-through, so exporting it directly is told apart here.
+  vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockImplementation(function (this: HTMLCanvasElement) {
+    return this.id === 'cv' ? 'data:image/png;base64,SEETHROUGH' : 'data:image/png;base64,AAAA'
+  })
+  localStorage.clear()
 })
 
 afterEach(() => {
@@ -229,4 +240,95 @@ test('navigating away and back preserves the drawn canvas and its undo history',
   expect(ctx.clearRect).not.toHaveBeenCalled()
   fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
   expect(ctx.putImageData).toHaveBeenCalledWith(beforeStroke, 0, 0)
+})
+
+const ink = (name: string) => screen.getByRole('button', { name: `${name} ink` })
+
+function stroke() {
+  const cv = canvasEl()
+  fireEvent.pointerDown(cv, { pointerType: 'mouse', clientX: 1, clientY: 1 })
+  fireEvent.pointerMove(cv, { pointerType: 'mouse', clientX: 5, clientY: 5 })
+  fireEvent.pointerUp(cv, { pointerType: 'mouse', clientX: 5, clientY: 5 })
+}
+
+test('ink is black until a colour is picked, and the pick colours the next stroke', () => {
+  renderScreen(<Canvas />, { slices: { claude: fx('claude') }, now: NOW })
+  expect(ink('Black').getAttribute('aria-pressed')).toBe('true')
+  stroke()
+  expect(ctx.strokeStyle).toBe('#000000')
+  fireEvent.click(ink('Red'))
+  expect(ink('Red').getAttribute('aria-pressed')).toBe('true')
+  expect(ink('Black').getAttribute('aria-pressed')).toBe('false')
+  stroke()
+  expect(ctx.strokeStyle).toBe('#ff3b30')
+})
+
+test('offers six inks', () => {
+  renderScreen(<Canvas />, { slices: { claude: fx('claude') }, now: NOW })
+  const names = screen.getAllByRole('button', { name: / ink$/ }).map((b) => b.getAttribute('aria-label'))
+  expect(names).toEqual(['Black ink', 'White ink', 'Red ink', 'Orange ink', 'Green ink', 'Blue ink'])
+})
+
+test('the chosen colour is remembered on this device', () => {
+  const first = renderScreen(<Canvas />, { slices: { claude: fx('claude') }, now: NOW })
+  fireEvent.click(ink('Green'))
+  first.unmount()
+  renderScreen(<Canvas />, { slices: { claude: fx('claude') }, now: NOW })
+  expect(ink('Green').getAttribute('aria-pressed')).toBe('true')
+  stroke()
+  expect(ctx.strokeStyle).toBe('#34c759')
+})
+
+test('a remembered colour that is not on offer falls back to black', () => {
+  localStorage.setItem('ledge.canvas.ink', 'chartreuse')
+  renderScreen(<Canvas />, { slices: { claude: fx('claude') }, now: NOW })
+  expect(ink('Black').getAttribute('aria-pressed')).toBe('true')
+})
+
+test('each move paints only its own stretch, so pressing harder leaves earlier ink alone', () => {
+  const widths: number[] = []
+  ctx.stroke = vi.fn(() => widths.push(ctx.lineWidth))
+  renderScreen(<Canvas />, { slices: { claude: fx('claude') }, now: NOW })
+  const cv = canvasEl()
+  fireEvent.pointerDown(cv, { pointerType: 'pen', pressure: 0.25, clientX: 10, clientY: 10 })
+  fireEvent.pointerMove(cv, { pointerType: 'pen', pressure: 0.25, clientX: 20, clientY: 10 })
+  fireEvent.pointerMove(cv, { pointerType: 'pen', pressure: 1, clientX: 30, clientY: 10 })
+  fireEvent.pointerUp(cv, { pointerType: 'pen', pressure: 0, clientX: 30, clientY: 10 })
+  expect(widths).toEqual([2, 5])
+  expect(ctx.beginPath).toHaveBeenCalledTimes(2)
+  expect(ctx.moveTo.mock.calls).toEqual([[10, 10], [20, 10]])
+  expect(ctx.lineTo.mock.calls).toEqual([[20, 10], [30, 10]])
+})
+
+test('copy puts a picture with a solid background on the Mac clipboard and says so', async () => {
+  const { actCalls } = renderScreen(<Canvas />, { slices: { claude: fx('claude') }, now: NOW })
+  fireEvent.click(screen.getByRole('button', { name: 'Copy to Mac' }))
+  await waitFor(() => expect(useToast.getState().message).toBe("Copied to your Mac's clipboard"))
+  expect(actCalls.map((a) => [a.name, a.params])).toEqual([['clipboard.copyImage', { pngBase64: 'AAAA' }]])
+  expect(out.fillStyle).toBe('#f2f2f7')
+  expect(out.fillRect).toHaveBeenCalledWith(0, 0, W, H)
+  expect(out.drawImage).toHaveBeenCalledWith(canvasEl(), 0, 0)
+  // Background first, or it would paint over the drawing.
+  expect(out.fillRect.mock.invocationCallOrder[0]).toBeLessThan(out.drawImage.mock.invocationCallOrder[0])
+})
+
+test('a copy the Mac refuses is not reported as copied', async () => {
+  const { actCalls } = renderScreen(<Canvas />, {
+    slices: { claude: fx('claude') },
+    now: NOW,
+    respond: () => ({ ok: false, error: { code: 'internal', message: 'no clipboard' } }),
+  })
+  fireEvent.click(screen.getByRole('button', { name: 'Copy to Mac' }))
+  await waitFor(() => expect(actCalls.map((a) => a.name)).toEqual(['clipboard.copyImage']))
+  await new Promise((r) => setTimeout(r, 20))
+  expect(useToast.getState().message).not.toBe("Copied to your Mac's clipboard")
+})
+
+test('a view-only device cannot copy', () => {
+  const app = fx('appinfo')
+  ;(app.data as { client: { kind: string; scope: string } }).client = { kind: 'lan', scope: 'view' }
+  renderScreen(<Canvas />, { slices: { claude: fx('claude'), appinfo: app }, now: NOW })
+  const copy = screen.getByRole('button', { name: 'Copy to Mac' }) as HTMLButtonElement
+  expect(copy.disabled).toBe(true)
+  expect(copy.title).toBe('View-only device')
 })

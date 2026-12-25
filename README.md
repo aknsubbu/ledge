@@ -73,7 +73,7 @@ Choose **Settings…** from the menu bar to set Ledge up on the Mac; changes are
 
 - **Home** — On an iPad with Control access, select the pencil to move or resize widgets. Give **AI sessions** three columns and two rows to see recent activity and individual projects.
 - **Dev** — Set **Scan roots** to the folders where you keep repositories. Add a port and label under **Pinned servers** to track a local service.
-- **Canvas** — Grab the Mac screen, draw over the part you mean and send the annotated image to a compatible Claude Code session.
+- **Canvas** — Grab the Mac screen or start blank, draw in one of six colours, then send the picture to a compatible Claude Code session or tap **Copy to Mac** and paste it into any app on the Mac.
 - **Day** — Check the next meeting, finish a reminder or choose a focus timer length.
 - **Mac** — Arrange windows, launch apps and adjust volume or supported display brightness.
 

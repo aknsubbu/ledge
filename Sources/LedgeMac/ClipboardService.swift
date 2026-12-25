@@ -4,7 +4,7 @@ import LedgeCore
 import LedgeProto
 
 /// Memory-only clipboard history (max 20 items, skips `ConcealedType` / `TransientType`).
-/// Polls `NSPasteboard.changeCount` every 0.5 s and handles `clipboard.copy`.
+/// Polls `NSPasteboard.changeCount` every 0.5 s and handles `clipboard.copy` and `clipboard.copyImage`.
 public final class ClipboardService: LedgeService {
     static let deniedMessage = "Paste from Other Apps access denied — enable Ledge in System Settings › Privacy & Security › Paste from Other Apps"
 
@@ -124,6 +124,7 @@ private actor ClipboardEngine {
     }
 
     func handle(action: String, params: Data) async throws -> Data? {
+        if action == "clipboard.copyImage" { return try copyImage(params) }
         guard action == "clipboard.copy" else { return nil }
         let p: ClipboardCopyParams
         do {
@@ -141,6 +142,19 @@ private actor ClipboardEngine {
         let writtenCount = pasteboard.write(entry.fullText)
         ownChangeCounts.insert(writtenCount)
         await publishCurrentSlice()
+        return Data("{}".utf8)
+    }
+
+    // Pictures are not kept in the history, which lists text only.
+    private func copyImage(_ params: Data) throws -> Data {
+        guard let request = try? JSONDecoder().decode(ClipboardCopyImageParams.self, from: params) else {
+            throw LedgeError(code: .badRequest, message: "expected a base64 PNG")
+        }
+        let png = try CanvasPNG.decode(request.pngBase64)
+        guard let writtenCount = pasteboard.write(png: png) else {
+            throw LedgeError(code: .internal, message: "could not copy to the clipboard")
+        }
+        ownChangeCounts.insert(writtenCount)
         return Data("{}".utf8)
     }
 

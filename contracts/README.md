@@ -9,7 +9,7 @@ contracts/
     slices/<name>.json one envelope schema per slice (25); data uses additionalProperties:false at every level
     settings.json      settings slice data = on-disk settings file (version 1)
     installplan.json   InstallPlan
-    actions.json       properties["<action>"].{request,response} for the 51 actions, plus shared $defs and ActionFailure
+    actions.json       properties["<action>"].{request,response} for the 52 actions, plus shared $defs and ActionFailure
     ingest.json        HookIngest, HookReply, StatuslineIngest, HookPayload / StatuslinePayload (additionalProperties:true)
   fixtures/
     slices/<name>/<variant>.json          validates against slices/<name>.json
@@ -28,7 +28,7 @@ scripts/contract-check.mjs   validation + completeness + staleness check, and th
 
 | command | does |
 |---|---|
-| `npm run contract:check` | runs the checks below, then `tsc -b --noEmit` in `ui/` (this is what type-checks every `satisfies` fixture, so it is part of the done-gate). ajv-validates every fixture against its schema (a fixture with no schema fails), checks completeness (25 slices, ok + non-ok each, required variants, 51 actions with request and response, 7 hook events + 3 replies, 4 statusline files), checks hook `event` equals `payload.hook_event_name`, and fails if `ui/src/contract/{types,fixtures}.ts` are stale. It also fails on any non-JSON file under `fixtures/` or `negative/` (allow-list: `README.md`, `.gitkeep`, `.DS_Store`), requires every `negative/` file to be rejected, and requires a non-ok fixture's `status` to equal its file name |
+| `npm run contract:check` | runs the checks below, then `tsc -b --noEmit` in `ui/` (this is what type-checks every `satisfies` fixture, so it is part of the done-gate). ajv-validates every fixture against its schema (a fixture with no schema fails), checks completeness (25 slices, ok + non-ok each, required variants, 52 actions with request and response, 7 hook events + 3 replies, 4 statusline files), checks hook `event` equals `payload.hook_event_name`, and fails if `ui/src/contract/{types,fixtures}.ts` are stale. It also fails on any non-JSON file under `fixtures/` or `negative/` (allow-list: `README.md`, `.gitkeep`, `.DS_Store`), requires every `negative/` file to be rejected, and requires a non-ok fixture's `status` to equal its file name |
 | `npm run contract:types` | regenerates `ui/src/contract/types.ts` (json-schema-to-typescript, one bundle) and `fixtures.ts` (fixtures embedded as literals with `satisfies <GeneratedType>`, so `npm --prefix ui run build` type-checks every fixture) |
 | `swift test --filter LedgeProtoTests` | every fixture decodes into its Swift type and re-encodes to the same canonical JSON |
 | `npm test` (root) | `npm --prefix ui test`, then `scripts/contract-check.mjs --selftest`: mutates temp copies of `contracts/` (stray file, bad enum, missing fixture, status/name mismatch, a negative that validates) and asserts the checker rejects each |

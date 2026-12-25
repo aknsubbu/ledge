@@ -40,6 +40,7 @@ export const ACTIONS = [
   'power.lock', 'power.sleep', 'focus.set', 'windows.snap', 'app.launch', 'capture.screen', 'capture.ocr',
   'dictate.start', 'dictate.stop', 'note.set', 'timer.start', 'timer.pause', 'timer.reset',
   'lan.pairing.start', 'lan.pairing.cancel', 'lan.device.revoke', 'lan.device.rename', 'clipboard.copy',
+  'clipboard.copyImage',
   'canvas.save', 'mode.apply', 'modes.setActive', 'layout.set', 'settings.set', 'permissions.request',
   'permissions.openSettings',
 ]

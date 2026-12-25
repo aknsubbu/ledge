@@ -1262,6 +1262,31 @@
         }
       }
     },
+    "clipboard.copyImage": {
+      "type": "object",
+      "required": [
+        "request",
+        "response"
+      ],
+      "properties": {
+        "request": {
+          "title": "ClipboardCopyImageParams",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "pngBase64"
+          ],
+          "properties": {
+            "pngBase64": {
+              "type": "string"
+            }
+          }
+        },
+        "response": {
+          "$ref": "#/$defs/OkResponse"
+        }
+      }
+    },
     "canvas.save": {
       "type": "object",
       "required": [

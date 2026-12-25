@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import Testing
 import LedgeCore
@@ -193,6 +194,96 @@ import LedgeProto
         let afterPoll = try #require(await h.clipboard())
         #expect(afterPoll.items.count == 2)
         await h.service.stop()
+    }
+
+    @Test func testCopyImagePutsPNGOnPasteboardAndKeepsItOutOfHistory() async throws {
+        let h = try ClipboardHarness()
+        defer { h.cleanup() }
+        await h.start()
+        _ = try #require(await h.clipboard())
+        let armed = await captureDrive(h.clock, step: .zero) { h.clock.sleeperCount > 0 }
+        #expect(armed)
+        let png = Data([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3])
+
+        // Through the hub, the way a request from the iPad arrives.
+        let body = Data(#"{"pngBase64":"\#(png.base64EncodedString())"}"#.utf8)
+        let reply = try await h.hub.perform(action: "clipboard.copyImage", params: body)
+
+        #expect(reply == Data("{}".utf8))
+        #expect(h.pasteboard.imageWrites == [png])
+        // The next poll recognises our own change: it does not read the pasteboard back.
+        let polls = h.pasteboard.changeCountReadCount
+        h.clock.advance(by: .milliseconds(500))
+        let polled = await captureDrive(h.clock, step: .zero) { h.pasteboard.changeCountReadCount > polls }
+        #expect(polled)
+        try? await Task.sleep(for: .milliseconds(20))
+        #expect(h.pasteboard.snapshotReadCount == 0)
+        #expect(try #require(await h.clipboard()).items.isEmpty)
+        await h.service.stop()
+    }
+
+    @Test(arguments: [
+        "%%%",
+        Data("not a png".utf8).base64EncodedString(),
+    ])
+    func testCopyImageRefusesWhatIsNotAPNG(_ payload: String) async throws {
+        let h = try ClipboardHarness()
+        defer { h.cleanup() }
+        await h.start()
+        _ = try #require(await h.clipboard())
+
+        let err = await captureThrownError { try await h.call("clipboard.copyImage", #"{"pngBase64":"\#(payload)"}"#) }
+
+        #expect(err?.code == .badRequest)
+        #expect(h.pasteboard.imageWrites.isEmpty)
+        await h.service.stop()
+    }
+
+    @Test func testCopyImageRefusesAnOversizedPNG() async throws {
+        let h = try ClipboardHarness()
+        defer { h.cleanup() }
+        await h.start()
+        _ = try #require(await h.clipboard())
+        let png = Data([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]) + Data(count: 10 * 1024 * 1024)
+        let json = #"{"pngBase64":"\#(png.base64EncodedString())"}"#
+
+        let err = await captureThrownError { try await h.call("clipboard.copyImage", json) }
+
+        #expect(err?.code == .badRequest)
+        #expect(h.pasteboard.imageWrites.isEmpty)
+        await h.service.stop()
+    }
+
+    @Test func testCopyImageThatThePasteboardRefusesIsAnError() async throws {
+        let h = try ClipboardHarness()
+        defer { h.cleanup() }
+        h.pasteboard.refusesImages = true
+        await h.start()
+        _ = try #require(await h.clipboard())
+        let png = Data([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1])
+
+        let err = await captureThrownError {
+            try await h.call("clipboard.copyImage", #"{"pngBase64":"\#(png.base64EncodedString())"}"#)
+        }
+
+        #expect(err?.code == .internal)
+        await h.service.stop()
+    }
+
+    // A private, throwaway pasteboard: the real write code without touching the user's clipboard.
+    @Test func testSystemPasteboardPutsAReadableImageInPlaceOfTheOldContents() throws {
+        let pb = NSPasteboard.withUniqueName()
+        defer { pb.releaseGlobally() }
+        pb.clearContents()
+        pb.setString("old", forType: .string)
+        let png = try #require(Data(base64Encoded: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/q842iQAAAABJRU5ErkJggg=="))
+
+        let count = SystemPasteboardAdapter.write(png: png, to: pb)
+
+        #expect(count == pb.changeCount)
+        #expect(pb.data(forType: .png) == png)
+        #expect(pb.string(forType: .string) == nil)
+        #expect(NSImage(pasteboard: pb) != nil)
     }
 
     @Test func testCopyUnknownIdIsNotFound() async throws {

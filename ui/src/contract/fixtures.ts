@@ -27,6 +27,7 @@ import type {
   ClaudeNewSessionParams,
   ClaudeNewSessionResponse,
   ClaudeSliceEnvelope,
+  ClipboardCopyImageParams,
   ClipboardCopyParams,
   ClipboardSliceEnvelope,
   DictateStopResponse,
@@ -2344,6 +2345,14 @@ export const actions = {
     request: {
     "id": "clip-17"
   } satisfies ClipboardCopyParams,
+    response: {
+    "ok": true
+  } satisfies OkResponse,
+  },
+  "clipboard.copyImage": {
+    request: {
+    "pngBase64": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/q842iQAAAABJRU5ErkJggg=="
+  } satisfies ClipboardCopyImageParams,
     response: {
     "ok": true
   } satisfies OkResponse,

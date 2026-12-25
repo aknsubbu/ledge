@@ -74,6 +74,7 @@ private struct DeniedClipboard: PasteboardReading, PasteboardWriting {
     func snapshot() -> PasteboardSnapshot { PasteboardSnapshot(changeCount: 0, types: [], text: nil) }
     func access() -> PasteboardAccess { .denied }
     func write(_ text: String) -> Int { 0 }
+    func write(png: Data) -> Int? { nil }
 }
 
 private struct UnavailablePortTable: PortTableReading {

@@ -1,10 +1,12 @@
-import { useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
+import { useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react'
 import type { Session } from '../../contract'
 import { useConfirm } from '../../components/ConfirmDialog'
 import { StatusGate } from '../../components/StatusGate'
 import { isClaudeSession } from '../../lib/agents'
 import { act, toast, useCanAct, useSlice } from '../../store/store'
 import { fitImage, pressureToWidth } from './geometry'
+import { INKS, rememberedInk, rememberInk } from './inks'
+import { pictureBase64 } from './picture'
 import { SnapshotStack } from './SnapshotStack'
 
 const W = 1004
@@ -21,7 +23,9 @@ export default function Canvas() {
   const claude = useSlice('claude')
   const confirm = useConfirm()
   const ref = useRef<HTMLCanvasElement>(null)
-  const drawing = useRef(false)
+  // The pen's last position while it is down, null otherwise.
+  const last = useRef<{ x: number; y: number } | null>(null)
+  const [ink, setInk] = useState(rememberedInk)
   const [undo] = useState(() => new SnapshotStack<ImageData>())
 
   const context = () => ref.current?.getContext('2d') ?? null
@@ -45,26 +49,41 @@ export default function Canvas() {
     const cv = ref.current
     if (!c || !cv) return
     snapshot(c)
-    drawing.current = true
     cv.setPointerCapture?.(e.pointerId)
-    const p = toCanvas(e)
-    c.beginPath()
-    c.moveTo(p.x, p.y)
+    last.current = toCanvas(e)
   }
 
   function move(e: ReactPointerEvent<HTMLCanvasElement>) {
-    if (!drawing.current) return
+    const from = last.current
+    if (!from) return
     const c = context()
     if (!c) return
+    const p = toCanvas(e)
     c.lineCap = 'round'
     c.lineWidth = pressureToWidth(e)
-    const p = toCanvas(e)
+    c.strokeStyle = ink
+    // One path per stretch: stroking the whole line again would repaint it at the newest width.
+    c.beginPath()
+    c.moveTo(from.x, from.y)
     c.lineTo(p.x, p.y)
     c.stroke()
+    last.current = p
   }
 
   function up() {
-    drawing.current = false
+    last.current = null
+  }
+
+  function pickInk(color: string) {
+    setInk(color)
+    rememberInk(color)
+  }
+
+  async function copy() {
+    const png = ref.current && pictureBase64(ref.current)
+    if (!png) return toast("Couldn't prepare the picture")
+    const res = await act('clipboard.copyImage', { pngBase64: png })
+    if (res.ok) toast("Copied to your Mac's clipboard")
   }
 
   function clear() {
@@ -112,10 +131,9 @@ export default function Canvas() {
       })
       if (!ok) return
     }
-    const cv = ref.current
-    if (!cv) return
-    const dataUrl = cv.toDataURL('image/png')
-    const saved = await act('canvas.save', { pngBase64: dataUrl.slice(dataUrl.indexOf(',') + 1) })
+    const png = ref.current && pictureBase64(ref.current)
+    if (!png) return toast("Couldn't prepare the picture")
+    const saved = await act('canvas.save', { pngBase64: png })
     if (!saved.ok) return
     const path = (saved.data as { path: string }).path
     await act('claude.injectImage', {
@@ -147,6 +165,15 @@ export default function Canvas() {
           <button type="button" id="clr" onClick={clear}>
             Clear
           </button>
+          <button
+            type="button"
+            className="t"
+            disabled={!canAct}
+            title={canAct ? undefined : VIEW_ONLY}
+            onClick={() => void copy()}
+          >
+            Copy to Mac
+          </button>
           <span style={{ flex: 1 }} />
           <StatusGate slice={claude}>
             {({ sessions }) => (
@@ -169,6 +196,19 @@ export default function Canvas() {
               </div>
             )}
           </StatusGate>
+        </div>
+        <div className="inks" role="group" aria-label="Ink colour">
+          {INKS.map((i) => (
+            <button
+              key={i.name}
+              type="button"
+              className="ink"
+              aria-label={`${i.name} ink`}
+              aria-pressed={ink === i.color}
+              style={{ '--ink': i.color } as CSSProperties}
+              onClick={() => pickInk(i.color)}
+            />
+          ))}
         </div>
         <div className="cv-box">
           <canvas

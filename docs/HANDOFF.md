@@ -10,7 +10,7 @@ It shows system stats, Claude Code and Codex sessions, usage limits and approval
 - Plan index: `docs/superpowers/plans/2026-11-26-ledge-mac-app.md`
 - Track files: `docs/superpowers/plans/2026-11-26-ledge/` (W0 to W5, `KICKOFF-PROMPTS.md`)
 - Spike findings: `docs/spikes/` (S1 to S5, P2, P3 done and applied to the plan). P1 and P4 were run on 2026-12-01 and are partial. Read `docs/spikes/P1-P4-run-analysis.md` before L1–L3 or I5. Do not rerun the rows that file marks as answered.
-- Contract: JSON Schema in `contracts/`, tag `contract-v1` (frozen: 25 slices, 51 actions)
+- Contract: JSON Schema in `contracts/`, tag `contract-v1` (frozen: 25 slices, 51 actions). One action has been added since, `clipboard.copyImage` for the canvas, so there are now 52.
 
 ## Apple-style widgets (December 10, branch `feat/apple-widgets`)
 The UI was restyled to look like iOS Home Screen widgets, with a weather forecast. Spec: `docs/superpowers/specs/2026-12-09-apple-widgets-design.md`. Plan: `docs/superpowers/plans/2026-12-09-apple-widgets.md`.

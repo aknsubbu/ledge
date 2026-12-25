@@ -27,6 +27,8 @@ public protocol PasteboardReading: Sendable {
 public protocol PasteboardWriting: Sendable {
     @discardableResult
     func write(_ text: String) -> Int
+    /// Returns the new change count, or nil when the pasteboard did not take the picture.
+    func write(png: Data) -> Int?
 }
 
 /// Real `NSPasteboard.general` adapter. Never extracts string data when a concealed or transient
@@ -64,6 +66,16 @@ public struct SystemPasteboardAdapter: PasteboardReading, PasteboardWriting {
         let pb = NSPasteboard.general
         pb.clearContents()
         pb.setString(text, forType: .string)
+        return pb.changeCount
+    }
+
+    public func write(png: Data) -> Int? {
+        Self.write(png: png, to: .general)
+    }
+
+    static func write(png: Data, to pb: NSPasteboard) -> Int? {
+        pb.clearContents()
+        guard pb.setData(png, forType: .png) else { return nil }
         return pb.changeCount
     }
 }
