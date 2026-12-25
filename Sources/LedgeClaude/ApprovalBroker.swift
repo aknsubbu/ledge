@@ -2,10 +2,12 @@ import Foundation
 import LedgeCore
 import LedgeProto
 
-/// What the held `PermissionRequest` hook is answered with. Only an explicit `decide(.allow)` ever produces `.allow`;
+/// What the held `PermissionRequest` hook is answered with. Only an explicit allow decision ever produces `.allow`;
 /// timeouts, cancellation, sweeps and shutdown yield `.none` (or `.deny` by policy), so a failure never allows (fail closed).
 public enum ApprovalDecision: Sendable, Equatable {
     case allow
+    case allowSession
+    case allowedWithUpdates([JSONValue])
     case deny(message: String?)
     case none
 }
@@ -20,6 +22,7 @@ public struct ApprovalPolicy: Sendable, Equatable {
 public actor ApprovalBroker {
     private struct Record {
         var approval: Approval
+        var updates: [JSONValue]?
         var ts: Int
         var matchKey: Int?
         var onTimeout: String
@@ -43,13 +46,17 @@ public actor ApprovalBroker {
 
     /// The policy is read now: a later settings change never moves an existing deadline.
     public func create(sessionId: String, tool: String, summary: String, detail: String?, cwd: String,
-                       ts: Int = 0, matchKey: Int? = nil, agent: AgentKind? = nil) async -> (Approval, AsyncStream<ApprovalDecision>) {
+                       ts: Int = 0, matchKey: Int? = nil, agent: AgentKind? = nil,
+                       note: String? = nil, changes: [ApprovalChange]? = nil,
+                       suggestions: JSONValue? = nil) async -> (Approval, AsyncStream<ApprovalDecision>) {
         let p = await policy()
         let timeout = max(1, min(p.timeoutSec, 600))
         let created = Int(clock.now().timeIntervalSince1970)
         let (stream, cont) = AsyncStream<ApprovalDecision>.makeStream(bufferingPolicy: .unbounded)
+        let offer = agent == nil ? SessionOffer(suggestions) : nil
         var approval = Approval(id: UUID().uuidString, sessionId: sessionId, tool: tool, summary: summary, detail: detail, cwd: cwd,
-                                createdAt: created, deadlineAt: created + timeout, state: .pending, agent: agent)
+                                createdAt: created, deadlineAt: created + timeout, state: .pending, agent: agent,
+                                note: note, changes: changes, sessionScope: offer?.lines)
         if isShutDown {
             approval.state = .expired
             cont.finish()
@@ -63,12 +70,12 @@ public actor ApprovalBroker {
             do { try await clock.sleep(for: .seconds(timeout)) } catch { return }
             await self.expire(id)
         }
-        records[id] = Record(approval: approval, ts: ts, matchKey: matchKey, onTimeout: p.onTimeout, continuation: cont, timer: timer)
+        records[id] = Record(approval: approval, updates: offer?.updates, ts: ts, matchKey: matchKey, onTimeout: p.onTimeout, continuation: cont, timer: timer)
         await notify()
         return (approval, stream)
     }
 
-    /// Only `allow` and `deny` are decisions. Unknown or non-pending ids are `invalidState`: a stale click can never
+    /// Unknown or non-pending ids are `invalidState`: a stale click can never
     /// reach a newer request, because ids are never reused.
     @discardableResult
     public func decide(id: String, _ decision: ApprovalDecision) throws -> Approval {
@@ -76,14 +83,21 @@ public actor ApprovalBroker {
             throw LedgeError(code: .invalidState, message: "approval is not pending")
         }
         let state: ApprovalState
+        var reply = decision
         switch decision {
         case .allow: state = .allowed
+        case .allowSession:
+            guard let updates = r.updates else {
+                throw LedgeError(code: .badRequest, message: "not offered for this request")
+            }
+            reply = .allowedWithUpdates(updates)
+            state = .allowed
         case .deny: state = .denied
-        case .none: throw LedgeError(code: .badRequest, message: "invalid decision")
+        case .none, .allowedWithUpdates: throw LedgeError(code: .badRequest, message: "invalid decision")
         }
         r.approval.state = state
         records[id] = r
-        finish(id, state, reply: decision)
+        finish(id, state, reply: reply)
         return r.approval
     }
 
@@ -135,6 +149,7 @@ public actor ApprovalBroker {
     /// Records the final state, answers the held stream exactly once, and arms the linger timer.
     private func finish(_ id: String, _ state: ApprovalState, reply: ApprovalDecision) {
         guard var r = records[id] else { return }
+        r.updates = nil
         r.timer?.cancel()
         r.approval.state = state
         r.continuation.yield(reply)

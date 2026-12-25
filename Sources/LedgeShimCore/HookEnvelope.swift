@@ -17,7 +17,11 @@ public enum HookEnvelope {
     /// Foundation validates the object, but permits trailing commas and collapses duplicate keys.
     /// Require an unambiguous JSON object (no trailing commas, no repeated keys at any depth) before using it.
     static func agentObject(_ bytes: ArraySlice<UInt8>) -> [String: Any]? {
-        guard let object = try? JSONSerialization.jsonObject(with: Data(bytes)) as? [String: Any] else { return nil }
+        strictJSON(bytes) as? [String: Any]
+    }
+
+    static func strictJSON(_ bytes: ArraySlice<UInt8>) -> Any? {
+        guard let object = try? JSONSerialization.jsonObject(with: Data(bytes)) else { return nil }
         let arr = Array(bytes)
         var stack: [Set<String>?] = []
         var lastToken: UInt8 = 0

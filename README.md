@@ -111,6 +111,8 @@ Open **Settings → Permissions** in Ledge and grant access for the features you
 
 When a request appears on the iPad, choose **Review** and check the command, working directory and file targets before deciding. If a warning says some detail is hidden, check the terminal. Under **Settings → Approval**, the default Claude timeout returns the decision to the terminal after 50 seconds.
 
+While a request waits, the **AI** button carries a count and the other screens show a banner that opens the review. File edits are shown side by side. For Claude Code, **Allow … for this session** appears when Claude Code itself suggests a rule. The button names that rule, which lasts until the session ends and is never written to a settings file.
+
 **Integration status** — Usage depends on what each installed CLI reports. Live testing across all five tools is still in progress. Read the tool-specific notes before connecting, especially for Grok, where tablet approval can leave Ledge as the only approval prompt. Use **Disconnect** on the same screen to remove a tool’s hooks.
 
 ## Pair an iPad

@@ -304,7 +304,12 @@ public struct Approval: Codable, Sendable, Equatable {
     public var state: ApprovalState
     /// Missing on Claude approvals from older hooks.
     public var agent: AgentKind?
-    public init(id: String, sessionId: String, tool: String, summary: String, detail: String? = nil, cwd: String, createdAt: Int, deadlineAt: Int, state: ApprovalState, agent: AgentKind? = nil) {
+    /// Claude's own description of a command.
+    public var note: String?
+    public var changes: [ApprovalChange]?
+    /// What "Allow for this session" would stop asking about; nil = not offered.
+    public var sessionScope: [String]?
+    public init(id: String, sessionId: String, tool: String, summary: String, detail: String? = nil, cwd: String, createdAt: Int, deadlineAt: Int, state: ApprovalState, agent: AgentKind? = nil, note: String? = nil, changes: [ApprovalChange]? = nil, sessionScope: [String]? = nil) {
         self.id = id
         self.sessionId = sessionId
         self.tool = tool
@@ -315,6 +320,18 @@ public struct Approval: Codable, Sendable, Equatable {
         self.deadlineAt = deadlineAt
         self.state = state
         self.agent = agent
+        self.note = note
+        self.changes = changes
+        self.sessionScope = sessionScope
+    }
+}
+
+public struct ApprovalChange: Codable, Sendable, Equatable {
+    public var before: String
+    public var after: String
+    public var everyMatch: Bool?
+    public init(before: String, after: String, everyMatch: Bool? = nil) {
+        self.before = before; self.after = after; self.everyMatch = everyMatch
     }
 }
 

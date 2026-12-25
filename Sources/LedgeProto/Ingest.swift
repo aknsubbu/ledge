@@ -64,7 +64,11 @@ public struct HookReply: Codable, Sendable, Equatable {
     }
     public var decision: Decision
     public var message: String?
-    public init(decision: Decision, message: String? = nil) { self.decision = decision; self.message = message }
+    /// Claude Code permission updates to apply with an `allow` ("Allow for this session").
+    public var updatedPermissions: [JSONValue]?
+    public init(decision: Decision, message: String? = nil, updatedPermissions: [JSONValue]? = nil) {
+        self.decision = decision; self.message = message; self.updatedPermissions = updatedPermissions
+    }
 }
 
 /// `POST /ingest/statusline` body.

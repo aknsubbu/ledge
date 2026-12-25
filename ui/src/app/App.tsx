@@ -11,6 +11,7 @@ import { startStore } from '../store/store'
 import { useUi } from '../store/ui'
 import { Fit } from './FitStage'
 import Nav from './Nav'
+import { RequestBanner } from './RequestBanner'
 
 const Canvas = lazy(screens.canvas.load)
 
@@ -34,6 +35,7 @@ export default function App() {
         </Suspense>
         <div id="gal" />
         <MiniBar />
+        <RequestBanner />
         <Sheet />
         <ApprovalModal />
         <ConfirmDialog />
