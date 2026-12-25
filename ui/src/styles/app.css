@@ -19,7 +19,7 @@ body {
   top: 50%;
 }
 
-/* Keep the drawing canvas's 1004x570 shape inside whatever room the stage gives it. */
+/* Keep the drawing canvas's shape (the blank sheet's, or the grabbed screen's) inside the room the stage gives it. */
 .cv-box {
   flex: 1;
   min-height: 0;
@@ -29,7 +29,7 @@ body {
 }
 
 .cv-box canvas {
-  width: min(100cqw, calc(100cqh * 1004 / 570));
+  width: min(100cqw, calc(100cqh * var(--w, 1004) / var(--h, 570)));
 }
 
 /* Live process, server and repo lists can be longer than their cards. */

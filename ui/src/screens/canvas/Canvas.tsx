@@ -4,13 +4,12 @@ import { useConfirm } from '../../components/ConfirmDialog'
 import { StatusGate } from '../../components/StatusGate'
 import { isClaudeSession } from '../../lib/agents'
 import { act, toast, useCanAct, useSlice } from '../../store/store'
-import { fitImage, pressureToWidth } from './geometry'
+import { pressureToWidth } from './geometry'
 import { INKS, rememberedInk, rememberInk } from './inks'
 import { pictureBase64 } from './picture'
+import { BLANK, drawSegment, paint, pictureSize, type Scene, type Stroke } from './scene'
 import { SnapshotStack } from './SnapshotStack'
 
-const W = 1004
-const H = 570
 const VIEW_ONLY = 'View-only device'
 
 function injectReason(s: Session): string | undefined {
@@ -23,34 +22,46 @@ export default function Canvas() {
   const claude = useSlice('claude')
   const confirm = useConfirm()
   const ref = useRef<HTMLCanvasElement>(null)
-  // The pen's last position while it is down, null otherwise.
-  const last = useRef<{ x: number; y: number } | null>(null)
+  // The stroke being drawn and where the pen was last, while it is down; null otherwise.
+  const last = useRef<{ x: number; y: number; stroke: Stroke } | null>(null)
+  const scene = useRef<Scene>(BLANK)
   const [ink, setInk] = useState(rememberedInk)
-  const [undo] = useState(() => new SnapshotStack<ImageData>())
+  const [undo] = useState(() => new SnapshotStack<Scene>())
 
   const context = () => ref.current?.getContext('2d') ?? null
 
-  // Undo history: capture the current pixels before any change (stroke, clear, grab).
-  function snapshot(c: CanvasRenderingContext2D) {
-    undo.push(c.getImageData(0, 0, W, H))
+  // Swap the whole sheet. A stroke in progress ends here, or it would carry onto the new one.
+  function show(next: Scene) {
+    last.current = null
+    scene.current = next
+    const c = context()
+    if (ref.current && c) paint(ref.current, c, next)
   }
 
-  function toCanvas(e: ReactPointerEvent<HTMLCanvasElement>): { x: number; y: number } {
+  // Clear and grab. Undo gets back what they replaced.
+  function replace(next: Scene) {
+    undo.push(scene.current)
+    show(next)
+  }
+
+  function toCanvas(e: ReactPointerEvent<HTMLCanvasElement>): { x: number; y: number; scale: number } {
     const cv = ref.current!
     const r = cv.getBoundingClientRect()
     // Fit scales the stage, so map CSS pixels to canvas pixels; fall back to 1 when unmeasured.
     const sx = r.width ? cv.width / r.width : 1
     const sy = r.height ? cv.height / r.height : 1
-    return { x: (e.clientX - r.left) * sx, y: (e.clientY - r.top) * sy }
+    return { x: (e.clientX - r.left) * sx, y: (e.clientY - r.top) * sy, scale: sx }
   }
 
   function down(e: ReactPointerEvent<HTMLCanvasElement>) {
-    const c = context()
     const cv = ref.current
-    if (!c || !cv) return
-    snapshot(c)
+    if (!context() || !cv) return
+    const stroke: Stroke = { color: ink, segments: [] }
+    // A new scene, so Undo still has the one without this stroke.
+    undo.push(scene.current)
+    scene.current = { ...scene.current, strokes: [...scene.current.strokes, stroke] }
     cv.setPointerCapture?.(e.pointerId)
-    last.current = toCanvas(e)
+    last.current = { ...toCanvas(e), stroke }
   }
 
   function move(e: ReactPointerEvent<HTMLCanvasElement>) {
@@ -59,15 +70,11 @@ export default function Canvas() {
     const c = context()
     if (!c) return
     const p = toCanvas(e)
-    c.lineCap = 'round'
-    c.lineWidth = pressureToWidth(e)
-    c.strokeStyle = ink
-    // One path per stretch: stroking the whole line again would repaint it at the newest width.
-    c.beginPath()
-    c.moveTo(from.x, from.y)
-    c.lineTo(p.x, p.y)
-    c.stroke()
-    last.current = p
+    // Pen width is a size on screen, so it looks the same on a picture with more pixels than the screen shows.
+    const segment = { x0: from.x, y0: from.y, x1: p.x, y1: p.y, width: pressureToWidth(e) * p.scale }
+    from.stroke.segments.push(segment)
+    drawSegment(c, from.stroke.color, segment)
+    last.current = { x: p.x, y: p.y, stroke: from.stroke }
   }
 
   function up() {
@@ -87,16 +94,12 @@ export default function Canvas() {
   }
 
   function clear() {
-    const c = context()
-    if (!c) return
-    snapshot(c)
-    c.clearRect(0, 0, W, H)
+    replace(BLANK)
   }
 
   function doUndo() {
     const prev = undo.pop()
-    const c = context()
-    if (prev && c) c.putImageData(prev, 0, 0)
+    if (prev) show(prev)
   }
 
   async function grab() {
@@ -110,12 +113,7 @@ export default function Canvas() {
       i.src = url
     })
     if (!img) return toast("Couldn't load the screenshot")
-    const c = context()
-    if (!c) return
-    snapshot(c)
-    c.clearRect(0, 0, W, H)
-    const f = fitImage(img.naturalWidth, img.naturalHeight, W, H)
-    c.drawImage(img, f.x, f.y, f.w, f.h)
+    replace({ ...pictureSize(img.naturalWidth, img.naturalHeight), image: img, strokes: [] })
   }
 
   async function send(s: Session) {
@@ -214,8 +212,8 @@ export default function Canvas() {
           <canvas
             id="cv"
             ref={ref}
-            width={W}
-            height={H}
+            width={BLANK.w}
+            height={BLANK.h}
             onPointerDown={down}
             onPointerMove={move}
             onPointerUp={up}
