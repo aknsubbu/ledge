@@ -1,8 +1,10 @@
 import { useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react'
 import type { Session } from '../../contract'
+import { useNow } from '../../components/approval/useNow'
 import { useConfirm } from '../../components/ConfirmDialog'
 import { StatusGate } from '../../components/StatusGate'
 import { isClaudeSession } from '../../lib/agents'
+import { fmtDuration } from '../../lib/format'
 import { act, toast, useCanAct, useSlice } from '../../store/store'
 import { pressureToWidth } from './geometry'
 import { INKS, rememberedInk, rememberInk } from './inks'
@@ -21,6 +23,7 @@ export default function Canvas() {
   const canAct = useCanAct()
   const claude = useSlice('claude')
   const confirm = useConfirm()
+  const now = useNow()
   const ref = useRef<HTMLCanvasElement>(null)
   // The one contact that is drawing: its stroke, where it was last and how wide it began. Null when none is.
   const last = useRef<{ id: number; type: string; x: number; y: number; width: number; stroke: Stroke } | null>(null)
@@ -206,25 +209,35 @@ export default function Canvas() {
           </button>
           <span style={{ flex: 1 }} />
           <StatusGate slice={claude}>
-            {({ sessions }) => (
-              <div className="g">
-                {sessions.filter(isClaudeSession).map((s) => {
-                  const reason = !canAct ? VIEW_ONLY : injectReason(s)
-                  return (
-                    <button
-                      key={s.id}
-                      type="button"
-                      className="t"
-                      disabled={reason !== undefined}
-                      title={reason}
-                      onClick={() => void send(s)}
-                    >
-                      Send to {s.project}
-                    </button>
-                  )
-                })}
-              </div>
-            )}
+            {({ sessions }) => {
+              const targets = sessions.filter(isClaudeSession)
+              return (
+                <div className="g">
+                  {targets.map((s) => {
+                    const reason = !canAct ? VIEW_ONLY : injectReason(s)
+                    // Sessions in one project share a name, so say what each was last doing.
+                    const shared = targets.some((o) => o.id !== s.id && o.project === s.project)
+                    return (
+                      <button
+                        key={s.id}
+                        type="button"
+                        className="t"
+                        disabled={reason !== undefined}
+                        title={reason}
+                        onClick={() => void send(s)}
+                      >
+                        Send to {s.project}
+                        {shared && (
+                          <span className="send-what">
+                            {s.activity || `started ${fmtDuration(Math.max(0, now - s.startedAt))} ago`}
+                          </span>
+                        )}
+                      </button>
+                    )
+                  })}
+                </div>
+              )
+            }}
           </StatusGate>
         </div>
         <div className="inks" role="group" aria-label="Ink colour">

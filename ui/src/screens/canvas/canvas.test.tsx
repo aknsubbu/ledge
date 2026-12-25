@@ -2,6 +2,7 @@ import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import type { Session } from '../../contract'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
+import { fmtDuration } from '../../lib/format'
 import { fx, renderScreen } from '../../test/harness'
 import { useToast } from '../../store/store'
 import type { RawEnvelope } from '../../store/types'
@@ -231,6 +232,19 @@ test('a picture too large for the Mac is sent smaller instead of being refused',
 test('canvas only offers Claude sessions as image destinations', () => {
   renderScreen(<Canvas />, { slices: { claude: fx('claude', 'codex') }, now: NOW })
   expect(sendButtons().map((b) => b.textContent)).toEqual(['Send to docs'])
+})
+
+test('sessions that share a name say what each last did, and the others stay as they are', () => {
+  const env = fx('claude')
+  const sessions = (env.data as { sessions: Session[] }).sessions
+  renderScreen(<Canvas />, { slices: { claude: env }, now: NOW })
+  const quiet = sessions.find((s) => s.project === 'ledge' && !s.activity)!
+  expect(sendButtons().map((b) => [...b.childNodes].map((n) => n.textContent).join('').trim())).toContain('Send to dotfiles')
+  expect(sendButtons().map((b) => b.querySelector('.send-what')?.textContent ?? null)).toEqual(
+    sessions.map((s) =>
+      s.project !== 'ledge' ? null : s === quiet ? `started ${fmtDuration(NOW - s.startedAt)} ago` : s.activity,
+    ),
+  )
 })
 
 test('sendDisabledWithReasonWhenNoCanInject', () => {
