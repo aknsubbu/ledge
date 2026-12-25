@@ -82,11 +82,12 @@ public actor SessionRegistry: SessionMetricsUpdating, SessionReading, SessionMan
     func setWatcher(_ watcher: @escaping @Sendable () async -> Bool) { self.watcher = watcher }
     func isWatched() async -> Bool { await watcher() }
 
-    func hold(_ request: AgentRequest, ts: Int = 0) async -> HeldApproval? {
+    func hold(_ request: AgentRequest, ts: Int = 0, review: ToolSummarizer.Review? = nil) async -> HeldApproval? {
         guard let detail = request.detail else { return nil }
         let (approval, stream) = await broker.create(sessionId: "\(request.agent.rawValue):\(request.sessionId)",
-                                                     tool: request.tool, summary: request.summary, detail: detail,
-                                                     cwd: request.cwd, ts: ts, agent: request.agent)
+                                                     tool: request.tool, summary: request.summary, detail: review?.detail ?? detail,
+                                                     cwd: request.cwd, ts: ts, agent: request.agent,
+                                                     note: review?.note, changes: review?.changes)
         guard approval.state == .pending else { return nil }
         markDirty()
         return HeldApproval(id: approval.id, stream: stream)
@@ -132,7 +133,12 @@ public actor SessionRegistry: SessionMetricsUpdating, SessionReading, SessionMan
             }
         }
         // Concurrent tools can deliver a still-valid permission request out of order.
-        guard event == .permission, let held = await hold(AgentRequest(i, agent: .codex), ts: i.ts) else { return nil }
+        guard event == .permission else { return nil }
+        let request = AgentRequest(i, agent: .codex)
+        let review = ToolSummarizer.review(tool: request.tool, input: i.payload["tool_input"],
+                                           cwd: i.payload["cwd"]?.stringValue ?? existing?.session.cwd ?? "")
+        let formatted = review.changes != nil || (request.tool == "Bash" && i.payload["tool_input"] != nil)
+        guard let held = await hold(request, ts: i.ts, review: formatted ? review : nil) else { return nil }
         // A stop or exit could have arrived while the broker read the approval policy.
         if let closed = codexClosedAt[id], i.ts <= closed {
             await heldCancelled(approvalId: held.id)
@@ -186,12 +192,14 @@ public actor SessionRegistry: SessionMetricsUpdating, SessionReading, SessionMan
         if t.approval == .create {
             let tool = ev.tool ?? "Tool"
             let cwd = ev.cwd ?? sessions[id]?.session.cwd ?? ""
-            let (summary, detail) = ToolSummarizer.summarize(tool: tool, input: ev.toolInput, cwd: cwd)
+            let review = ToolSummarizer.review(tool: tool, input: ev.toolInput, cwd: cwd)
             let bytes = (ev.toolInput.flatMap { try? JSONEncoder().encode($0).count }) ?? 0
             logger.log(.info, "approval requested tool=\(tool) bytes=\(bytes)")
-            let (a, stream) = await broker.create(sessionId: id, tool: ToolSummarizer.sanitize(tool), summary: summary,
-                                                  detail: detail, cwd: ToolSummarizer.sanitize(cwd),
-                                                  ts: i.ts, matchKey: ev.matchKey)
+            let (a, stream) = await broker.create(sessionId: id, tool: ToolSummarizer.sanitize(tool), summary: review.summary,
+                                                  detail: review.detail, cwd: ToolSummarizer.sanitize(cwd),
+                                                  ts: i.ts, matchKey: ev.matchKey,
+                                                  note: review.note, changes: review.changes,
+                                                  suggestions: i.agent == nil ? i.payload["permission_suggestions"] : nil)
             if a.state == .pending { held = HeldApproval(id: a.id, stream: stream) }
         }
         markDirty()

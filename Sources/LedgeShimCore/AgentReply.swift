@@ -12,7 +12,7 @@ enum AgentReply {
     static var antigravityNone: StaticString { #"{"decision":"ask"}"# }
 
     /// A message is the validated JSON string literal from the reply, excluding its quotes.
-    static func stdout(_ agent: AgentKind, _ decision: Decision, message: [UInt8]?) -> [UInt8]? {
+    static func stdout(_ agent: AgentKind, _ decision: Decision, message: [UInt8]?, updates: [UInt8]? = nil) -> [UInt8]? {
         switch decision {
         case .none:
             switch agent {
@@ -23,7 +23,11 @@ enum AgentReply {
         case .allow:
             switch agent {
             case .claude, .codex:
-                return Array(#"{"hookSpecificOutput":{"hookEventName":"PermissionRequest","decision":{"behavior":"allow"}}}"#.utf8)
+                var bytes = Array(#"{"hookSpecificOutput":{"hookEventName":"PermissionRequest","decision":{"behavior":"allow""#.utf8)
+                if agent == .claude, let updates {
+                    bytes += Array(#","updatedPermissions":"#.utf8) + updates
+                }
+                return bytes + Array("}}}".utf8)
             case .copilot: return Array(#"{"behavior":"allow"}"#.utf8)
             case .antigravity, .grok: return Array(#"{"decision":"allow"}"#.utf8)
             }

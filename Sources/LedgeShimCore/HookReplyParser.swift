@@ -3,19 +3,19 @@
 /// a well-formed JSON string, so stdout is always valid JSON.
 public enum HookReplyParser {
     public static func stdout(forReplyBody body: [UInt8]) -> [UInt8]? {
-        let (decision, message) = parse(body)
-        return AgentReply.stdout(.claude, decision, message: message)
+        let (decision, message, updates) = parse(body)
+        return AgentReply.stdout(.claude, decision, message: message, updates: updates)
     }
 
-    static func parse(_ body: [UInt8]) -> (AgentReply.Decision, [UInt8]?) {
-        guard let (name, message) = scan(body), let decision = AgentReply.Decision(rawValue: name) else {
-            return (.none, nil)
+    static func parse(_ body: [UInt8]) -> (AgentReply.Decision, [UInt8]?, [UInt8]?) {
+        guard let (name, message, updates) = scan(body), let decision = AgentReply.Decision(rawValue: name) else {
+            return (.none, nil, nil)
         }
-        return (decision, message)
+        return (decision, message, updates)
     }
 
-    /// (decision string, raw message literal without quotes) from the top-level object.
-    private static func scan(_ b: [UInt8]) -> (String, [UInt8]?)? {
+    /// (decision string, raw message literal without quotes, raw permissions array) from the top-level object.
+    private static func scan(_ b: [UInt8]) -> (String, [UInt8]?, [UInt8]?)? {
         var i = 0
         func ws() { while i < b.count, b[i] == 32 || b[i] == 9 || b[i] == 10 || b[i] == 13 { i += 1 } }
         /// Parses a string literal at `i`; returns the inner byte range (validated) and advances past the closing quote.
@@ -66,6 +66,8 @@ public enum HookReplyParser {
         i += 1
         var decision: String?
         var message: [UInt8]?
+        var updates: [UInt8]?
+        var sawUpdates = false
         ws()
         if i < b.count, b[i] == UInt8(ascii: "}") { return nil }
         while true {
@@ -88,7 +90,17 @@ public enum HookReplyParser {
                     i += 1
                 } else { return nil }
             } else {
+                let start = i
                 guard skipValue() else { return nil }
+                if name == Array("updatedPermissions".utf8) {
+                    let bytes = b[start..<i]
+                    if !sawUpdates, let objects = HookEnvelope.strictJSON(bytes) as? [[String: Any]], !objects.isEmpty {
+                        updates = Array(bytes)
+                    } else {
+                        updates = nil
+                    }
+                    sawUpdates = true
+                }
             }
             ws()
             guard i < b.count else { return nil }
@@ -97,7 +109,7 @@ public enum HookReplyParser {
             return nil
         }
         guard let decision else { return nil }
-        return (decision, message)
+        return (decision, message, updates)
     }
 
     private static func isHex(_ c: UInt8) -> Bool { (c >= 48 && c <= 57) || (c >= 97 && c <= 102) || (c >= 65 && c <= 70) }
