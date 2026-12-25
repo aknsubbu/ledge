@@ -38,13 +38,13 @@ const setState = (state: Approval['state'] | 'gone') =>
     useStore.setState({ slices: { ...useStore.getState().slices, claude: c } })
   })
 
-test('Approval.showsSummaryCwdAndCountdown', async () => {
+test('Approval.showsTheRequestOnceWithCwdAndCountdown', async () => {
   setup()
   await open()
   expect(screen.getByText(/ledge wants to use /).textContent).toContain('wants to use')
-  expect(document.querySelector('pre')!.textContent).toBe('Run: git push origin main')
+  expect([...document.querySelectorAll('pre')].map((p) => p.textContent)).toEqual(['git push origin main']) // full request, once
+  expect(screen.queryByText('Run: git push origin main')).toBeNull()
   expect(screen.getByText('cwd: /Users/me/Dev/ledge')).toBeTruthy()
-  expect(document.querySelector('pre.detail')!.textContent).toBe('git push origin main') // full request is shown
   expect(screen.getByText('falls back to your terminal in 38s')).toBeTruthy()
 })
 
