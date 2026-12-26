@@ -1188,6 +1188,51 @@
         }
       }
     },
+    "lan.https.enable": {
+      "type": "object",
+      "required": [
+        "request",
+        "response"
+      ],
+      "properties": {
+        "request": {
+          "$ref": "#/$defs/EmptyParams"
+        },
+        "response": {
+          "$ref": "#/$defs/OkResponse"
+        }
+      }
+    },
+    "lan.https.disable": {
+      "type": "object",
+      "required": [
+        "request",
+        "response"
+      ],
+      "properties": {
+        "request": {
+          "$ref": "#/$defs/EmptyParams"
+        },
+        "response": {
+          "$ref": "#/$defs/OkResponse"
+        }
+      }
+    },
+    "lan.https.share": {
+      "type": "object",
+      "required": [
+        "request",
+        "response"
+      ],
+      "properties": {
+        "request": {
+          "$ref": "#/$defs/EmptyParams"
+        },
+        "response": {
+          "$ref": "#/$defs/OkResponse"
+        }
+      }
+    },
     "lan.device.revoke": {
       "type": "object",
       "required": [

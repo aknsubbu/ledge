@@ -91,6 +91,9 @@ public typealias DictateStopParams = EmptyParams
 public typealias TimerPauseParams = EmptyParams
 public typealias TimerResetParams = TimerStartParams
 public typealias LanPairingCancelParams = EmptyParams
+public typealias LanHttpsEnableParams = EmptyParams
+public typealias LanHttpsDisableParams = EmptyParams
+public typealias LanHttpsShareParams = EmptyParams
 public typealias PermissionsRequestParams = PermissionsKindParams
 public typealias PermissionsOpenSettingsParams = PermissionsKindParams
 /// `layout.set` carries the full layout value (`settings.set` has its own strict type in Settings.swift).

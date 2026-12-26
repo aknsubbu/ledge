@@ -2350,6 +2350,24 @@ export const actions = {
     "ok": true
   } satisfies OkResponse,
   },
+  "lan.https.enable": {
+    request: {} satisfies EmptyParams,
+    response: {
+    "ok": true
+  } satisfies OkResponse,
+  },
+  "lan.https.disable": {
+    request: {} satisfies EmptyParams,
+    response: {
+    "ok": true
+  } satisfies OkResponse,
+  },
+  "lan.https.share": {
+    request: {} satisfies EmptyParams,
+    response: {
+    "ok": true
+  } satisfies OkResponse,
+  },
   "clipboard.copy": {
     request: {
     "id": "clip-17"

@@ -6,7 +6,9 @@ import LedgeCore
 /// paired-device cookie/token verification, scope + loopback-only + blockedActions enforcement,
 /// per-device 20/s rate limit, and LAN slice redaction.
 public struct PairedDeviceAuth: AuthPolicy {
-    public static let cookieName = "ledge_device"
+    /// HTTPS has its own name: a browser will not let an `http` page replace a `Secure` cookie, so with one name
+    /// an iPad could not sign in again after HTTPS was turned off.
+    public static func cookieName(tls: Bool) -> String { tls ? "__Host-ledge_device" : "ledge_device" }
 
     private final class RateLimiter: @unchecked Sendable {
         private let lock = NSLock()
@@ -69,7 +71,7 @@ public struct PairedDeviceAuth: AuthPolicy {
             return .allow(.device(id: "__unpaired__", scope: .view))
         }
 
-        var presented = parseCookie(req.headers["cookie"], name: Self.cookieName)
+        var presented = parseCookie(req.headers["cookie"], name: Self.cookieName(tls: tls))
         if presented == nil, policy.acceptBearerDeviceToken,
            let bearer = LoopbackAuth.bearer(req.headers["authorization"]) {
             guard req.headers["x-ledge"] == "1" else {
@@ -78,7 +80,7 @@ public struct PairedDeviceAuth: AuthPolicy {
             presented = bearer
         }
 
-        guard let token = presented, let device = devices.lookup(token: token) else {
+        guard let token = presented, let device = devices.lookup(token: token, overHTTPS: tls) else {
             return .deny(status: 401, code: "unauthorized")
         }
 

@@ -176,7 +176,7 @@ private func snapshotState(_ h: Harness) async -> TimerState? {
         ) as! [String: Any]
         let names = Set((schema["properties"] as! [String: Any]).keys)
         #expect(SettingsValidation.knownActions == names)
-        #expect(names.count == 52)
+        #expect(names.count == 55)
     }
 
     @Test func testLayoutValidation() async throws {

@@ -2,6 +2,7 @@ import { StatusGate } from '../../../components/StatusGate'
 import { toast, useSlice } from '../../../store/store'
 import type { SectionProps } from '../sections/shared'
 import { DevicesList } from './DevicesList'
+import { HttpsPanel } from './HttpsPanel'
 import { PairingPanel } from './PairingPanel'
 import { TlsPanel } from './TlsPanel'
 import './ipad.css'
@@ -36,6 +37,7 @@ export function IPadAccess({ d }: SectionProps) {
           <>
             <PairingPanel pairing={data.pairing} enabled={data.enabled} />
             <DevicesList devices={data.devices} />
+            {settings.data && <HttpsPanel lan={data} ownPaths={!!d.draft.lan?.tls} />}
           </>
         )}
       </StatusGate>

@@ -52,6 +52,8 @@ struct ActionTests {
         "lan.pairing.start": a(LanPairingStartParams.self, LanPairingStartResult.self),
         "lan.pairing.cancel": a(LanPairingCancelParams.self),
         "lan.device.revoke": a(LanDeviceRevokeParams.self), "lan.device.rename": a(LanDeviceRenameParams.self),
+        "lan.https.enable": a(LanHttpsEnableParams.self), "lan.https.disable": a(LanHttpsDisableParams.self),
+        "lan.https.share": a(LanHttpsShareParams.self),
         "clipboard.copy": a(ClipboardCopyParams.self),
         "clipboard.copyImage": a(ClipboardCopyImageParams.self),
         "canvas.save": a(CanvasSaveParams.self, CanvasSaveResult.self),
@@ -63,7 +65,7 @@ struct ActionTests {
     ]
 
     @Test func testTableCoversEveryContractAction() {
-        #expect(Self.table.count == 52)
+        #expect(Self.table.count == 55)
     }
 
     @Test func testEveryActionFixtureRoundTrips() throws {

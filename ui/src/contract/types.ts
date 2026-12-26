@@ -276,6 +276,18 @@ export interface LedgeContract {
       request?: LanDeviceRenameParams;
       response?: OkResponse;
     };
+    "lan.https.enable"?: {
+      request?: EmptyParams;
+      response?: OkResponse;
+    };
+    "lan.https.disable"?: {
+      request?: EmptyParams;
+      response?: OkResponse;
+    };
+    "lan.https.share"?: {
+      request?: EmptyParams;
+      response?: OkResponse;
+    };
     "clipboard.copy"?: {
       request?: ClipboardCopyParams;
       response?: OkResponse;
@@ -1209,8 +1221,19 @@ export interface LanSlice {
   port?: number;
   urls?: string[];
   tls?: boolean;
+  certificate?: LanCertificate;
   pairing?: LanPairing;
   devices?: LanDevice[];
+}
+/**
+ * Present only while HTTPS uses the certificate Ledge made.
+ */
+export interface LanCertificate {
+  name: string;
+  /**
+   * unix seconds
+   */
+  expiresAt: number;
 }
 export interface LanPairing {
   code: string;

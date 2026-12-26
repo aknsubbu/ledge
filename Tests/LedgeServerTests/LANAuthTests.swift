@@ -77,8 +77,8 @@ import LedgeCore
             }
 
             let store = DeviceStore(file: parent.appendingPathComponent("devices.json"), clock: clock, onRevoke: { _ in })
-            let (_, controlToken) = try store.add(name: "Control iPad", scope: .control)
-            let (_, viewToken) = try store.add(name: "View iPad", scope: .view)
+            let (_, controlToken) = try store.add(name: "Control iPad", scope: .control, overHTTPS: tls)
+            let (_, viewToken) = try store.add(name: "View iPad", scope: .view, overHTTPS: tls)
             let pairing = PairingManager(clock: clock, devices: store, failureFloor: .zero)
 
             let box = AddressBox(addresses: addresses, hostnames: hostnames, blockedActions: blockedActions)
@@ -244,7 +244,10 @@ import LedgeCore
                 "permissions.request",
                 "permissions.openSettings",
                 "lan.pairing.start",
-                "lan.device.revoke"
+                "lan.device.revoke",
+                "lan.https.enable",
+                "lan.https.disable",
+                "lan.https.share"
             ]
             for action in loopbackOnly {
                 let r = try await httpRequest(
@@ -441,6 +444,49 @@ import LedgeCore
             )
             #expect(r2.status == 200)
             #expect(r2.headers["set-cookie"]?.contains("; Secure") == true)
+        }
+    }
+
+    /// A browser will not let an `http` page replace a `Secure` cookie of the same name. With one name for both,
+    /// an iPad could pair after HTTPS was turned off and still never be signed in.
+    @Test func testHTTPSHasItsOwnCookie() async throws {
+        try await Harness.with(tls: true) { h in
+            let offer = await h.pairing.start(scope: .control)
+            let paired = try await httpRequest(
+                port: h.port, method: "POST", path: "/lan/pair", host: h.hostHeader,
+                headers: ["X-Ledge": "1", "Origin": "https://\(h.hostHeader)"],
+                body: Data("{\"code\":\"\(offer.code)\",\"deviceName\":\"B\"}".utf8)
+            )
+            #expect(paired.headers["set-cookie"]?.hasPrefix("__Host-ledge_device=") == true)
+
+            let own = try await httpRequest(port: h.port, path: "/api/snapshot", host: h.hostHeader, headers: ["Cookie": "__Host-ledge_device=\(h.controlToken)"])
+            #expect(own.status == 200)
+            let plain = try await httpRequest(port: h.port, path: "/api/snapshot", host: h.hostHeader, headers: ["Cookie": "ledge_device=\(h.controlToken)"])
+            #expect(plain.status == 401)
+        }
+
+        try await Harness.with(tls: false) { h in
+            let secure = try await httpRequest(port: h.port, path: "/api/snapshot", host: h.hostHeader, headers: ["Cookie": "__Host-ledge_device=\(h.controlToken)"])
+            #expect(secure.status == 401)
+        }
+    }
+
+    /// A sign-in that crossed the network in the clear can be copied, so HTTPS refuses it under any name.
+    @Test func testASignInMadeOverHTTPIsRefusedOverHTTPS() async throws {
+        try await Harness.with(tls: true) { h in
+            let (_, copied) = try h.store.add(name: "Paired over HTTP", scope: .control)
+            let replayed = try await httpRequest(port: h.port, path: "/api/snapshot", host: h.hostHeader, headers: ["Cookie": "__Host-ledge_device=\(copied)"])
+            #expect(replayed.status == 401)
+
+            let offer = await h.pairing.start(scope: .control)
+            let paired = try await httpRequest(
+                port: h.port, method: "POST", path: "/lan/pair", host: h.hostHeader,
+                headers: ["X-Ledge": "1", "Origin": "https://\(h.hostHeader)"],
+                body: Data("{\"code\":\"\(offer.code)\",\"deviceName\":\"B\"}".utf8)
+            )
+            let cookie = try #require(paired.headers["set-cookie"]?.split(separator: ";").first.map(String.init))
+            let own = try await httpRequest(port: h.port, path: "/api/snapshot", host: h.hostHeader, headers: ["Cookie": cookie])
+            #expect(own.status == 200)
         }
     }
 

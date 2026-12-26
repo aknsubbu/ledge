@@ -17,6 +17,7 @@ public final class LANService: LedgeService, @unchecked Sendable {
     private let uiDir: URL?
     private let policy: LANPolicy
     private let failureFloor: Duration
+    private let share: @Sendable (URL) async throws -> Void
 
     private let coordinator: LANCoordinator
 
@@ -33,8 +34,10 @@ public final class LANService: LedgeService, @unchecked Sendable {
         hostname: @escaping @Sendable () -> String = { LANService.localHostName() },
         uiDir: URL? = nil,
         policy: LANPolicy = .current,
-        failureFloor: Duration = .milliseconds(150)
+        failureFloor: Duration = .milliseconds(150),
+        share: @escaping @Sendable (URL) async throws -> Void = { _ in }
     ) {
+        self.share = share
         self.registry = registry
         self.interfaces = interfaces
         self.path = path
@@ -53,7 +56,8 @@ public final class LANService: LedgeService, @unchecked Sendable {
             hostname: hostname,
             uiDir: self.uiDir,
             policy: policy,
-            failureFloor: failureFloor
+            failureFloor: failureFloor,
+            share: share
         )
     }
 
@@ -113,6 +117,9 @@ private actor LANCoordinator {
     private let uiDir: URL?
     private let policy: LANPolicy
     private let failureFloor: Duration
+    private let share: @Sendable (URL) async throws -> Void
+    /// Ledge's own certificate; nil until started.
+    private var https: HTTPSStore?
 
     private let authState = DynamicAuthState()
     private let qrProvider = QRAssetProvider()
@@ -137,8 +144,10 @@ private actor LANCoordinator {
         hostname: @escaping @Sendable () -> String,
         uiDir: URL?,
         policy: LANPolicy,
-        failureFloor: Duration
+        failureFloor: Duration,
+        share: @escaping @Sendable (URL) async throws -> Void
     ) {
+        self.share = share
         self.registry = registry
         self.interfaces = interfaces
         self.path = path
@@ -163,6 +172,7 @@ private actor LANCoordinator {
         )
         self.devices = store
         self.pairing = PairingManager(clock: clock, devices: store, failureFloor: failureFloor)
+        self.https = HTTPSStore(directory: hub.paths.appSupport.appendingPathComponent("tls", isDirectory: true))
 
         let qr = self.qrProvider
         await hub.registerAsset(kind: "qr") { id in
@@ -259,6 +269,63 @@ private actor LANCoordinator {
             await publishCurrentSlice()
             return Data("{}".utf8)
 
+        case "lan.https.enable":
+            guard let https else {
+                throw LedgeError(code: .unavailable, message: "LAN service not started")
+            }
+            guard currentSettings.lan.tls == nil else {
+                throw LedgeError(code: .invalidState, message: "HTTPS already uses your own certificate")
+            }
+            guard https.paths == nil else {
+                throw LedgeError(code: .invalidState, message: "HTTPS is already on")
+            }
+            let mac = hostname().trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !mac.isEmpty else {
+                throw LedgeError(code: .unavailable, message: "This Mac has no local network name")
+            }
+            do {
+                try https.create(
+                    names: ["\(mac).local"] + currentSettings.lan.hostnames,
+                    addresses: InterfaceSelector.eligible(interfaces.current()).map(\.address),
+                    macName: mac,
+                    now: clock.now()
+                )
+            } catch {
+                throw LedgeError(code: .internal, message: "Could not make the certificate")
+            }
+            // Their sign-ins were made over plain HTTP, so they pair again over HTTPS.
+            do {
+                try await signOutEveryDevice()
+            } catch {
+                https.remove()
+                await reconcile(settings: currentSettings)
+                throw error
+            }
+            await reconcile(settings: currentSettings)
+            return Data("{}".utf8)
+
+        case "lan.https.disable":
+            guard let https, https.paths != nil else {
+                throw LedgeError(code: .invalidState, message: "HTTPS is not on")
+            }
+            // A sign-in made over HTTPS is not sent over HTTP, so these could not connect again anyway.
+            do {
+                try await signOutEveryDevice()
+            } catch {
+                await publishCurrentSlice()
+                throw error
+            }
+            https.remove()
+            await reconcile(settings: currentSettings)
+            return Data("{}".utf8)
+
+        case "lan.https.share":
+            guard let https, https.paths != nil else {
+                throw LedgeError(code: .invalidState, message: "HTTPS is not on")
+            }
+            try await share(https.profile)
+            return Data("{}".utf8)
+
         case "lan.device.rename":
             guard let devices else {
                 throw LedgeError(code: .unavailable, message: "LAN service not started")
@@ -273,11 +340,25 @@ private actor LANCoordinator {
         }
     }
 
+    private func signOutEveryDevice() async throws {
+        await pairing?.cancel()
+        activePairingMeta = nil
+        qrProvider.clear()
+        for id in try devices?.revokeAll() ?? [] {
+            await registry?.revokeStreams(deviceId: id)
+        }
+    }
+
+    /// Your own certificate paths come first; otherwise the one Ledge made, if it has.
+    private func tls(for settings: SettingsSlice) -> LanTLS? {
+        settings.lan.tls ?? https?.paths
+    }
+
     func redeemForTesting(code: String, ip: String, deviceName: String) async throws -> Device {
         guard let pairing else {
             throw LedgeError(code: .unavailable, message: "LAN service not started")
         }
-        let (device, _) = try await pairing.redeem(code: code, ip: ip, deviceName: deviceName)
+        let (device, _) = try await pairing.redeem(code: code, ip: ip, deviceName: deviceName, overHTTPS: activeTLS != nil)
         await onPairedSuccess()
         return device
     }
@@ -309,11 +390,11 @@ private actor LANCoordinator {
             activePairingMeta = nil
             qrProvider.clear()
             authState.update(addresses: [], hostnames: allowedHostnames, blockedActions: Set(settings.lan.blockedActions))
-            await publishOKSlice(enabled: false, port: settings.lan.port, tls: settings.lan.tls != nil, urls: [])
+            await publishOKSlice(enabled: false, port: settings.lan.port, tls: tls(for: settings) != nil, urls: [])
             return
         }
 
-        if let tls = settings.lan.tls, !Self.isReadableTLS(tls) {
+        if let tls = tls(for: settings), !Self.isReadableTLS(tls) {
             await removeAllListeners()
             await pairing?.cancel()
             activePairingMeta = nil
@@ -332,7 +413,7 @@ private actor LANCoordinator {
         }
 
         let desiredPort = settings.lan.port
-        let desiredTLS = settings.lan.tls
+        let desiredTLS = tls(for: settings)
         let needsRebindAll = (activePort != nil && activePort != desiredPort) || (activeTLS != desiredTLS)
         if needsRebindAll {
             await removeAllListeners()
@@ -458,13 +539,15 @@ private actor LANCoordinator {
             )
         }
 
+        let made = currentSettings.lan.tls == nil && https?.paths != nil ? https?.info() : nil
         let slice = LanSlice(
             enabled: enabled,
             port: port,
             urls: urls,
             tls: tls,
             pairing: pairingPayload,
-            devices: deviceList
+            devices: deviceList,
+            certificate: made.map { LanCertificate(name: $0.name, expiresAt: $0.expiresAt) }
         )
         await hub?.publish("lan", status: .ok, message: nil, data: slice)
     }
@@ -483,6 +566,9 @@ private actor LANCoordinator {
         }
         let localHost = hostname().trimmingCharacters(in: .whitespacesAndNewlines)
         let hostURL = localHost.isEmpty ? nil : "\(scheme)://\(localHost).local:\(port)"
+
+        // Ledge's own certificate cannot be reissued, so only the name is offered: an address can change under it.
+        if tls, currentSettings.lan.tls == nil, https?.paths != nil, let hostURL { return [hostURL] }
 
         switch policy.pairingHost {
         case .hostnameThenIP:

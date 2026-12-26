@@ -45,7 +45,7 @@ device on the network can get to.
 | Finding | Severity | State |
 |---|---|---|
 | A View-only device could fetch saved screen grabs, whose names can be guessed. | Medium | Fixed: only a Control device can fetch them. `LANAuthTests.testScreenGrabsNeedControl`. |
-| LAN traffic is unencrypted unless HTTPS is configured. | High | **Open, High**. Easy HTTPS is planned. |
+| LAN traffic is unencrypted unless HTTPS is turned on. | High | **Open, High**. The Mac can now turn it on with a certificate Ledge makes; it is off by default and not yet tried on a real iPad. |
 
 Current behaviour, not yet decided on, and worth knowing before pairing a device:
 
@@ -58,6 +58,10 @@ Current behaviour, not yet decided on, and worth knowing before pairing a device
   cannot change settings, install hooks, grant permissions or manage devices.
   The list of blocked actions is a deny list, so a new action is open to Control
   devices unless it is added there.
+
+Ledge's own certificate is signed by an authority made for this Mac alone. The
+authority's key is never written to disk, so trusting it on the iPad does not
+let anyone sign further certificates.
 
 Unpaired devices reach only the pairing page, its static files and the pairing
 request itself. A pairing code lasts five minutes, and is thrown away after five

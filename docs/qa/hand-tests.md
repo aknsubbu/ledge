@@ -152,7 +152,8 @@ click a switch; change group; close with ⌘W and reopen; quit with ⌘Q and reo
 switch to another app and quit from the menu bar.
 
 - [ ] The text is kept every time.
-- [ ] With both HTTPS paths replaced, nothing is applied until both are in.
+- [ ] With both paths under **Your own certificate** replaced, nothing is applied
+      until both are in.
 
 **D3. Notifications.** With Mac notifications on and the Ledge window in front,
 raise a request.
@@ -176,3 +177,36 @@ running.
 - [ ] The first run says `Installed`.
 - [ ] A second run, with Ledge quit, says `Updated`.
 - [ ] With Ledge running from `/Applications`, it refuses and says to quit.
+
+## E. Encrypted connection (HTTPS)
+
+None of this has been tried on a real iPad yet. It signs the iPad out, and it
+has to be paired again.
+
+**E1. Turn it on.** On the Mac: **Settings → iPad → Turn on HTTPS**, then
+confirm.
+
+- [ ] The AirDrop window opens by itself.
+- [ ] The iPad is listed in it and accepts the file.
+
+**E2. Trust it.** On the iPad, within 8 minutes of sending.
+
+- [ ] Settings shows **Profile Downloaded**. If the file opens in another app
+      instead, stop here and note which.
+- [ ] **Install** asks for the passcode and finishes.
+- [ ] **Settings → General → About → Certificate Trust Settings** lists
+      **Ledge on** your Mac, and it turns on.
+
+**E3. Use it.** On the Mac press **Pair a device** and scan the code.
+
+- [ ] Ledge opens with no warning and the address starts with `https://`.
+- [ ] Add it to the Home Screen again (delete the old icon first).
+- [ ] With **Keep screen on**, the iPad stays awake past its auto-lock time.
+- [ ] A request from Claude appears without reloading, and approving it works.
+- [ ] A canvas drawing sends.
+
+**E4. Turn it off.** On the Mac press **Turn off HTTPS**.
+
+- [ ] The iPad is signed out, and pairing again works over `http://`.
+- [ ] To stop trusting it: **Settings → General → VPN & Device Management**,
+      then remove the Ledge profile.
