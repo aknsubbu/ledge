@@ -447,6 +447,30 @@ import LedgeCore
         }
     }
 
+    /// A browser will not let an `http` page replace a `Secure` cookie of the same name. With one name for both,
+    /// an iPad could pair after HTTPS was turned off and still never be signed in.
+    @Test func testHTTPSHasItsOwnCookie() async throws {
+        try await Harness.with(tls: true) { h in
+            let offer = await h.pairing.start(scope: .control)
+            let paired = try await httpRequest(
+                port: h.port, method: "POST", path: "/lan/pair", host: h.hostHeader,
+                headers: ["X-Ledge": "1", "Origin": "https://\(h.hostHeader)"],
+                body: Data("{\"code\":\"\(offer.code)\",\"deviceName\":\"B\"}".utf8)
+            )
+            #expect(paired.headers["set-cookie"]?.hasPrefix("__Host-ledge_device=") == true)
+
+            let own = try await httpRequest(port: h.port, path: "/api/snapshot", host: h.hostHeader, headers: ["Cookie": "__Host-ledge_device=\(h.controlToken)"])
+            #expect(own.status == 200)
+            let plain = try await httpRequest(port: h.port, path: "/api/snapshot", host: h.hostHeader, headers: ["Cookie": "ledge_device=\(h.controlToken)"])
+            #expect(plain.status == 401)
+        }
+
+        try await Harness.with(tls: false) { h in
+            let secure = try await httpRequest(port: h.port, path: "/api/snapshot", host: h.hostHeader, headers: ["Cookie": "__Host-ledge_device=\(h.controlToken)"])
+            #expect(secure.status == 401)
+        }
+    }
+
     @Test func testHostAllowListFollowsInterfaceChanges() async throws {
         try await Harness.with(addresses: ["192.168.1.20"]) { h in
             let newHost = "10.0.0.5:\(h.port)"
