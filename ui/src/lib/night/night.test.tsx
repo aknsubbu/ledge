@@ -21,6 +21,11 @@ function weather(data: Record<string, unknown> = {}) {
   return slice
 }
 
+const onTheIPad = () => ({
+  ...fx('appinfo'),
+  data: { ...(fx('appinfo').data as object), client: { kind: 'lan', scope: 'control' } },
+})
+
 afterEach(() => {
   setNightOn(true)
   vi.useRealTimers()
@@ -42,14 +47,14 @@ test.each([
 })
 
 test('the screen is tinted after sunset and not before', () => {
-  renderScreen(<NightRuntime />, { slices: { weather: weather() } as never, now: at(12) })
+  renderScreen(<NightRuntime />, { slices: { appinfo: onTheIPad(), weather: weather() } as never, now: at(12) })
   expect(lit()).toBe(true)
 })
 
 test('it turns on by itself when the sun sets', async () => {
   vi.useFakeTimers()
   vi.setSystemTime((at(16.5) - 10) * 1000)
-  renderScreen(<NightRuntime />, { slices: { weather: weather() } as never })
+  renderScreen(<NightRuntime />, { slices: { appinfo: onTheIPad(), weather: weather() } as never })
   expect(lit()).toBe(true)
   await rtlAct(() => vi.advanceTimersByTimeAsync(31_000))
   expect(lit()).toBe(false)
@@ -61,7 +66,7 @@ test('the switch turns it off at once and is remembered', async () => {
       <NightRuntime />
       <ThisDevice />
     </>,
-    { slices: { weather: weather() } as never, now: at(23) },
+    { slices: { appinfo: onTheIPad(), weather: weather() } as never, now: at(23) },
   )
   expect(lit()).toBe(false)
   const toggle = screen.getByRole('switch', { name: 'Night mode' }) as HTMLInputElement
@@ -72,19 +77,25 @@ test('the switch turns it off at once and is remembered', async () => {
 })
 
 test.each([{ sunrise: undefined }, { sunset: undefined }])('without both sun times nothing is tinted', (missing) => {
-  renderScreen(<NightRuntime />, { slices: { weather: weather(missing) } as never, now: at(23) })
+  renderScreen(<NightRuntime />, { slices: { appinfo: onTheIPad(), weather: weather(missing) } as never, now: at(23) })
   expect(lit()).toBe(true)
 })
 
 // A restart of the Mac app leaves the weather empty until it has fetched again.
 test('the tint stays while the weather is briefly missing', async () => {
-  renderScreen(<NightRuntime />, { slices: { weather: weather() } as never, now: at(23) })
+  renderScreen(<NightRuntime />, { slices: { appinfo: onTheIPad(), weather: weather() } as never, now: at(23) })
   await rtlAct(() => useStore.setState({ slices: {} }))
   expect(lit()).toBe(false)
 })
 
+// The switch is offered to paired devices only, so nothing else may be tinted.
+test('a browser that is not a paired device is left alone', () => {
+  renderScreen(<NightRuntime />, { slices: { appinfo: fx('appinfo'), weather: weather() } as never, now: at(23) })
+  expect(lit()).toBe(true)
+})
+
 // The filter in apple.css lists what it covers; anything left out glows at night.
-test('the pop-up, the request banner and the toast are tinted too', () => {
+test('everything that floats over the screens is tinted too', () => {
   const css = readFileSync(resolve(process.cwd(), 'src/styles/apple.css'), 'utf8')
-  for (const selector of ['.night #ap', '.night .req-banner', '.night #toast']) expect(css).toContain(selector)
+  for (const selector of ['.night #ap', '.night .req-banner', '.night #toast', '.night .pwa-disconnect']) expect(css).toContain(selector)
 })

@@ -32,18 +32,20 @@ if "$repo/scripts/install.sh" --app "$app" --dest "$dest" --home "$home"; then
   exit 1
 fi
 kill "$running"
+wait "$running" || true
 test -e "$dest/Ledge.app/Contents/from-the-old-copy"
 rm "$dest/Ledge.app/Contents/from-the-old-copy"
 
 # An update that cannot move the new app into place puts the old one back.
 mkdir -p "$work/bin"
-printf '#!/bin/bash\ncase "$*" in *"/.ledge-install."*"/Ledge.app "*) exit 1 ;; esac\nexec /bin/mv "$@"\n' > "$work/bin/mv"
+printf '#!/bin/bash\ncase "$*" in *"/.ledge-install."*"/Ledge.app "*) touch "%s"; exit 1 ;; esac\nexec /bin/mv "$@"\n' "$work/mv-refused" > "$work/bin/mv"
 chmod +x "$work/bin/mv"
 touch "$dest/Ledge.app/Contents/from-the-old-copy"
 if PATH="$work/bin:$PATH" "$repo/scripts/install.sh" --app "$app" --dest "$dest" --home "$home"; then
   echo 'Install should report a failed update' >&2
   exit 1
 fi
+test -e "$work/mv-refused"
 test -e "$dest/Ledge.app/Contents/from-the-old-copy"
 test -z "$(find "$dest" -maxdepth 1 -name '.ledge-install.*')"
 rm "$dest/Ledge.app/Contents/from-the-old-copy"

@@ -69,7 +69,8 @@ pre {
 .night #etools,
 .night #gal,
 .night #toast,
-.night .req-banner {
+.night .req-banner,
+.night .pwa-disconnect {
   filter: grayscale(1) sepia(1) hue-rotate(-50deg) saturate(7) brightness(0.6);
 }
 
