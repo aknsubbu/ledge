@@ -35,3 +35,24 @@ its budget. The December 6 signed release checks in the table used 200 hook and 
 The headless runner measures only the app PID while the window is disabled. A clean WebKit process baseline is still needed for the visible phase. The shim runner supports
 `--connected` with an isolated app bundle and `--socket-fixtures` for stale
 and silent peer cases on a host that permits Unix socket binds.
+
+## December 26 re-run
+
+`scripts/perf.sh` and `scripts/shim-latency.sh` against a copy of the signed
+release build from `main` (1127e23). Another Ledge instance and a Claude Code
+session were running on the same Mac.
+
+| Measurement | Target | Result |
+|---|---|---|
+| Headless idle CPU, ten minutes | < 3% of one core | PASS, 0.965% mean |
+| App peak RSS, headless | < 300 MB | PASS, 55.7 MiB |
+| System updates, loopback, five minutes | ≤ 1/s, no consecutive equal values | PASS, 0.96/s, none |
+| Hook p95 over spawn baseline, app up | < 30 ms | PASS, 5.0 ms |
+| Hook p95 over spawn baseline, no socket | < 50 ms | PASS, 5.3 ms and 6.1 ms in two runs |
+| Hook p95 over spawn baseline, stale socket | < 50 ms | PASS, 5.5 ms |
+| Hook, socket accepts and never replies | exits quietly | PASS, 30.1 ms for one call |
+| Statusline overhead p95 | < 40 ms | PASS, 9.4 ms with the app up; 10.3 ms and 12.7 ms with no socket |
+
+Not measured: the visible window and its WebKit processes, and update rates and
+memory with a paired device. They need a run by hand, so the acceptance line is
+not recorded.

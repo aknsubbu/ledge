@@ -25,7 +25,7 @@ Step-by-step instructions for the checks done by hand are in
 | On the real iPad: "Deny with a note…" opens the keyboard, the box stays readable above it, and Claude answers the note | By hand. Pending. |
 | On the real iPad after sunset: the screen turns dim red, scrolling and drawing stay smooth, and the switch in Settings turns it off | By hand. Pending. |
 | On the real iPad: grab the Mac screen, mark it up and send it to Claude, then ask it to read a line of small text. Repeat with the grab set to each display | By hand. Pending. |
-| On the real iPad with Apple Pencil: a Pencil tap and a finger tap each leave a dot, and writing with the palm resting on the screen leaves no stray lines or dots | By hand. Pending. |
+| On the real iPad with Apple Pencil: a Pencil tap leaves a dot, fingers stop drawing once the Pencil is used, and writing with the palm resting on the screen leaves no stray lines or dots | By hand. Pending. |
 | Lock the iPad and time how long the Mac window takes to say no iPad is connected. If it lags badly, the page should close its stream while hidden | By hand. Pending. |
 
 Run packaging fixtures with an isolated signed bundle.

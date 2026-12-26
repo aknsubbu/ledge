@@ -36,3 +36,33 @@ passed seven socket-backed Claude fixture scenarios and the installer preview,
 which left the fixture settings byte-identical. The altered-entitlement
 negative control uses a synthetic plist. The interactive clipboard and
 system-wide log review and physical LAN listener audit remain open.
+
+## December 26: what a paired device can reach
+
+A read-through of every route, action, data slice and stored file that a
+device on the network can get to.
+
+| Finding | Severity | State |
+|---|---|---|
+| A View-only device could fetch saved screen grabs, whose names can be guessed. | Medium | Fixed: only a Control device can fetch them. `LANAuthTests.testScreenGrabsNeedControl`. |
+| LAN traffic is unencrypted unless HTTPS is configured. | High | **Open, High**. Easy HTTPS is planned. |
+
+Current behaviour, not yet decided on, and worth knowing before pairing a device:
+
+- **View only still receives a lot**: window titles, the note, calendar and
+  reminders, full repository paths, and the commands and file contents in
+  approval requests. Clipboard history is sent to Control devices only
+  (decided December 26, `LANRedactionTests.testClipboardHistoryNeedsControl`).
+- **Control is close to sitting at the Mac**: it can approve commands, type into
+  Claude sessions, start new ones, end processes and push repositories. It
+  cannot change settings, install hooks, grant permissions or manage devices.
+  The list of blocked actions is a deny list, so a new action is open to Control
+  devices unless it is added there.
+
+Unpaired devices reach only the pairing page, its static files and the pairing
+request itself. A pairing code lasts five minutes, and is thrown away after five
+wrong guesses from one address or ten in all.
+
+`scripts/security-check.sh` passed and `npm audit` reported no vulnerabilities.
+The Swift dependency advisory check, the log review and the physical network
+audit were not repeated.

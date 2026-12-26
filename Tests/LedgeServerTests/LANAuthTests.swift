@@ -71,6 +71,7 @@ import LedgeCore
             await hub.registerAsset(kind: "artwork") { id in
                 id == "cover1" ? AssetData(bytes: Data([1, 2, 3]), contentType: "image/png") : nil
             }
+            await hub.registerAsset(kind: "capture") { _ in AssetData(bytes: Data([1, 2, 3]), contentType: "image/png") }
             await hub.registerAsset(kind: "qr") { id in
                 id == "qr1" ? AssetData(bytes: Data([0x89, 0x50, 0x4E, 0x47]), contentType: "image/png") : nil
             }
@@ -346,6 +347,37 @@ import LedgeCore
                 headers: headers, body: Data("{\"text\":\"after\"}".utf8)
             )
             #expect(after.status == 200)
+        }
+    }
+
+    /// A screen grab's name is just the date and time, and a View-only device cannot take one.
+    @Test func testScreenGrabsNeedControl() async throws {
+        try await Harness.with { h in
+            for (token, expected) in [(h.viewToken, 403), (h.controlToken, 200)] {
+                let r = try await httpRequest(
+                    port: h.port, path: "/api/assets/capture/20261226-120000.png", host: h.hostHeader,
+                    headers: ["Cookie": "ledge_device=\(token)"]
+                )
+                #expect(r.status == expected)
+            }
+        }
+    }
+
+    /// The grab and QR rules match the path as written. This holds while the router does not decode escapes either.
+    @Test func testEscapedPathsDoNotReachGrabsOrPairingQR() async throws {
+        try await Harness.with { h in
+            for (path, token) in [
+                ("/%61pi/assets/capture/20261226-120000.png", h.viewToken),
+                ("/api/%61ssets/capture/20261226-120000.png", h.viewToken),
+                ("//api/assets/capture/20261226-120000.png", h.viewToken),
+                ("/%61pi/assets/qr/qr1", h.controlToken),
+                ("/api/%61ssets/qr/qr1", h.viewToken),
+            ] {
+                let r = try await httpRequest(
+                    port: h.port, path: path, host: h.hostHeader, headers: ["Cookie": "ledge_device=\(token)"]
+                )
+                #expect(r.status != 200, "\(path) returned \(r.status)")
+            }
         }
     }
 

@@ -124,6 +124,7 @@ import LedgeProto
         let r = try shim(dir, original: command)
         #expect(r.stdout == expected, "got \(Array(r.stdout)) expected \(Array(expected))")
         #expect(r.elapsed <= base + 0.250, "shim \(r.elapsed) vs original \(base)")
+        #expect(s.waitForRequests(1))
         #expect(s.requests.count == 1)
         #expect(s.requests.first?.path == "/ingest/statusline")
     }
@@ -134,7 +135,8 @@ import LedgeProto
         try s.start(); defer { s.stop() }
         let r = try ShimProcess.run("ledge-statusline", env: ShimProcess.env(home: dir), stdin: Self.sample)
         #expect(r.stdout.isEmpty && r.status == 0)
-        #expect(r.elapsed < 0.250, "elapsed \(r.elapsed)")
+        #expect(r.elapsed < promptExit, "elapsed \(r.elapsed)")
+        #expect(s.waitForRequests(1))
         #expect(s.requests.count == 1)
     }
 

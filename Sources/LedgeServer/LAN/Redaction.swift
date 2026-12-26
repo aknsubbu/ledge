@@ -18,6 +18,14 @@ enum LANRedaction {
             out.data = .object(obj)
             return out
 
+        case "clipboard":
+            // Copied text can be a password or a key, and only Control can put an item back on the clipboard.
+            guard scope != .control else { return env }
+            out.status = .unavailable
+            out.message = "Hidden on View only devices"
+            out.data = nil
+            return out
+
         case "lan":
             let enabled = data["enabled"] ?? .bool(false)
             out.data = .object(["enabled": enabled])

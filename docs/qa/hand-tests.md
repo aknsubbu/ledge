@@ -91,8 +91,10 @@ Display** on the Mac, or the largest when that is empty.
 
 **B2. Pencil and fingers.**
 
-- [ ] One Pencil tap leaves a dot, and so does one finger tap.
+- [ ] Before the Pencil is used, one finger tap leaves a dot.
+- [ ] One Pencil tap leaves a dot. From then on fingers draw nothing.
 - [ ] Writing with your palm resting on the screen leaves no stray marks.
+- [ ] After closing Ledge on the iPad and opening it again, fingers draw.
 
 **B3. Copy to Mac.** Draw in each colour, grab the screen, mark it up, tap
 **Copy to Mac**, and paste into two or three Mac apps.
