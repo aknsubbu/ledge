@@ -13,6 +13,50 @@ printf '%s\n' '{"permissions":{"allow":["Read"]},"statusLine":{"type":"command",
 test -x "$dest/Ledge.app/Contents/MacOS/Ledge"
 test -x "$home/.ledge/bin/ledge-hook"
 test -x "$home/.ledge/bin/ledge-statusline"
+
+# Running the installer again updates the copy in place and leaves nothing behind.
+touch "$dest/Ledge.app/Contents/from-the-old-copy"
+"$repo/scripts/install.sh" --app "$app" --dest "$dest" --home "$home"
+test ! -e "$dest/Ledge.app/Contents/from-the-old-copy"
+test -x "$dest/Ledge.app/Contents/MacOS/Ledge"
+test -z "$(find "$dest" -maxdepth 1 -name '.ledge-install.*')"
+
+# A running copy is not replaced.
+touch "$dest/Ledge.app/Contents/from-the-old-copy"
+bash -c 'exec -a "$0" sleep 30' "$(cd "$dest" && pwd -P)/Ledge.app/Contents/MacOS/Ledge" &
+running=$!
+sleep 1
+if "$repo/scripts/install.sh" --app "$app" --dest "$dest" --home "$home"; then
+  kill "$running"
+  echo 'Install should refuse to replace a running Ledge' >&2
+  exit 1
+fi
+kill "$running"
+test -e "$dest/Ledge.app/Contents/from-the-old-copy"
+rm "$dest/Ledge.app/Contents/from-the-old-copy"
+
+# An update that cannot move the new app into place puts the old one back.
+mkdir -p "$work/bin"
+printf '#!/bin/bash\ncase "$*" in *"/.ledge-install."*"/Ledge.app "*) exit 1 ;; esac\nexec /bin/mv "$@"\n' > "$work/bin/mv"
+chmod +x "$work/bin/mv"
+touch "$dest/Ledge.app/Contents/from-the-old-copy"
+if PATH="$work/bin:$PATH" "$repo/scripts/install.sh" --app "$app" --dest "$dest" --home "$home"; then
+  echo 'Install should report a failed update' >&2
+  exit 1
+fi
+test -e "$dest/Ledge.app/Contents/from-the-old-copy"
+test -z "$(find "$dest" -maxdepth 1 -name '.ledge-install.*')"
+rm "$dest/Ledge.app/Contents/from-the-old-copy"
+
+# Something else called Ledge.app is left alone.
+other="$work/other"
+mkdir -p "$other/Ledge.app/keep"
+if "$repo/scripts/install.sh" --app "$app" --dest "$other" --home "$home"; then
+  echo 'Install should not replace an app that is not Ledge' >&2
+  exit 1
+fi
+test -d "$other/Ledge.app/keep"
+
 jq --arg root "$home/.ledge/bin" '. + {
   hooks: {SessionStart: [{hooks: [{type: "command", command: ($root + "/ledge-hook SessionStart")}]}]},
   statusLine: {type: "command", command: ($root + "/ledge-statusline")}

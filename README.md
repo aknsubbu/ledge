@@ -58,7 +58,9 @@ open /Applications/Ledge.app
 
 Ledge lives in the menu bar and has no Dock icon. While no device is paired, its settings window opens on its **iPad** page.
 
-The installer verifies the signature, copies Ledge to `/Applications` and places its two helpers in `~/.ledge/bin`. It stops if the app already exists. Connecting a tool is a separate step.
+The installer verifies the signature, copies Ledge to `/Applications` and places its two helpers in `~/.ledge/bin`. Connecting a tool is a separate step.
+
+To update, quit Ledge from the menu bar, pull the new source and run the same commands: the installed copy is replaced. The installer stops if Ledge is still running from there, or if the `Ledge.app` it finds is some other app.
 
 <details>
 <summary><strong>Signing and permissions across rebuilds</strong></summary>
