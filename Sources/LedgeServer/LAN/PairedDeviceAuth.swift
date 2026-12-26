@@ -90,6 +90,11 @@ public struct PairedDeviceAuth: AuthPolicy {
             return .deny(status: 403, code: "denied")
         }
 
+        // A screen grab's name is just the date and time, so it can be guessed; only a device that may take one reads it.
+        if device.scope != .control, req.path.hasPrefix("/api/assets/capture/") {
+            return .deny(status: 403, code: "denied")
+        }
+
         let principal = Principal.device(id: device.id, scope: device.scope)
 
         if req.method == "POST", req.path.hasPrefix("/api/actions/") {
