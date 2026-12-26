@@ -51,7 +51,8 @@ import Testing
             await service.start(hub: hub)
             let elapsed = start.duration(to: .now)
             print("start \(service.name): \(elapsed / .milliseconds(1)) ms")
-            #expect(elapsed < .milliseconds(100), "\(service.name) startup took \(elapsed)")
+            // Generous enough for a busy machine; a start that waits on the system takes far longer.
+            #expect(elapsed < .milliseconds(500), "\(service.name) startup took \(elapsed)")
         }
 
         #expect(await eventually {

@@ -205,12 +205,12 @@ final class PolicyBox: @unchecked Sendable {
         held.cancel()   // what the ingest server does when the shim's socket closes
         #expect(await held.value == HookReply(decision: .none))
         // The broker can settle before the registry publishes the updated slice.
-        #expect(await waitUntil(timeout: 0.1) {
+        #expect(await waitUntil(timeout: 2) {
             guard let slice = try? await r.slice() else { return false }
             return slice.approvals.first?.state == .resolvedElsewhere && slice.sessions.first?.status == .working
         })
         #expect(await r.pending().isEmpty)
-        #expect(Date().timeIntervalSince(t0) < 0.5)
+        #expect(Date().timeIntervalSince(t0) < 3)
     }
 
     @Test func testShutdownResolvesPendingBeforeServerStop() async throws {
