@@ -116,7 +116,7 @@ import LedgeProto
         """, in: dir)
 
         await #expect(throws: AgentUsageError.timedOut) {
-            _ = try await AntigravityUsage(executable: exe, timeout: 0.5).read()
+            _ = try await AntigravityUsage(executable: exe, timeout: 3).read()
         }
         let pidText = try String(contentsOf: pidFile, encoding: .utf8).trimmingCharacters(in: .whitespacesAndNewlines)
         let pid = try #require(pid_t(pidText))

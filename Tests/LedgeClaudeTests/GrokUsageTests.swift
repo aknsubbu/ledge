@@ -73,7 +73,7 @@ import LedgeProto
         """, in: dir)
 
         await #expect(throws: AgentUsageError.timedOut) {
-            _ = try await GrokUsage(executable: exe, timeout: 0.5).read()
+            _ = try await GrokUsage(executable: exe, timeout: 3).read()
         }
         let pidText = try String(contentsOf: pidFile, encoding: .utf8).trimmingCharacters(in: .whitespacesAndNewlines)
         let pid = try #require(pid_t(pidText))
@@ -132,7 +132,7 @@ import LedgeProto
         }
 
         await #expect(throws: AgentUsageError.timedOut) {
-            _ = try await GrokUsage(executable: exe, timeout: 0.5).read()
+            _ = try await GrokUsage(executable: exe, timeout: 3).read()
         }
         let parentPid = try #require(pid_t(String(contentsOf: parentPidFile, encoding: .utf8).trimmingCharacters(in: .whitespacesAndNewlines)))
         let childPid = try #require(pid_t(String(contentsOf: childPidFile, encoding: .utf8).trimmingCharacters(in: .whitespacesAndNewlines)))

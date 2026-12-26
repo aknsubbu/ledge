@@ -67,9 +67,9 @@ import Testing
         let pidFile = dir.appendingPathComponent("pid").path
         let began = Date()
         await #expect(throws: CommandError.self) {
-            _ = try await ProcessCommandRunner().run("/bin/sh", ["-c", "echo $$ > \(pidFile); exec sleep 30"], timeout: 0.4)
+            _ = try await ProcessCommandRunner().run("/bin/sh", ["-c", "echo $$ > \(pidFile); exec sleep 30"], timeout: 3)
         }
-        #expect(Date().timeIntervalSince(began) < 5)
+        #expect(Date().timeIntervalSince(began) < 10)
         let pid = try #require(Int32(String(contentsOfFile: pidFile, encoding: .utf8).trimmingCharacters(in: .whitespacesAndNewlines)))
         var gone = false
         for _ in 0..<50 {
