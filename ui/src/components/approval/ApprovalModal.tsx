@@ -21,14 +21,16 @@ export function ApprovalModal() {
   const typed = draft?.text.trim() ?? ''
   // The Mac drops an ended request a few seconds later, and a typed note must not vanish with it.
   const approval = found ?? (typed ? draft?.about : undefined)
-  const over = !!approvals && left !== 'pending'
+  const ended = !!approvals && left !== 'pending'
+  // The Mac can report our own answer before it replies to it, so "not sent" waits until nothing is on its way.
+  const lost = ended && !!typed && deciding !== openId
 
   // The terminal answer is only inferred (S1): the approval leaves `pending` without our own decision.
   useEffect(() => {
-    if (!openId || !over || deciding === openId || typed) return
+    if (!openId || !ended || deciding === openId || typed) return
     close()
     toast(left === 'expired' ? 'Request expired' : 'Answered elsewhere')
-  }, [openId, over, deciding, left, typed, close])
+  }, [openId, ended, deciding, left, typed, close])
 
   if (!openId || !approval) return null
   const session: Session | undefined = claude.data?.sessions.find((s) => s.id === approval.sessionId)
@@ -54,7 +56,7 @@ export function ApprovalModal() {
           <b>
             {agentName(approval.agent)} · {session?.project ?? basename(approval.cwd)} wants to use {approval.tool}
           </b>
-          {!over && (
+          {!lost && (
             <span className="ap-count">
               <Gauge pct={total > 0 ? (secs / total) * 100 : null} color="var(--orange)" stroke={14} />
               <span>{countdown}</span>
@@ -78,7 +80,7 @@ export function ApprovalModal() {
           />
         ))}
         <div className="m">cwd: {approval.cwd}</div>
-        {over ? (
+        {lost ? (
           <>
             <div className="warn" role="alert">
               This request has ended, so your note was not sent. You can still copy it.
