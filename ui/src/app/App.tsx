@@ -5,6 +5,7 @@ import { ApprovalModal } from '../components/approval/ApprovalModal'
 import { MiniBar } from '../components/media/MiniBar'
 import { Sheet } from '../components/media/Sheet'
 import { ChimeRuntime } from '../lib/chime/ChimeRuntime'
+import { NightRuntime } from '../lib/night/NightRuntime'
 import { PwaRuntime } from '../lib/pwa/PwaRuntime'
 import { screens } from '../screens'
 import { startStore } from '../store/store'
@@ -23,6 +24,7 @@ export default function App() {
     <>
       <PwaRuntime />
       <ChimeRuntime />
+      <NightRuntime />
       <Fit>
         <Nav />
         <Suspense fallback={null}>

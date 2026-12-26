@@ -57,6 +57,14 @@ describe('Settings screen', () => {
     expect(screen.queryByRole('textbox', { name: 'Ledge display' })).toBeNull()
   })
 
+  // The Mac's own dashboard is tinted too, so the off switch has to be reachable there.
+  it('has the night mode switch under Display', async () => {
+    mount({ slices: slices({ weather: fx('weather') }), respond: responder() })
+    await flush()
+    openCategory('Display')
+    expect(screen.getByRole('switch', { name: 'Night mode' })).toBeTruthy()
+  })
+
   it('marks changed categories and discards the entire draft from another category', async () => {
     const { actCalls } = mount({ slices: slices(), respond: responder() })
     await flush()

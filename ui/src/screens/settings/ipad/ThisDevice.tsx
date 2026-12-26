@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { chimeOn, chimeSupported, chimeUnlocked, setChimeOn, subscribeChime } from '../../../lib/chime/chime'
+import { NightSwitch } from '../../../lib/night/NightSwitch'
 import {
   acquireWakeLock,
   releaseWakeLock,
@@ -61,6 +62,7 @@ export function ThisDevice() {
       {status !== 'off' && <p className="m" role="status">{messages[status]}</p>}
       {status === 'unavailable' && <button type="button" onClick={() => void acquireWakeLock()}>Try again</button>}
       <ChimeSwitch />
+      <NightSwitch />
     </div>
   )
 }

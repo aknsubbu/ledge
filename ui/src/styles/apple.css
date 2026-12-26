@@ -59,7 +59,7 @@ pre {
   font-family: var(--mono);
 }
 
-/* Night mode. Nothing sets .night yet; the sheet, alert and edit tools are covered for when something does. */
+/* Night mode, set by lib/night while the sun is down. Anything that floats over the screens is listed by name. */
 .night #wall,
 .night section,
 .night nav,
@@ -67,7 +67,9 @@ pre {
 .night #media,
 .night #ap,
 .night #etools,
-.night #gal {
+.night #gal,
+.night #toast,
+.night .req-banner {
   filter: grayscale(1) sepia(1) hue-rotate(-50deg) saturate(7) brightness(0.6);
 }
 

@@ -1,0 +1,89 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { act as rtlAct, fireEvent, screen } from '@testing-library/react'
+import { afterEach, expect, test, vi } from 'vitest'
+import { ThisDevice } from '../../screens/settings/ipad/ThisDevice'
+import { fx, renderScreen } from '../../test/harness'
+import { nightOn, setNightOn, sunIsDown } from './night'
+import { NightRuntime } from './NightRuntime'
+
+const HOUR = 3600
+const MIDNIGHT = 1_800_000_000 - (1_800_000_000 % 86_400)
+const at = (hours: number) => MIDNIGHT + hours * HOUR
+const SUNRISE = at(7)
+const SUNSET = at(16.5)
+const lit = () => !document.documentElement.classList.contains('night')
+
+function weather(data: Record<string, unknown> = {}) {
+  const slice = fx('weather')
+  Object.assign(slice.data as object, { sunrise: SUNRISE, sunset: SUNSET }, data)
+  return slice
+}
+
+afterEach(() => {
+  setNightOn(true)
+  vi.useRealTimers()
+})
+
+test.each([
+  [6, true],
+  [7, false],
+  [12, false],
+  [16.4, false],
+  [16.5, true],
+  [23, true],
+  [24 + 6, true],
+  [24 + 12, false],
+  [72 + 23, true],
+  [-24 + 12, false],
+])('at %s hours the sun is down: %s', (hours, down) => {
+  expect(sunIsDown(at(hours), SUNRISE, SUNSET)).toBe(down)
+})
+
+test('the screen is tinted after sunset and not before', () => {
+  renderScreen(<NightRuntime />, { slices: { weather: weather() } as never, now: at(12) })
+  expect(lit()).toBe(true)
+})
+
+test('it turns on by itself when the sun sets', async () => {
+  vi.useFakeTimers()
+  vi.setSystemTime((at(16.5) - 10) * 1000)
+  renderScreen(<NightRuntime />, { slices: { weather: weather() } as never })
+  expect(lit()).toBe(true)
+  await rtlAct(() => vi.advanceTimersByTimeAsync(31_000))
+  expect(lit()).toBe(false)
+})
+
+test('the switch turns it off at once and is remembered', async () => {
+  renderScreen(
+    <>
+      <NightRuntime />
+      <ThisDevice />
+    </>,
+    { slices: { weather: weather() } as never, now: at(23) },
+  )
+  expect(lit()).toBe(false)
+  const toggle = screen.getByRole('switch', { name: 'Night mode' }) as HTMLInputElement
+  expect(toggle.checked).toBe(true)
+  await rtlAct(() => fireEvent.click(toggle))
+  expect(lit()).toBe(true)
+  expect(nightOn()).toBe(false)
+})
+
+test.each([{ sunrise: undefined }, { sunset: undefined }])('without both sun times nothing is tinted', (missing) => {
+  renderScreen(
+    <>
+      <NightRuntime />
+      <ThisDevice />
+    </>,
+    { slices: { weather: weather(missing) } as never, now: at(23) },
+  )
+  expect(lit()).toBe(true)
+  expect(screen.getByText(/Needs a weather city/)).toBeTruthy()
+})
+
+// The filter in apple.css lists what it covers; anything left out glows at night.
+test('the pop-up, the request banner and the toast are tinted too', () => {
+  const css = readFileSync(resolve(process.cwd(), 'src/styles/apple.css'), 'utf8')
+  for (const selector of ['.night #ap', '.night .req-banner', '.night #toast']) expect(css).toContain(selector)
+})

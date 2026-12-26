@@ -219,7 +219,7 @@ test.each(['view', 'control'])('a %s iPad sees only its own switches, none of th
   expect(screen.queryByRole('button', { name: 'Save' })).toBeNull()
   expect(screen.queryByRole('button', { name: 'Discard' })).toBeNull()
   expect(screen.queryAllByRole('checkbox')).toEqual([])
-  expect(screen.getAllByRole('switch')).toHaveLength(2)
+  expect(screen.getAllByRole('switch')).toHaveLength(3)
   expect(screen.getByText('Change other settings on the Mac.')).toBeTruthy()
   const toggle = screen.getByRole('switch', { name: 'Keep screen on' })
   await flush(async () => fireEvent.click(toggle))
