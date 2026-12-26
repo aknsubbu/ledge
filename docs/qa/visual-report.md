@@ -1,5 +1,8 @@
 # Q1 visual parity
 
+Retired. The widget mockups replaced the wireframe as the visual reference, and
+the release gate no longer reads this report. It is kept as a record.
+
 Desktop capture ran in headless Brave at DPR 1 against the bundled wireframe
 and the built mock UI. All nine comparison pairs had matching 1152×792
 clips. The gate is at most 2% exact changed pixels after masking.
