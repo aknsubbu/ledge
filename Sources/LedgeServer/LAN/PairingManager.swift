@@ -73,7 +73,7 @@ public actor PairingManager {
         currentOffer = nil
     }
 
-    public func redeem(code: String, ip: String, deviceName: String) async throws -> (device: Device, token: String) {
+    public func redeem(code: String, ip: String, deviceName: String, overHTTPS: Bool = false) async throws -> (device: Device, token: String) {
         let now = clock.now()
         if let lockUntil = lockouts[ip] {
             if now < lockUntil {
@@ -87,7 +87,7 @@ public actor PairingManager {
         if let offer = currentOffer, now <= offer.expiresAt, constantTimeEquals(code, offer.code) {
             currentOffer = nil
             wrongAttempts[ip] = 0
-            return try devices.add(name: deviceName, scope: offer.scope)
+            return try devices.add(name: deviceName, scope: offer.scope, overHTTPS: overHTTPS)
         }
 
         if currentOffer != nil {

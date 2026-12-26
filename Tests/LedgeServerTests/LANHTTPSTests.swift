@@ -118,9 +118,12 @@ private func accepts(_ certificate: Data, authority: Data, host: String) -> Bool
         let service: LANService
         let registry = Registry()
         let shared = Shared()
+        let appSupport: URL
 
         init(manualTLS: LanTLS? = nil, airDropFails: Bool = false) async throws {
-            hub = Hub(paths: try makeTestPaths(), clock: ManualClock())
+            let paths = try makeTestPaths()
+            appSupport = paths.appSupport
+            hub = Hub(paths: paths, clock: ManualClock())
             var settings = SettingsSlice.defaults
             settings.ui.mode = .network
             settings.lan.tls = manualTLS
@@ -189,6 +192,36 @@ private func accepts(_ certificate: Data, authority: Data, host: String) -> Bool
         #expect(slice.devices?.isEmpty == true)
         #expect(slice.urls == ["http://ledge-mac.local:47822", "http://192.168.1.20:47822"])
         #expect(rig.registry.last?.tls == nil)
+    }
+
+    /// Signing devices out has to be saved first; a switch that cannot do that must not be left half done.
+    @Test func testASwitchThatCannotBeSavedChangesNothing() async throws {
+        let rig = try await Rig()
+        defer { Task { await rig.service.stop() } }
+        try await rig.pairDevice()
+        // The certificate can still be written; the list of devices cannot.
+        let files = FileManager.default
+        try files.createDirectory(at: rig.appSupport.appendingPathComponent("tls"), withIntermediateDirectories: true)
+        func lock(_ mode: Int) throws { try files.setAttributes([.posixPermissions: mode], ofItemAtPath: rig.appSupport.path) }
+        defer { try? lock(0o700) }
+
+        try lock(0o500)
+        await #expect(throws: (any Error).self) { try await rig.run("lan.https.enable") }
+        try lock(0o700)
+        var slice = try await rig.slice()
+        #expect(slice.tls == false)
+        #expect(slice.certificate == nil)
+        #expect(slice.devices?.count == 1)
+
+        try await rig.run("lan.https.enable")
+        try await rig.pairDevice()
+        try lock(0o500)
+        await #expect(throws: (any Error).self) { try await rig.run("lan.https.disable") }
+        try lock(0o700)
+        slice = try await rig.slice()
+        #expect(slice.tls == true)
+        #expect(slice.certificate != nil)
+        #expect(slice.devices?.count == 1)
     }
 
     @Test func testAirDropFailingIsReported() async throws {

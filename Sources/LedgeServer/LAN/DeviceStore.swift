@@ -32,6 +32,8 @@ public final class DeviceStore: @unchecked Sendable {
         var lastSeenAt: Int?
         var lastIp: String?
         var tokenHash: String
+        /// Whether the sign-in was handed over an encrypted connection; absent in files written before this was kept.
+        var overHTTPS: Bool?
 
         var device: Device {
             Device(id: id, name: name, scope: scope, pairedAt: pairedAt, lastSeenAt: lastSeenAt, lastIp: lastIp)
@@ -65,7 +67,7 @@ public final class DeviceStore: @unchecked Sendable {
         lock.withLock { records.map(\.device) }
     }
 
-    public func add(name: String, scope: DeviceScope) throws -> (device: Device, token: String) {
+    public func add(name: String, scope: DeviceScope, overHTTPS: Bool = false) throws -> (device: Device, token: String) {
         let cleanName = name.trimmingCharacters(in: .whitespacesAndNewlines)
         let finalName = cleanName.isEmpty ? "Device" : cleanName
         let token = try Self.randomHex(byteCount: 32)
@@ -75,7 +77,7 @@ public final class DeviceStore: @unchecked Sendable {
 
         let record = StoredDevice(
             id: id, name: finalName, scope: scope, pairedAt: now,
-            lastSeenAt: nil, lastIp: nil, tokenHash: hash
+            lastSeenAt: nil, lastIp: nil, tokenHash: hash, overHTTPS: overHTTPS
         )
         try lock.withLock {
             records.append(record)
@@ -85,12 +87,13 @@ public final class DeviceStore: @unchecked Sendable {
     }
 
     /// Constant-time linear scan over every stored device hash so timing does not leak match position.
-    public func lookup(token: String) -> Device? {
+    /// Over HTTPS, a sign-in that was handed over in the clear is refused: it may have been copied.
+    public func lookup(token: String, overHTTPS: Bool = false) -> Device? {
         let candidateHash = Self.sha256Hex(token)
         return lock.withLock {
             var match: Device?
             for record in records {
-                if equalsFn(record.tokenHash, candidateHash) {
+                if equalsFn(record.tokenHash, candidateHash), !overHTTPS || record.overHTTPS == true {
                     match = record.device
                 }
             }
@@ -107,6 +110,23 @@ public final class DeviceStore: @unchecked Sendable {
             try persistLocked()
         }
         onRevoke(id)
+    }
+
+    /// All or nothing: if the empty list cannot be saved, every device stays.
+    public func revokeAll() throws -> [String] {
+        let ids = try lock.withLock {
+            let previous = records
+            records = []
+            do {
+                try persistLocked()
+            } catch {
+                records = previous
+                throw error
+            }
+            return previous.map(\.id)
+        }
+        ids.forEach(onRevoke)
+        return ids
     }
 
     public func rename(id: String, name: String) throws {

@@ -80,7 +80,7 @@ public struct PairedDeviceAuth: AuthPolicy {
             presented = bearer
         }
 
-        guard let token = presented, let device = devices.lookup(token: token) else {
+        guard let token = presented, let device = devices.lookup(token: token, overHTTPS: tls) else {
             return .deny(status: 401, code: "unauthorized")
         }
 

@@ -144,4 +144,16 @@ import LedgeCore
         }
         #expect(store.all.first?.name == "Studio iPad")
     }
+
+    /// Devices paired before the transport was recorded must survive the update, and count as plain HTTP.
+    @Test func testADeviceFromAnOlderFileStillLoadsAndCountsAsPlainHTTP() throws {
+        let file = try makeTempDir("devices-old").appendingPathComponent("devices.json")
+        let token = "old-token"
+        try Data(#"[{"id":"dev-1","name":"iPad","scope":"control","pairedAt":1,"tokenHash":"\#(DeviceStore.sha256Hex(token))"}]"#.utf8).write(to: file)
+
+        let store = DeviceStore(file: file)
+
+        #expect(store.lookup(token: token)?.id == "dev-1")
+        #expect(store.lookup(token: token, overHTTPS: true) == nil)
+    }
 }

@@ -294,7 +294,13 @@ private actor LANCoordinator {
                 throw LedgeError(code: .internal, message: "Could not make the certificate")
             }
             // Their sign-ins were made over plain HTTP, so they pair again over HTTPS.
-            try await signOutEveryDevice()
+            do {
+                try await signOutEveryDevice()
+            } catch {
+                https.remove()
+                await reconcile(settings: currentSettings)
+                throw error
+            }
             await reconcile(settings: currentSettings)
             return Data("{}".utf8)
 
@@ -302,9 +308,14 @@ private actor LANCoordinator {
             guard let https, https.paths != nil else {
                 throw LedgeError(code: .invalidState, message: "HTTPS is not on")
             }
-            https.remove()
             // A sign-in made over HTTPS is not sent over HTTP, so these could not connect again anyway.
-            try await signOutEveryDevice()
+            do {
+                try await signOutEveryDevice()
+            } catch {
+                await publishCurrentSlice()
+                throw error
+            }
+            https.remove()
             await reconcile(settings: currentSettings)
             return Data("{}".utf8)
 
@@ -333,9 +344,8 @@ private actor LANCoordinator {
         await pairing?.cancel()
         activePairingMeta = nil
         qrProvider.clear()
-        for device in devices?.all ?? [] {
-            try devices?.revoke(id: device.id)
-            await registry?.revokeStreams(deviceId: device.id)
+        for id in try devices?.revokeAll() ?? [] {
+            await registry?.revokeStreams(deviceId: id)
         }
     }
 
@@ -348,7 +358,7 @@ private actor LANCoordinator {
         guard let pairing else {
             throw LedgeError(code: .unavailable, message: "LAN service not started")
         }
-        let (device, _) = try await pairing.redeem(code: code, ip: ip, deviceName: deviceName)
+        let (device, _) = try await pairing.redeem(code: code, ip: ip, deviceName: deviceName, overHTTPS: activeTLS != nil)
         await onPairedSuccess()
         return device
     }

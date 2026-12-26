@@ -39,7 +39,7 @@ enum LANRoutes {
             let wantsBearer = request.headers.first(where: { $0.name.canonicalName == "x-ledge-bearer" })?.value == "1"
 
             do {
-                let (device, token) = try await pairing.redeem(code: decoded.code, ip: peer, deviceName: deviceName)
+                let (device, token) = try await pairing.redeem(code: decoded.code, ip: peer, deviceName: deviceName, overHTTPS: tls)
                 await onPaired?()
 
                 var cookie = "\(PairedDeviceAuth.cookieName(tls: tls))=\(token); HttpOnly; SameSite=Lax; Path=/; Max-Age=31536000"
