@@ -362,6 +362,27 @@ test('a tap leaves a dot, and Undo takes it away', () => {
   expect(repaintedBy('Undo')).toEqual([])
 })
 
+test('a Pencil tap that only changes pressure still leaves its dot', () => {
+  renderScreen(<Canvas />, { slices: { claude: fx('claude') }, now: NOW })
+  const at = { pointerId: 1, pointerType: 'pen', clientX: 7, clientY: 7 }
+  fireEvent.pointerDown(canvasEl(), { ...at, pressure: 0.2 })
+  fireEvent.pointerMove(canvasEl(), { ...at, pressure: 0.6 })
+  fireEvent.pointerUp(canvasEl(), { ...at, pressure: 0 })
+  // Every stretch painted has some length, or nothing would show.
+  for (const [x] of ctx.lineTo.mock.calls) expect(x).toBeGreaterThan(7)
+  expect(ctx.stroke).toHaveBeenCalled()
+  expect(repaintedBy('Undo')).toEqual([])
+})
+
+test('a pen lift that never arrives does not stop the next stroke', () => {
+  renderScreen(<Canvas />, { slices: { claude: fx('claude') }, now: NOW })
+  touch('Down', 1, 'touch', 1)
+  fireEvent.lostPointerCapture(canvasEl(), { pointerId: 1 })
+  touch('Down', 2, 'touch', 20)
+  touch('Move', 2, 'touch', 30)
+  expect(ctx.lineTo.mock.calls).toEqual([[30, 30]])
+})
+
 test('a second contact draws nothing while one is drawing', () => {
   renderScreen(<Canvas />, { slices: { claude: fx('claude') }, now: NOW })
   touch('Down', 1, 'touch', 1)

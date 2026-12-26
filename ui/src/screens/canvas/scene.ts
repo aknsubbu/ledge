@@ -26,7 +26,8 @@ export function drawSegment(c: CanvasRenderingContext2D, color: string, s: Segme
   // One path per stretch: stroking the whole line again would repaint it at the newest width.
   c.beginPath()
   c.moveTo(s.x0, s.y0)
-  c.lineTo(s.x1, s.y1)
+  // A line of no length paints nothing, so a tap gets a hair of length to make its dot.
+  c.lineTo(s.x0 === s.x1 && s.y0 === s.y1 ? s.x1 + 0.01 : s.x1, s.y1)
   c.stroke()
 }
 

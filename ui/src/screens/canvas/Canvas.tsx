@@ -107,9 +107,9 @@ export default function Canvas() {
     if (!from || from.id !== e.pointerId) return
     last.current = null
     const c = context()
-    // A tap never moves, and a line of no length paints nothing, so a hair of length makes the dot.
+    // A tap never moves, so its dot is painted here.
     if (c && !from.stroke.segments.length)
-      mark(c, from.stroke, { x0: from.x, y0: from.y, x1: from.x + 0.01, y1: from.y, width: from.width })
+      mark(c, from.stroke, { x0: from.x, y0: from.y, x1: from.x, y1: from.y, width: from.width })
   }
 
   function cancel(e: ReactPointerEvent<HTMLCanvasElement>) {
@@ -263,6 +263,7 @@ export default function Canvas() {
             onPointerMove={move}
             onPointerUp={up}
             onPointerCancel={cancel}
+            onLostPointerCapture={cancel}
           />
         </div>
       </div>
