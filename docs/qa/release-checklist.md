@@ -1,5 +1,8 @@
 # Q4 release checklist
 
+Step-by-step instructions for the checks done by hand are in
+[hand-tests.md](hand-tests.md).
+
 | Check | Status |
 |---|---|
 | Headless CLI usage, fixture hook removal, statusline restoration, idempotency and failure | Passed in the Swift app tests. |
