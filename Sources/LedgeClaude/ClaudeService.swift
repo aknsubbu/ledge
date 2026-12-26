@@ -28,10 +28,16 @@ public final class ClaudeService: LedgeService, @unchecked Sendable {
         guard let p = try? JSONDecoder().decode(ClaudeDecideParams.self, from: params) else {
             throw LedgeError(code: .badRequest, message: "invalid parameters")
         }
+        // One line, with the odd spaces a tablet keyboard types made ordinary before hidden characters are replaced.
+        let note = p.note?.split(whereSeparator: \.isWhitespace).joined(separator: " ") ?? ""
+        // Only a refusal carries words to the agent, so a note with anything else is refused rather than dropped.
+        guard note.isEmpty || (p.decision == .deny && note.unicodeScalars.count <= 500) else {
+            throw LedgeError(code: .badRequest, message: "a note goes with deny, and is at most 500 characters")
+        }
         let decision: ApprovalDecision
         switch p.decision {
         case .allow: decision = .allow
-        case .deny: decision = .deny(message: nil)
+        case .deny: decision = .deny(message: note.isEmpty ? nil : "Denied from Ledge: \(ToolSummarizer.sanitize(note))")
         case .allowSession: decision = .allowSession
         }
         try await shared.registry.decide(approvalId: p.approvalId, decision, interrupt: false)

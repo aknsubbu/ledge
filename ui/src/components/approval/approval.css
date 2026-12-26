@@ -52,6 +52,39 @@
 #ap .dec.on {
   background: var(--blue);
 }
+#ap .ap-link {
+  align-self: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  background: none;
+  color: var(--blue);
+  font-size: 15px;
+  font-weight: 600;
+}
+#ap .ap-link:disabled {
+  opacity: 0.4;
+}
+/* 17px also stops the iPad zooming the page when the box takes the cursor. */
+#ap .ap-words {
+  flex: 1;
+  min-width: 0;
+  min-height: 58px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 18px;
+  background: #000;
+  color: #fff;
+  font: inherit;
+  font-size: 17px;
+}
+#ap form .ap-send {
+  flex: none;
+  min-width: 120px;
+}
+#ap .ap-send:disabled {
+  opacity: 0.4;
+}
 
 /* Full request text: scrollable, never clipped by layout (it is what the user is agreeing to). */
 #ap pre.detail {

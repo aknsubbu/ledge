@@ -14,8 +14,8 @@ private let dateRule = #"[{"type":"addRules","rules":[{"toolName":"Bash","ruleCo
         let reply: Task<HookReply, Never>
         let shared: ClaudeShared
         let service: ClaudeService
-        func decide(_ decision: ClaudeDecision) async throws {
-            let params = try JSONEncoder().encode(ClaudeDecideParams(approvalId: approval.id, decision: decision))
+        func decide(_ decision: ClaudeDecision, note: String? = nil) async throws {
+            let params = try JSONEncoder().encode(ClaudeDecideParams(approvalId: approval.id, decision: decision, note: note))
             _ = try await service.handle(action: "claude.decide", params: params)
         }
     }
@@ -239,6 +239,35 @@ private let dateRule = #"[{"type":"addRules","rules":[{"toolName":"Bash","ruleCo
     @Test func codexIsNeverOffered() async throws {
         let h = try await hold("Bash", bash("date"), suggestions: json(dateRule), agent: .codex)
         #expect(h.approval.sessionScope == nil)
+        try await release(h)
+    }
+
+    // MARK: deny with a note
+
+    @Test func aNoteIsWhatClaudeIsTold() async throws {
+        let h = try await hold("Bash", bash("npm install"))
+        try await h.decide(.deny, note: "  use pnpm instead \n")
+        #expect(await h.reply.value == HookReply(decision: .deny, message: "Denied from Ledge: use pnpm instead"))
+    }
+
+    @Test(arguments: [nil, "", "  \n "] as [String?])
+    func noNoteLeavesTheUsualMessage(_ note: String?) async throws {
+        let h = try await hold("Bash", bash("date"))
+        try await h.decide(.deny, note: note)
+        #expect(await h.reply.value == HookReply(decision: .deny))
+    }
+
+    @Test func hiddenCharactersInANoteAreReplaced() async throws {
+        let h = try await hold("Bash", bash("date"))
+        try await h.decide(.deny, note: "a\u{202E}b")
+        #expect(await h.reply.value.message == "Denied from Ledge: a\u{FFFD}b")
+    }
+
+    @Test(arguments: [(ClaudeDecision.allow, "ok"), (.allowSession, "ok"), (.deny, String(repeating: "a", count: 501))])
+    func aNoteThatCannotBeSentDecidesNothing(_ decision: ClaudeDecision, _ note: String) async throws {
+        let h = try await hold("Bash", bash("date"))
+        await #expect(throws: LedgeError.self) { try await h.decide(decision, note: note) }
+        #expect(await h.shared.broker.approvals().first?.state == .pending)
         try await release(h)
     }
 }

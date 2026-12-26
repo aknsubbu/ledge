@@ -1283,6 +1283,7 @@ export interface AppClient {
 export interface ClaudeDecideParams {
   approvalId: string;
   decision: "allow" | "deny" | "allowSession";
+  note?: string;
 }
 /**
  * Success with no result: {ok:true}
