@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { chimeOn, chimeSupported, chimeUnlocked, setChimeOn, subscribeChime } from '../../../lib/chime/chime'
-import { NightSwitch } from '../../../lib/night/NightSwitch'
+import { nightOn, setNightOn, subscribeNight } from '../../../lib/night/night'
 import {
   acquireWakeLock,
   releaseWakeLock,
@@ -30,6 +30,20 @@ function ChimeSwitch() {
       </label>
       {!supported && <p className="m">This browser can’t play a chime without interrupting other audio.</p>}
       {supported && on && !unlocked && <p className="m">Tap anywhere to turn on sound</p>}
+    </>
+  )
+}
+
+function NightSwitch() {
+  const on = useSyncExternalStore(subscribeNight, nightOn)
+
+  return (
+    <>
+      <label className="ipad-switch">
+        <input type="checkbox" role="switch" checked={on} onChange={(e) => setNightOn(e.target.checked)} />
+        Night mode
+      </label>
+      <p className="m">Dim red from sunset to sunrise in the weather city.</p>
     </>
   )
 }

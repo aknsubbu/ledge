@@ -3,6 +3,7 @@ import { resolve } from 'node:path'
 import { act as rtlAct, fireEvent, screen } from '@testing-library/react'
 import { afterEach, expect, test, vi } from 'vitest'
 import { ThisDevice } from '../../screens/settings/ipad/ThisDevice'
+import { useStore } from '../../store/store'
 import { fx, renderScreen } from '../../test/harness'
 import { nightOn, setNightOn, sunIsDown } from './night'
 import { NightRuntime } from './NightRuntime'
@@ -71,15 +72,15 @@ test('the switch turns it off at once and is remembered', async () => {
 })
 
 test.each([{ sunrise: undefined }, { sunset: undefined }])('without both sun times nothing is tinted', (missing) => {
-  renderScreen(
-    <>
-      <NightRuntime />
-      <ThisDevice />
-    </>,
-    { slices: { weather: weather(missing) } as never, now: at(23) },
-  )
+  renderScreen(<NightRuntime />, { slices: { weather: weather(missing) } as never, now: at(23) })
   expect(lit()).toBe(true)
-  expect(screen.getByText(/Needs a weather city/)).toBeTruthy()
+})
+
+// A restart of the Mac app leaves the weather empty until it has fetched again.
+test('the tint stays while the weather is briefly missing', async () => {
+  renderScreen(<NightRuntime />, { slices: { weather: weather() } as never, now: at(23) })
+  await rtlAct(() => useStore.setState({ slices: {} }))
+  expect(lit()).toBe(false)
 })
 
 // The filter in apple.css lists what it covers; anything left out glows at night.

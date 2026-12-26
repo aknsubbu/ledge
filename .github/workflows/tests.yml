@@ -32,7 +32,7 @@ jobs:
 
   mac:
     name: Mac app
-    # Xcode 27, to match what the app is built with.
+    # An Xcode 27 image, the same major version the app is built with locally.
     runs-on: xcode-27
     timeout-minutes: 45
     steps:
