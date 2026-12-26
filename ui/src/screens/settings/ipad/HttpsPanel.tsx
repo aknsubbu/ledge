@@ -12,8 +12,8 @@ export function HttpsPanel({ lan, ownPaths }: { lan: LanSlice; ownPaths: boolean
   const confirm = useConfirm()
   const now = useNow()
   const [busy, setBusy] = useState(false)
-  // Your own certificate comes first, and is set below.
-  if (ownPaths) return null
+  // Your own certificate comes first, and is set below. Without iPad access there is nothing to set up yet.
+  if (ownPaths || (!lan.enabled && !lan.certificate)) return null
 
   async function change(on: boolean) {
     setBusy(true)
@@ -26,7 +26,9 @@ export function HttpsPanel({ lan, ownPaths }: { lan: LanSlice; ownPaths: boolean
         })
         if (!yes) return
       }
-      await act(on ? 'lan.https.enable' : 'lan.https.disable', {})
+      const done = await act(on ? 'lan.https.enable' : 'lan.https.disable', {})
+      // One press makes the certificate and opens AirDrop with it.
+      if (on && done.ok) await act('lan.https.share', {})
     } finally {
       setBusy(false)
     }
@@ -36,8 +38,10 @@ export function HttpsPanel({ lan, ownPaths }: { lan: LanSlice; ownPaths: boolean
   if (!certificate)
     return (
       <div className="row ipad-https">
-        <p className="m">Ledge can make a certificate for this Mac, so that what passes to the iPad is encrypted.</p>
-        <button type="button" disabled={busy} onClick={() => void change(true)}>Turn on HTTPS</button>
+        <p className="m">Encrypt what passes between this Mac and the iPad. Ledge makes the certificate and opens AirDrop for you.</p>
+        <div className="ipad-actions">
+          <button type="button" className="on" disabled={busy} onClick={() => void change(true)}>Turn on HTTPS</button>
+        </div>
       </div>
     )
 
@@ -50,14 +54,22 @@ export function HttpsPanel({ lan, ownPaths }: { lan: LanSlice; ownPaths: boolean
       {problem && <p className="ipad-tls-warning">{problem} Turn HTTPS off and on again.</p>}
       <ol className="ipad-https-steps">
         <li>
-          <button type="button" onClick={() => void act('lan.https.share', {})}>AirDrop to iPad…</button>
+          In the AirDrop window, click your iPad. If it isn't there, unlock it, then on the iPad open Settings,
+          General, AirDrop and pick <b>Everyone for 10 Minutes</b>.
+          <button type="button" onClick={() => void act('lan.https.share', {})}>Open AirDrop again</button>
         </li>
-        <li>On the iPad, open Settings, tap <b>Profile Downloaded</b>, then <b>Install</b>.</li>
+        <li>
+          Within 8 minutes, on the iPad open Settings, tap <b>Profile Downloaded</b>, then <b>Install</b>. It asks for
+          your passcode and warns that the profile isn't signed. That is expected.
+        </li>
         <li>
           Still in Settings, open General, About, <b>Certificate Trust Settings</b> and turn on{' '}
           <b>Ledge on {certificate.name.replace(/\.local$/i, '')}</b>.
         </li>
-        <li>Pair the iPad again.</li>
+        <li>
+          Click <b>Pair a device</b> above and scan the code with the iPad's camera. If Ledge is on your Home Screen,
+          delete that icon and add it again.
+        </li>
       </ol>
       <button type="button" disabled={busy} onClick={() => void change(false)}>Turn off HTTPS</button>
     </div>

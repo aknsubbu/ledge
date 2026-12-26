@@ -119,7 +119,7 @@ private func accepts(_ certificate: Data, authority: Data, host: String) -> Bool
         let registry = Registry()
         let shared = Shared()
 
-        init(manualTLS: LanTLS? = nil) async throws {
+        init(manualTLS: LanTLS? = nil, airDropFails: Bool = false) async throws {
             hub = Hub(paths: try makeTestPaths(), clock: ManualClock())
             var settings = SettingsSlice.defaults
             settings.ui.mode = .network
@@ -128,7 +128,11 @@ private func accepts(_ certificate: Data, authority: Data, host: String) -> Bool
             let shared = self.shared
             service = LANService(
                 registry: registry, interfaces: Interfaces(), path: Paths_(), clock: SystemClock(),
-                hostname: { "ledge-mac" }, failureFloor: .zero, share: { shared.add($0) }
+                hostname: { "ledge-mac" }, failureFloor: .zero,
+                share: { url in
+                    if airDropFails { throw LedgeError(code: .unavailable, message: "no AirDrop") }
+                    shared.add(url)
+                }
             )
             await service.start(hub: hub)
         }
@@ -163,8 +167,12 @@ private func accepts(_ certificate: Data, authority: Data, host: String) -> Bool
         #expect(slice.tls == true)
         #expect(slice.certificate?.name == "ledge-mac.local")
         #expect(slice.devices?.isEmpty == true)
-        #expect(slice.urls?.first == "https://ledge-mac.local:47822")
+        // Only the name: an address can change, and the certificate cannot be given a new one.
+        #expect(slice.urls == ["https://ledge-mac.local:47822"])
         #expect(rig.registry.last?.tls?.certPath.hasSuffix("/tls/server.crt") == true)
+
+        let offer = try #require(try await rig.service.handle(action: "lan.pairing.start", params: Data(#"{"scope":"control"}"#.utf8)))
+        #expect(try JSONDecoder().decode(LanPairingStartResult.self, from: offer).url.hasPrefix("https://ledge-mac.local:47822/pair?c="))
     }
 
     @Test func testTurningItOffGoesBackToHTTP() async throws {
@@ -179,7 +187,16 @@ private func accepts(_ certificate: Data, authority: Data, host: String) -> Bool
         #expect(slice.tls == false)
         #expect(slice.certificate == nil)
         #expect(slice.devices?.isEmpty == true)
+        #expect(slice.urls == ["http://ledge-mac.local:47822", "http://192.168.1.20:47822"])
         #expect(rig.registry.last?.tls == nil)
+    }
+
+    @Test func testAirDropFailingIsReported() async throws {
+        let rig = try await Rig(airDropFails: true)
+        defer { Task { await rig.service.stop() } }
+        try await rig.run("lan.https.enable")
+
+        await #expect(throws: LedgeError.self) { try await rig.run("lan.https.share") }
     }
 
     @Test func testSharingSendsTheProfileAndNeedsHTTPSOn() async throws {

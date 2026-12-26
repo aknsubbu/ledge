@@ -1,3 +1,4 @@
+import Foundation
 import LedgeCore
 import LedgeSystem
 import LedgeClaude
@@ -19,6 +20,7 @@ enum Composition {
         var media = MediaService()
         var loopbackPort = ServerConfig.fromEnvironment().port
         var listeners: (any ListenerManaging)? = nil
+        var sendToIPad: @Sendable (URL) async throws -> Void = { try await AirDrop.send($0) }
     }
 
     /// `ManagedSessionService` (C7) must stay BEFORE `TerminalService` (C5): C7 answers `claude.inject|interrupt|focusTerminal`
@@ -41,7 +43,7 @@ enum Composition {
             AppInfoService(port: adapters.loopbackPort, clock: adapters.clock, agentConnections: { [installer = adapters.installer] in
                 await installer.agentConnections()
             }),
-            ModesService(), CanvasService(), LANService(registry: adapters.listeners),
+            ModesService(), CanvasService(), LANService(registry: adapters.listeners, share: adapters.sendToIPad),
         ]
     }
 

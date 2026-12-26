@@ -244,7 +244,10 @@ import LedgeCore
                 "permissions.request",
                 "permissions.openSettings",
                 "lan.pairing.start",
-                "lan.device.revoke"
+                "lan.device.revoke",
+                "lan.https.enable",
+                "lan.https.disable",
+                "lan.https.share"
             ]
             for action in loopbackOnly {
                 let r = try await httpRequest(

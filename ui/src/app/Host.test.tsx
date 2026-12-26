@@ -204,13 +204,13 @@ test('holds half an HTTPS pair while another app is in front', async () => {
 })
 
 // The settings fixture has its own certificate paths; Ledge's certificate is offered only without them.
-function mountHttps(lan: Partial<LanSlice> = {}, ownPaths = false) {
+function mountHttps(lan: Partial<LanSlice> = {}, ownPaths = false, respond?: Parameters<typeof renderScreen>[1] extends infer O ? O extends { respond?: infer R } ? R : never : never) {
   const settings = fx('settings').data as SettingsSlice
   return renderScreen(<HostView />, { slices: {
     settings: { ...fx('settings'), data: { ...settings, lan: { ...settings.lan!, tls: ownPaths ? settings.lan!.tls : undefined } } },
     lan: { ...fx('lan'), data: { ...(fx('lan').data as LanSlice), ...lan } },
     permissions: fx('permissions'), appinfo: fx('appinfo'),
-  } })
+  }, respond })
 }
 const httpsOn: Partial<LanSlice> = {
   tls: true, certificate: { name: 'Ledge-Mac.local', expiresAt: 1900000000 }, urls: ['https://Ledge-Mac.local:47822'],
@@ -226,11 +226,17 @@ test('turning HTTPS on asks first, because paired iPads are signed out', async (
   expect(actCalls).toEqual([])
   await click('Turn on HTTPS')
   await answer('Turn on')
-  expect(actCalls).toEqual([{ name: 'lan.https.enable', params: {} }])
+  expect(actCalls).toEqual([{ name: 'lan.https.enable', params: {} }, { name: 'lan.https.share', params: {} }])
 })
 
-test('with no iPad paired, HTTPS turns on at once', async () => {
+test('one press makes the certificate and opens AirDrop', async () => {
   const { actCalls } = mountHttps({ devices: [] })
+  await click('Turn on HTTPS')
+  expect(actCalls).toEqual([{ name: 'lan.https.enable', params: {} }, { name: 'lan.https.share', params: {} }])
+})
+
+test('AirDrop stays shut when HTTPS could not be turned on', async () => {
+  const { actCalls } = mountHttps({ devices: [] }, false, () => ({ ok: false, error: { code: 'internal', message: 'no' } }))
   await click('Turn on HTTPS')
   expect(actCalls).toEqual([{ name: 'lan.https.enable', params: {} }])
 })
@@ -240,7 +246,7 @@ test('with HTTPS on, the certificate can be sent to the iPad and HTTPS turned of
   expect(screen.getByText(/certificate for Ledge-Mac\.local, until/)).toBeTruthy()
   expect(screen.queryByRole('button', { name: 'Turn on HTTPS' })).toBeNull()
   expect(screen.queryByText(/off and on again/)).toBeNull()
-  await click('AirDrop to iPad…')
+  await click('Open AirDrop again')
   await click('Turn off HTTPS')
   expect(actCalls).toEqual([{ name: 'lan.https.share', params: {} }, { name: 'lan.https.disable', params: {} }])
 })
@@ -253,6 +259,17 @@ test('says to make a new certificate when the Mac was renamed or it expired', ()
 test('says when the certificate has expired', () => {
   mountHttps({ ...httpsOn, certificate: { name: 'Ledge-Mac.local', expiresAt: 1000 } })
   expect(screen.getByText(/expired.*off and on again/)).toBeTruthy()
+})
+
+test('offers HTTPS only while iPad access is on, but can still turn it off', () => {
+  mountHttps({ enabled: false })
+  expect(screen.queryByRole('button', { name: 'Turn on HTTPS' })).toBeNull()
+})
+
+test('keeps Turn off within reach while iPad access is off', () => {
+  mountHttps({ ...httpsOn, enabled: false, urls: [] })
+  expect(screen.getByRole('button', { name: 'Turn off HTTPS' })).toBeTruthy()
+  expect(screen.queryByText(/renamed/)).toBeNull()
 })
 
 test("offers no certificate of Ledge's while your own is set", () => {

@@ -17,7 +17,7 @@ public final class LANService: LedgeService, @unchecked Sendable {
     private let uiDir: URL?
     private let policy: LANPolicy
     private let failureFloor: Duration
-    private let share: @Sendable (URL) async -> Void
+    private let share: @Sendable (URL) async throws -> Void
 
     private let coordinator: LANCoordinator
 
@@ -35,7 +35,7 @@ public final class LANService: LedgeService, @unchecked Sendable {
         uiDir: URL? = nil,
         policy: LANPolicy = .current,
         failureFloor: Duration = .milliseconds(150),
-        share: @escaping @Sendable (URL) async -> Void = { _ in }
+        share: @escaping @Sendable (URL) async throws -> Void = { _ in }
     ) {
         self.share = share
         self.registry = registry
@@ -117,7 +117,7 @@ private actor LANCoordinator {
     private let uiDir: URL?
     private let policy: LANPolicy
     private let failureFloor: Duration
-    private let share: @Sendable (URL) async -> Void
+    private let share: @Sendable (URL) async throws -> Void
     /// Ledge's own certificate; nil until started.
     private var https: HTTPSStore?
 
@@ -145,7 +145,7 @@ private actor LANCoordinator {
         uiDir: URL?,
         policy: LANPolicy,
         failureFloor: Duration,
-        share: @escaping @Sendable (URL) async -> Void
+        share: @escaping @Sendable (URL) async throws -> Void
     ) {
         self.share = share
         self.registry = registry
@@ -312,7 +312,7 @@ private actor LANCoordinator {
             guard let https, https.paths != nil else {
                 throw LedgeError(code: .invalidState, message: "HTTPS is not on")
             }
-            await share(https.profile)
+            try await share(https.profile)
             return Data("{}".utf8)
 
         case "lan.device.rename":
@@ -556,6 +556,9 @@ private actor LANCoordinator {
         }
         let localHost = hostname().trimmingCharacters(in: .whitespacesAndNewlines)
         let hostURL = localHost.isEmpty ? nil : "\(scheme)://\(localHost).local:\(port)"
+
+        // Ledge's own certificate cannot be reissued, so only the name is offered: an address can change under it.
+        if tls, currentSettings.lan.tls == nil, https?.paths != nil, let hostURL { return [hostURL] }
 
         switch policy.pairingHost {
         case .hostnameThenIP:
