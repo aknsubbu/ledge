@@ -48,6 +48,7 @@ beforeEach(() => {
     return this.id === 'cv' ? 'data:image/png;base64,SEETHROUGH' : 'data:image/png;base64,AAAA'
   })
   localStorage.clear()
+  sessionStorage.clear()
 })
 
 afterEach(() => {
@@ -87,6 +88,45 @@ function repaintedBy(button: string) {
   fireEvent.click(screen.getByRole('button', { name: button }))
   return ctx.lineTo.mock.calls
 }
+
+const contact = (pointerType: string, from: number, to: number) => {
+  const cv = canvasEl()
+  fireEvent.pointerDown(cv, { pointerType, pressure: 0.5, clientX: from, clientY: from })
+  fireEvent.pointerMove(cv, { pointerType, pressure: 0.5, clientX: to, clientY: to })
+  fireEvent.pointerUp(cv, { pointerType, clientX: to, clientY: to })
+}
+const open = () => renderScreen(<Canvas />, { slices: { claude: fx('claude') }, now: NOW })
+const linesBy = (act: () => void) => {
+  ctx.lineTo.mockClear()
+  act()
+  return ctx.lineTo.mock.calls
+}
+
+test('a finger draws until a Pencil has been used', () => {
+  open()
+  expect(linesBy(() => contact('touch', 1, 5))).toEqual([[5, 5]])
+})
+
+test('once a Pencil has drawn, a finger or palm draws nothing and leaves no Undo step', () => {
+  open()
+  contact('pen', 1, 5)
+  expect(linesBy(() => contact('touch', 10, 20))).toEqual([])
+  expect(repaintedBy('Undo')).toEqual([])
+})
+
+test('the Pencil is still remembered after leaving the screen and coming back', () => {
+  const first = open()
+  contact('pen', 1, 5)
+  first.unmount()
+  open()
+  expect(linesBy(() => contact('touch', 10, 20))).toEqual([])
+})
+
+test('a trackpad or mouse still draws after the Pencil', () => {
+  open()
+  contact('pen', 1, 5)
+  expect(linesBy(() => contact('mouse', 10, 20))).toEqual([[20, 20]])
+})
 
 test('clearEmptiesCanvasAndIsUndoable', () => {
   renderScreen(<Canvas />, { slices: { claude: fx('claude') }, now: NOW })

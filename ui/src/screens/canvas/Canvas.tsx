@@ -7,6 +7,7 @@ import { isClaudeSession } from '../../lib/agents'
 import { fmtDuration } from '../../lib/format'
 import { act, toast, useCanAct, useSlice } from '../../store/store'
 import { pressureToWidth } from './geometry'
+import { notePencil, pencilUsed } from './pencil'
 import { INKS, rememberedInk, rememberInk } from './inks'
 import { pictureBase64 } from './picture'
 import { BLANK, drawSegment, paint, pictureSize, type Scene, type Segment, type Stroke } from './scene'
@@ -70,6 +71,8 @@ export default function Canvas() {
   function down(e: ReactPointerEvent<HTMLCanvasElement>) {
     const cv = ref.current
     if (!context() || !cv) return
+    if (e.pointerType === 'pen') notePencil()
+    else if (e.pointerType === 'touch' && pencilUsed()) return
     const held = last.current
     if (held) {
       // One contact draws at a time. A palm often lands before the Pencil, so the Pencil takes over
