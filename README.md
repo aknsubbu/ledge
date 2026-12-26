@@ -129,7 +129,7 @@ While a request waits, the **AI** button carries a count and the other screens s
 The iPad chimes when a request or a session needs you, or a timer finishes. Tap the screen once after opening Ledge to turn sound on. The chime mixes with other audio; switch it off under **Settings** on the iPad. That screen holds only the iPad’s own switches; everything else is set on the Mac.
 
 > [!IMPORTANT]
-> Paired devices can see project names, command summaries and approval details, even in **View only** mode. HTTP traffic is unencrypted. Use a trusted network and configure **HTTPS** with certificate and key paths on the Mac. A secure connection also enables **Keep screen on** in supported browsers.
+> Paired devices can see project names, command summaries and approval details, even in **View only** mode; clipboard history goes only to **Control** devices. HTTP traffic is unencrypted. Use a trusted network and configure **HTTPS** with certificate and key paths on the Mac. A secure connection also enables **Keep screen on** in supported browsers.
 
 Settings changes, permission requests, hook installation and device management stay on the Mac. Turn **iPad access** off, from the menu bar or the window, to disconnect network clients.
 

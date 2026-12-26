@@ -75,6 +75,23 @@ import LedgeCore
         #expect(out.data?["ui"]?["mode"]?.stringValue == "both")
     }
 
+    /// Copied text can be a password or a key, and a View-only device cannot use the history anyway.
+    @Test func testClipboardHistoryNeedsControl() throws {
+        let policy = try makePolicy()
+        let history = JSONValue.object(["items": .array([.object(["id": .string("c1"), "preview": .string("hunter2"), "at": .int(10)])])])
+        let env = AnySliceEnvelope(rev: 3, status: .ok, updatedAt: 10, data: history)
+
+        let view = policy.filter(sliceName: "clipboard", env, principal: .device(id: "d1", scope: .view))
+        #expect(view.data == nil)
+        #expect(view.status == .unavailable)
+        #expect(view.message == "Hidden on View only devices")
+        #expect(view.rev == 3)
+
+        let control = policy.filter(sliceName: "clipboard", env, principal: .device(id: "d2", scope: .control))
+        #expect(control.data == history)
+        #expect(control.status == .ok)
+    }
+
     @Test func testApprovalCwdBasenameOnly() throws {
         let policy = try makePolicy()
         let claude = ClaudeSlice(

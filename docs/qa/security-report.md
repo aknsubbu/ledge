@@ -49,10 +49,10 @@ device on the network can get to.
 
 Current behaviour, not yet decided on, and worth knowing before pairing a device:
 
-- **View only still shows a lot**: clipboard history (items marked concealed by
-  password managers are skipped), window titles, the note, calendar and
+- **View only still receives a lot**: window titles, the note, calendar and
   reminders, full repository paths, and the commands and file contents in
-  approval requests.
+  approval requests. Clipboard history is sent to Control devices only
+  (decided December 26, `LANRedactionTests.testClipboardHistoryNeedsControl`).
 - **Control is close to sitting at the Mac**: it can approve commands, type into
   Claude sessions, start new ones, end processes and push repositories. It
   cannot change settings, install hooks, grant permissions or manage devices.
