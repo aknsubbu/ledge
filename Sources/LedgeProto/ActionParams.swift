@@ -69,9 +69,12 @@ public struct PermissionsKindParams: Codable, Sendable, Equatable {
 public struct ClaudeDecideParams: Codable, Sendable, Equatable {
     public var approvalId: String
     public var decision: ClaudeDecision
-    public init(approvalId: String, decision: ClaudeDecision) {
+    /// What to tell the agent along with a `deny`; at most 500 characters.
+    public var note: String?
+    public init(approvalId: String, decision: ClaudeDecision, note: String? = nil) {
         self.approvalId = approvalId
         self.decision = decision
+        self.note = note
     }
 }
 

@@ -42,25 +42,29 @@ enum CalendarRules {
         return (start, calendar.date(byAdding: .day, value: 1, to: start) ?? start.addingTimeInterval(24 * 3600))
     }
 
+    /// The end of tomorrow, which is always further off than `lookahead`.
     static func fetchEnd(now: Date, calendar: Calendar) -> Date {
-        max(dayRange(now: now, calendar: calendar).end, now.addingTimeInterval(lookahead))
+        dayRange(now: dayRange(now: now, calendar: calendar).end, calendar: calendar).end
     }
 
     static func slice(events: [CalEvent], now: Date, calendar: Calendar) -> CalendarSlice {
         let day = dayRange(now: now, calendar: calendar)
         let live = events.filter { !$0.declined }
-        let today = live
-            .filter { $0.start < day.end && ($0.end > day.start || $0.start >= day.start) }
-            .sorted { a, b in
-                if a.allDay != b.allDay { return a.allDay }
-                if a.start != b.start { return a.start < b.start }
-                return a.title < b.title
-            }
+        func on(_ day: (start: Date, end: Date)) -> [CalEvent] {
+            live
+                .filter { $0.start < day.end && ($0.end > day.start || $0.start >= day.start) }
+                .sorted { a, b in
+                    if a.allDay != b.allDay { return a.allDay }
+                    if a.start != b.start { return a.start < b.start }
+                    return a.title < b.title
+                }
+        }
         let horizon = now.addingTimeInterval(lookahead)
         let next = live
             .filter { !$0.allDay && $0.end > now && $0.start <= horizon }
             .min { a, b in a.start != b.start ? a.start < b.start : a.title < b.title }
-        return CalendarSlice(next: next.map(dto), today: today.map(dto))
+        return CalendarSlice(next: next.map(dto), today: on(day).map(dto),
+                             tomorrow: on(dayRange(now: day.end, calendar: calendar)).map(dto))
     }
 
     static func dto(_ e: CalEvent) -> CalendarEvent {

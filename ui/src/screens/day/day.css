@@ -52,6 +52,28 @@
 .sched-allday span {
   color: var(--label2);
 }
+.sched-next {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  margin-top: 20px;
+  padding-bottom: 18px;
+}
+.sched-next h3 {
+  margin: 0 0 4px;
+}
+#day .sched-next .r {
+  justify-content: flex-start;
+  gap: 12px;
+  min-height: 36px;
+  border-bottom: 1px solid var(--sep);
+}
+.sched-next span {
+  flex: none;
+  width: 56px;
+  color: var(--label2);
+  font-size: 13px;
+}
 .tl-scroll {
   flex: 1;
   min-height: 0;

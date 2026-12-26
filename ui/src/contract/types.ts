@@ -629,6 +629,7 @@ export interface CalendarSliceEnvelope {
 export interface CalendarSlice {
   next?: CalendarEvent;
   today: CalendarEvent[];
+  tomorrow?: CalendarEvent[];
 }
 /**
  * This interface was referenced by `CalendarSliceEnvelope`'s JSON-Schema
@@ -1283,6 +1284,7 @@ export interface AppClient {
 export interface ClaudeDecideParams {
   approvalId: string;
   decision: "allow" | "deny" | "allowSession";
+  note?: string;
 }
 /**
  * Success with no result: {ok:true}

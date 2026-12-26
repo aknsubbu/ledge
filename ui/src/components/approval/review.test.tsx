@@ -1,6 +1,8 @@
 import { act as rtlAct, fireEvent, screen, waitFor } from '@testing-library/react'
 import { expect, test } from 'vitest'
 import type { Approval, Session } from '../../contract'
+import { useStore } from '../../store/store'
+import type { ActionResult } from '../../store/types'
 import { fx, renderScreen } from '../../test/harness'
 import { ApprovalModal } from './ApprovalModal'
 import { useApprovalModal } from './useApprovalModal'
@@ -9,13 +11,17 @@ type ClaudeData = { sessions: Session[]; approvals: Approval[] }
 const NOW = 1_800_000_000
 const APPR = 'appr-7d1c4e'
 
-async function show(extra: Partial<Approval>, opts: { appinfo?: unknown } = {}) {
+async function show(
+  extra: Partial<Approval>,
+  opts: { appinfo?: unknown; respond?: () => Promise<ActionResult> } = {},
+) {
   const claude = fx('claude')
   const approval = (claude.data as ClaudeData).approvals[0]!
   Object.assign(approval, { deadlineAt: NOW + 38 }, extra)
   const r = renderScreen(<ApprovalModal />, {
     slices: { claude, settings: fx('settings'), ...(opts.appinfo ? { appinfo: opts.appinfo } : {}) } as never,
     now: NOW,
+    respond: opts.respond,
   })
   useApprovalModal.setState({ openId: undefined, deciding: undefined })
   await rtlAct(() => useApprovalModal.getState().open(APPR))
@@ -147,12 +153,13 @@ test('the session button sits after Deny and Allow once', async () => {
     'Deny',
     'Allow once',
     'Allow all file edits for this session',
+    'Deny with a note…',
   ])
 })
 
 test('no session button unless one is offered', async () => {
   await show({})
-  expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Deny', 'Allow once'])
+  expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Deny', 'Allow once', 'Deny with a note…'])
 })
 
 test('a view-only device cannot use the session button', async () => {
@@ -161,4 +168,93 @@ test('a view-only device cannot use the session button', async () => {
   const button = screen.getByRole('button', { name: /for this session/ }) as HTMLButtonElement
   expect(button.disabled).toBe(true)
   expect(button.title).toBe('View-only device')
+})
+
+const noteLink = () => screen.getByRole('button', { name: 'Deny with a note…' })
+const noteBox = () => screen.getByRole('textbox') as HTMLInputElement
+const type = (value: string) => fireEvent.change(noteBox(), { target: { value } })
+const serverSays = (change: (data: ClaudeData) => void) => {
+  const claude = structuredClone(useStore.getState().slices.claude!)
+  change(claude.data as ClaudeData)
+  return rtlAct(() => useStore.setState((s) => ({ slices: { ...s.slices, claude } })))
+}
+
+test('the note box opens from a link and takes the cursor', async () => {
+  await show({})
+  expect(screen.queryByRole('textbox')).toBeNull()
+  fireEvent.click(noteLink())
+  expect(document.activeElement).toBe(noteBox())
+  expect(noteBox().maxLength).toBe(500)
+  expect(screen.getByRole('button', { name: 'Send' }).hasAttribute('disabled')).toBe(true)
+})
+
+test('a note goes with the deny', async () => {
+  const { actCalls } = await show({})
+  fireEvent.click(noteLink())
+  type('  use pnpm instead ')
+  fireEvent.click(screen.getByRole('button', { name: 'Send' }))
+  await waitFor(() =>
+    expect(actCalls).toEqual([
+      { name: 'claude.decide', params: { approvalId: APPR, decision: 'deny', note: 'use pnpm instead' } },
+    ]),
+  )
+  await waitFor(() => expect(useApprovalModal.getState().openId).toBeUndefined())
+})
+
+test('plain Deny stays one tap and sends no note, even with one typed', async () => {
+  const { actCalls } = await show({})
+  fireEvent.click(noteLink())
+  type('not this')
+  fireEvent.click(screen.getByRole('button', { name: 'Deny' }))
+  await waitFor(() => expect(actCalls).toEqual([{ name: 'claude.decide', params: { approvalId: APPR, decision: 'deny' } }]))
+})
+
+test.each(['expired', 'resolvedElsewhere'] as const)('a typed note survives the request becoming %s', async (state) => {
+  const { actCalls } = await show({})
+  fireEvent.click(noteLink())
+  type('use pnpm instead')
+  await serverSays((d) => void (d.approvals[0]!.state = state))
+  expect(noteBox().value).toBe('use pnpm instead')
+  expect(screen.getByRole('alert').textContent).toContain('not sent')
+  for (const name of ['Deny', 'Allow once', 'Send']) expect(screen.queryByRole('button', { name })).toBeNull()
+  // The Mac drops an ended request a few seconds later.
+  await serverSays((d) => void (d.approvals = []))
+  expect(noteBox().value).toBe('use pnpm instead')
+  fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+  expect(useApprovalModal.getState().openId).toBeUndefined()
+  expect(actCalls).toEqual([])
+})
+
+test('an ended request with nothing typed still closes itself', async () => {
+  await show({})
+  fireEvent.click(noteLink())
+  await serverSays((d) => void (d.approvals[0]!.state = 'expired'))
+  await waitFor(() => expect(useApprovalModal.getState().openId).toBeUndefined())
+})
+
+test('a note does not follow you to another request', async () => {
+  await show({})
+  fireEvent.click(noteLink())
+  type('use pnpm instead')
+  await rtlAct(() => useApprovalModal.getState().close())
+  await rtlAct(() => useApprovalModal.getState().open(APPR))
+  expect(screen.queryByRole('textbox')).toBeNull()
+})
+
+// The Mac publishes the new state before its reply arrives.
+test.each([
+  ['Allow once', 'allowed'],
+  ['Deny', 'denied'],
+  ['Send', 'denied'],
+] as const)('pressing %s raises no alarm while the answer is on its way', async (button, state) => {
+  let reply = () => {}
+  const held = new Promise<void>((resolve) => (reply = resolve))
+  await show({}, { respond: () => held.then(() => ({ ok: true as const, data: {} })) })
+  fireEvent.click(noteLink())
+  type('use pnpm instead')
+  fireEvent.click(screen.getByRole('button', { name: button }))
+  await serverSays((d) => void (d.approvals[0]!.state = state))
+  expect(screen.queryByRole('alert')).toBeNull()
+  await rtlAct(async () => reply())
+  await waitFor(() => expect(useApprovalModal.getState().openId).toBeUndefined())
 })

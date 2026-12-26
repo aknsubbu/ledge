@@ -66,6 +66,22 @@ function Timeline({ events, now }: { events: CalendarEvent[]; now: number }) {
   )
 }
 
+// What a finished day shows instead of blank space.
+function Tomorrow({ events }: { events: CalendarEvent[] }) {
+  return (
+    <div className="sched-next">
+      <h3>Tomorrow</h3>
+      {events.length === 0 && <div className="m">Nothing tomorrow</div>}
+      {events.map((e) => (
+        <div className="r" key={e.id}>
+          <span>{e.allDay ? 'All day' : fmtClock(e.start)}</span>
+          <b>{e.title}</b>
+        </div>
+      ))}
+    </div>
+  )
+}
+
 // Today as a day view; events that already ended sit behind "Show earlier (N)" and are dimmed when shown.
 export function Schedule() {
   const cal = useSlice('calendar')
@@ -107,6 +123,7 @@ export function Schedule() {
               {events.length === 0 && <div className="m sched-empty">No events today</div>}
               {events.length > 0 && visible.length === 0 && <div className="m sched-empty">No more events today</div>}
               {timed.length > 0 && <Timeline events={timed} now={now} />}
+              {timed.length === 0 && d.tomorrow && <Tomorrow events={d.tomorrow} />}
             </>
           )
         }}

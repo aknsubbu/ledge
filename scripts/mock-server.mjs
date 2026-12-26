@@ -134,6 +134,9 @@ async function runAction(name, params) {
     if (params.decision === 'allowSession' && !appr.sessionScope) {
       return { ok: false, error: { code: 'badRequest', message: 'not offered for this request' } }
     }
+    if (params.note && (params.decision !== 'deny' || params.note.length > 500)) {
+      return { ok: false, error: { code: 'badRequest', message: 'a note goes with deny, and is at most 500 characters' } }
+    }
     appr.state = params.decision === 'deny' ? 'denied' : 'allowed'
     const sess = claude.sessions.find((s) => s.id === appr.sessionId)
     if (sess) sess.status = 'working'

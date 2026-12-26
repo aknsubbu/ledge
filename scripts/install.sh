@@ -17,9 +17,19 @@ while [ "$#" -gt 0 ]; do
   esac
   shift 2
 done
-if [ -e "$dest/Ledge.app" ] || [ -L "$dest/Ledge.app" ]; then
-  echo "Ledge.app already exists in $dest." >&2
-  exit 1
+# An existing copy of Ledge is updated; anything else in its place is left alone.
+installed="$dest/Ledge.app"
+if [ -e "$installed" ] || [ -L "$installed" ]; then
+  if [ -L "$installed" ] ||
+     [ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$installed/Contents/Info.plist" 2>/dev/null)" != dev.ledge.app ]; then
+    echo "$installed is not a copy of Ledge. It was left as it is." >&2
+    exit 1
+  fi
+  if ps -axww -o command= |
+     LEDGE_BIN="$(cd "$dest" && pwd -P)/Ledge.app/Contents/MacOS/Ledge" awk 'index($0, ENVIRON["LEDGE_BIN"]) == 1 { found = 1 } END { exit !found }'; then
+    echo "Ledge is running from $dest. Quit it from the menu bar, then run this again." >&2
+    exit 1
+  fi
 fi
 codesign --verify --deep --strict "$app"
 for helper in ledge-hook ledge-statusline; do
@@ -33,8 +43,14 @@ fi
 mkdir -p -- "$home/.ledge/bin"
 stage="$(mktemp -d "$dest/.ledge-install.XXXXXX")"
 shim_stage=
+previous=
 cleanup() {
-  rm -rf -- "$stage"
+  # An update that stopped half way puts the old app back, and never deletes the only copy of it.
+  if [ -n "$previous" ] && [ -e "$previous" ] && [ ! -e "$installed" ] && ! mv -n -- "$previous" "$installed"; then
+    echo "The old app is in $previous" >&2
+  else
+    rm -rf -- "$stage"
+  fi
   if [ -n "$shim_stage" ]; then rm -rf -- "$shim_stage"; fi
 }
 trap cleanup EXIT
@@ -47,9 +63,15 @@ for helper in ledge-hook ledge-statusline; do
   install -m 755 "$stage/Ledge.app/Contents/Helpers/$helper" "$shim_stage/$helper"
   test ! -d "$home/.ledge/bin/$helper"
 done
+verb=Installed
+if [ -e "$installed" ]; then
+  verb=Updated
+  previous="$stage/previous.app"
+  mv -- "$installed" "$previous"
+fi
+mv -nh -- "$stage/Ledge.app" "$installed"
+test ! -e "$stage/Ledge.app"
 for helper in ledge-hook ledge-statusline; do
   mv -fh -- "$shim_stage/$helper" "$home/.ledge/bin/$helper"
 done
-mv -nh -- "$stage/Ledge.app" "$dest/Ledge.app"
-test ! -e "$stage/Ledge.app"
-printf 'Installed %s\n' "$dest/Ledge.app"
+printf '%s %s\n' "$verb" "$installed"

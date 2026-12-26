@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { chimeOn, chimeSupported, chimeUnlocked, setChimeOn, subscribeChime } from '../../../lib/chime/chime'
+import { nightOn, setNightOn, subscribeNight } from '../../../lib/night/night'
 import {
   acquireWakeLock,
   releaseWakeLock,
@@ -33,6 +34,20 @@ function ChimeSwitch() {
   )
 }
 
+function NightSwitch() {
+  const on = useSyncExternalStore(subscribeNight, nightOn)
+
+  return (
+    <>
+      <label className="ipad-switch">
+        <input type="checkbox" role="switch" checked={on} onChange={(e) => setNightOn(e.target.checked)} />
+        Night mode
+      </label>
+      <p className="m">Dim red from sunset to sunrise in the weather city.</p>
+    </>
+  )
+}
+
 export function ThisDevice() {
   const status = useSyncExternalStore(subscribeWakeStatus, wakeStatus)
   const supported = supportsWakeLock()
@@ -61,6 +76,7 @@ export function ThisDevice() {
       {status !== 'off' && <p className="m" role="status">{messages[status]}</p>}
       {status === 'unavailable' && <button type="button" onClick={() => void acquireWakeLock()}>Try again</button>}
       <ChimeSwitch />
+      <NightSwitch />
     </div>
   )
 }

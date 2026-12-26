@@ -791,6 +791,15 @@ export const slices = {
           "end": 1795737600,
           "allDay": true
         }
+      ],
+      "tomorrow": [
+        {
+          "id": "EK:99887766-5544-4332-8110-FFEEDDCCBBAA",
+          "title": "Planning",
+          "start": 1795773600,
+          "end": 1795777200,
+          "allDay": false
+        }
       ]
     }
   } satisfies CalendarSliceEnvelope,

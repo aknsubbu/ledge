@@ -32,6 +32,10 @@
                 "deny",
                 "allowSession"
               ]
+            },
+            "note": {
+              "type": "string",
+              "maxLength": 500
             }
           }
         },
