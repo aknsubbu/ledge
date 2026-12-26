@@ -19,6 +19,8 @@
 | With Mac notifications on and the Ledge window in front, a permission request still shows a banner | By hand. Pending. |
 | Allow for this session, with a real Claude session: tap it for a command, then ask for the same command again, and it runs without asking. Repeat with a file edit. A new session asks again, and no settings file has changed | By hand. Pending. |
 | On the real iPad: the banner and the AI badge appear for a waiting request on each screen, and a side-by-side file edit is readable and scrolls | By hand. Pending. |
+| On the real iPad: grab the Mac screen, mark it up and send it to Claude, then ask it to read a line of small text. Repeat with the grab set to each display | By hand. Pending. |
+| On the real iPad with Apple Pencil: a Pencil tap and a finger tap each leave a dot, and writing with the palm resting on the screen leaves no stray lines or dots | By hand. Pending. |
 | Lock the iPad and time how long the Mac window takes to say no iPad is connected. If it lags badly, the page should close its stream while hidden | By hand. Pending. |
 
 Run packaging fixtures with an isolated signed bundle.

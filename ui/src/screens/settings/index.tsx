@@ -3,24 +3,40 @@ import { StatusGate } from '../../components/StatusGate'
 import { useSlice } from '../../store/store'
 import { useUi } from '../../store/ui'
 import { useSettingsDraft } from './draft'
+import { ThisDevice } from './ipad/ThisDevice'
 import { sections } from './sections'
 import { useSettingsReadOnly } from './sections/shared'
 import './settings.css'
 
 export default function Screen() {
   const settings = useSlice('settings')
+  // The Mac refuses every settings change from a paired device, so it gets only what is its own.
+  const paired = useSettingsReadOnly()
   return (
     <section id="settings" className="on" data-screen="settings">
-      <StatusGate slice={settings} label="Settings">
-        {() => <SettingsBody />}
-      </StatusGate>
+      {paired ? <PairedSettings /> : (
+        <StatusGate slice={settings} label="Settings">
+          {() => <SettingsBody />}
+        </StatusGate>
+      )}
     </section>
+  )
+}
+
+function PairedSettings() {
+  return (
+    <div className="settings-paired">
+      <h1>Settings</h1>
+      <div className="ipad-access">
+        <ThisDevice />
+        <p className="m">Change other settings on the Mac.</p>
+      </div>
+    </div>
   )
 }
 
 function SettingsBody() {
   const d = useSettingsDraft()
-  const readOnly = useSettingsReadOnly()
   const permissions = useSlice('permissions')
   const blocked = permissions.data?.items.filter((p) => p.state === 'denied').length ?? 0
   const [selected, select] = useState(sections[0]!)
@@ -41,7 +57,7 @@ function SettingsBody() {
   const title = useRef<HTMLHeadingElement>(null)
   const currentButton = useRef<HTMLButtonElement>(null)
   const { Component } = selected
-  const status = readOnly ? 'Change settings on the Mac' : d.saving ? 'Saving…' :
+  const status = d.saving ? 'Saving…' :
     d.dirty ? (d.errors.length ? 'Unsaved changes · Check highlighted fields' : 'Unsaved changes') : 'All changes saved'
 
   return (
@@ -86,7 +102,7 @@ function SettingsBody() {
         </header>
         <div className="category-body" key={selected.id}>
           <fieldset data-section={selected.id} className="settings-fields" aria-label={selected.title}
-            disabled={d.saving || (readOnly && selected.id !== 'ipad')}>
+            disabled={d.saving}>
             <Component d={d} />
           </fieldset>
         </div>
@@ -98,8 +114,8 @@ function SettingsBody() {
         >
           {status}
         </span>
-        <button type="button" disabled={readOnly || !d.dirty || d.saving} onClick={d.discard}>Discard</button>
-        <button type="button" className="save-primary" disabled={readOnly || !d.dirty || d.saving || d.errors.length > 0}
+        <button type="button" disabled={!d.dirty || d.saving} onClick={d.discard}>Discard</button>
+        <button type="button" className="save-primary" disabled={!d.dirty || d.saving || d.errors.length > 0}
           onClick={() => void d.save()}>Save</button>
       </footer>
     </div>

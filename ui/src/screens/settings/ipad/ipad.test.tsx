@@ -35,6 +35,18 @@ function renderAccess(data = lanFixture(), config = settings()) {
   return view
 }
 
+// A paired device's lan slice carries no port, and its Settings is one screen with no categories.
+const renderPaired = (scope = 'control', settingsEnv = fx('settings')) => {
+  const appinfo = fx('appinfo')
+  return renderScreen(<><SettingsScreen /><Toast /></>, {
+    slices: {
+      settings: settingsEnv,
+      appinfo: { ...appinfo, data: { ...(appinfo.data as object), client: { kind: 'lan', scope } } },
+      lan: { ...fx('lan'), data: { enabled: true } },
+    },
+  })
+}
+
 test('each listener URL can be copied', async () => {
   const clipboard = { writeText: vi.fn().mockResolvedValue(undefined) }
   const previous = Object.getOwnPropertyDescriptor(navigator, 'clipboard')
@@ -168,11 +180,11 @@ test('shows a listener failure and leaves its configuration available', () => {
 test('HTTP shows an honest disabled switch and iPad guidance without using media', async () => {
   const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue()
   localStorage.setItem('ledge.keepawake.video', 'true')
-  const { actCalls } = renderAccess({ enabled: true })
+  const { actCalls } = renderPaired()
   expect(screen.queryByRole('switch', { name: 'iPad access' })).toBeNull()
   expect(screen.queryByRole('button', { name: 'Pair a device' })).toBeNull()
   expect(screen.queryByText('Paired devices')).toBeNull()
-  expect(screen.getByText('Pairing and devices are managed on the Mac.')).toBeTruthy()
+  expect(screen.getByText('Change other settings on the Mac.')).toBeTruthy()
   const toggle = screen.getByRole('switch', { name: 'Keep screen on' }) as HTMLInputElement
   expect(toggle.disabled).toBe(true)
   expect(toggle.checked).toBe(false)
@@ -188,13 +200,10 @@ test('retry after native denial uses only the screen lock API', async () => {
   const request = vi.fn().mockRejectedValueOnce(new Error('denied'))
     .mockResolvedValue(Object.assign(new EventTarget(), { released: false, release: vi.fn(async () => {}) }))
   vi.stubGlobal('navigator', { wakeLock: { request } })
-  renderAccess({ enabled: true })
+  renderPaired()
   await flush(async () => fireEvent.click(screen.getByRole('switch', { name: 'Keep screen on' })))
   expect(screen.getByText(/screen may lock/i)).toBeTruthy()
   await flush(async () => fireEvent.click(screen.getByRole('button', { name: 'Try again' })))
-  expect(screen.getByText('Screen Wake Lock active')).toBeTruthy()
-  openCategory('City')
-  openCategory('iPad access')
   expect(screen.getByText('Screen Wake Lock active')).toBeTruthy()
   expect(request).toHaveBeenCalledTimes(2)
   expect(play).not.toHaveBeenCalled()
@@ -202,26 +211,26 @@ test('retry after native denial uses only the screen lock API', async () => {
   expect(localStorage.getItem('ledge.keepawake')).toBe('false')
 })
 
-test('the real Settings screen leaves the iPad switch usable without enabling Mac fields', async () => {
+test.each(['view', 'control'])('a %s iPad sees only its own switches, none of the Mac settings', async (scope) => {
   const sentinel = Object.assign(new EventTarget(), { released: false, release: vi.fn(async () => {}) })
   vi.stubGlobal('navigator', { wakeLock: { request: async () => sentinel } })
-  const appinfo = fx('appinfo')
-  const { actCalls } = renderScreen(<SettingsScreen />, {
-    slices: {
-      settings: fx('settings'),
-      appinfo: { ...appinfo, data: { ...(appinfo.data as object), client: { kind: 'lan', scope: 'view' } } },
-      lan: { ...fx('lan'), data: { enabled: true } },
-    },
-  })
-  openCategory('iPad access')
+  const { actCalls } = renderPaired(scope)
+  expect(screen.queryByRole('navigation', { name: 'Settings categories' })).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Save' })).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Discard' })).toBeNull()
+  expect(screen.queryAllByRole('checkbox')).toEqual([])
+  expect(screen.getAllByRole('switch')).toHaveLength(2)
+  expect(screen.getByText('Change other settings on the Mac.')).toBeTruthy()
   const toggle = screen.getByRole('switch', { name: 'Keep screen on' })
-  expect(toggle.matches(':disabled')).toBe(false)
-  expect(screen.getByRole('button', { name: 'Save' }).matches(':disabled')).toBe(true)
   await flush(async () => fireEvent.click(toggle))
   expect(screen.getByText('Screen Wake Lock active')).toBeTruthy()
-  openCategory('City')
-  expect(screen.getByLabelText('Weather city').matches(':disabled')).toBe(true)
   expect(actCalls).toEqual([])
+})
+
+test('the iPad switches still work when the Mac settings cannot be read', () => {
+  renderPaired('control', { rev: 1, status: 'denied', message: 'Settings unavailable', updatedAt: 1 })
+  expect(screen.getByRole('switch', { name: 'Chime' })).toBeTruthy()
+  expect(screen.queryByText('Settings unavailable')).toBeNull()
 })
 
 test('discarding from another category clears HTTPS edits', () => {
@@ -258,22 +267,10 @@ test('saving a dirty Settings form preserves display and HTTPS changes received 
   })
 })
 
-function renderPairedDevice() {
-  const appinfo = fx('appinfo')
-  renderScreen(<SettingsScreen />, {
-    slices: {
-      settings: fx('settings'),
-      appinfo: { ...appinfo, data: { ...(appinfo.data as object), client: { kind: 'lan', scope: 'control' } } },
-      lan: { ...fx('lan'), data: { enabled: true } },
-    },
-  })
-  openCategory('iPad access')
-}
-
 test('a paired iPad chimes unless it is switched off', () => {
   Object.defineProperty(navigator, 'audioSession', { configurable: true, value: { type: 'auto' } })
   vi.stubGlobal('AudioContext', class {})
-  renderPairedDevice()
+  renderPaired()
   const toggle = screen.getByRole('switch', { name: 'Chime' }) as HTMLInputElement
   expect(toggle.disabled).toBe(false)
   expect(toggle.checked).toBe(true)
@@ -285,7 +282,7 @@ test('a paired iPad chimes unless it is switched off', () => {
 })
 
 test('the chime is unavailable where it would interrupt other audio', () => {
-  renderPairedDevice()
+  renderPaired()
   const toggle = screen.getByRole('switch', { name: 'Chime' }) as HTMLInputElement
   expect(toggle.disabled).toBe(true)
   expect(toggle.checked).toBe(false)

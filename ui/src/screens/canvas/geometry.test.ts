@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { fitImage, pressureToWidth } from './geometry'
+import { pressureToWidth } from './geometry'
 import { SnapshotStack } from './SnapshotStack'
 
 describe('pressureToWidth', () => {
@@ -8,18 +8,6 @@ describe('pressureToWidth', () => {
     expect(pressureToWidth({ pointerType: 'pen', pressure: 0 })).toBe(2.5)
     expect(pressureToWidth({ pointerType: 'mouse', pressure: 0.5 })).toBe(2.5)
     expect(pressureToWidth({ pointerType: 'touch', pressure: 1 })).toBe(2.5)
-  })
-})
-
-describe('fitImage', () => {
-  test('wide image is letterboxed vertically', () => {
-    expect(fitImage(2000, 1000, 1004, 570)).toEqual({ x: 0, y: 34, w: 1004, h: 502 })
-  })
-  test('tall image is pillarboxed and centred', () => {
-    const r = fitImage(500, 1000, 1004, 570)
-    expect(r.h).toBe(570)
-    expect(r.x).toBeCloseTo((1004 - 285) / 2, 5)
-    expect(r.y).toBe(0)
   })
 })
 

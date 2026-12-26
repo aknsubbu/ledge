@@ -476,27 +476,6 @@ describe('Settings screen', () => {
     expect(screen.queryByRole('button', { name: 'Save' })).toBeNull()
   })
 
-  it.each(['view', 'control'])('shows live hook status on a %s iPad without an installer call', async (scope) => {
-    const appinfo = fx('appinfo', 'lan-view')
-    const data = { ...appinfo.data as object, client: { kind: 'lan', scope } }
-    const { container, actCalls } = mount({
-      slices: slices({ appinfo: { ...appinfo, data }, lan: fx('lan', 'lan-client-view') }),
-    })
-    openCategory('AI tools')
-    await flush()
-    const row = (agent: string) => within(container.querySelector(`[data-agent="${agent}"]`) as HTMLElement)
-    expect(row('claude').getByText('Connected')).toBeTruthy()
-    expect(row('codex').getByText('Connected')).toBeTruthy()
-    expect(row('grok').getByText('Not connected')).toBeTruthy()
-    expect(row('claude').getByRole('button', { name: 'Disconnect' }).matches(':disabled')).toBe(true)
-    rtlAct(() => useStore.setState((state) => ({
-      slices: { ...state.slices, appinfo: { ...appinfo, data: { ...data, agentConnections: { codex: false } } } },
-    })))
-    expect(row('codex').getByText('Not connected')).toBeTruthy()
-    expect(row('grok').getByText('Check on Mac')).toBeTruthy()
-    expect(actCalls).toEqual([])
-  })
-
   it('can retry a failed Mac status check without opening an install diff', async () => {
     let offline = true
     const { container } = mount({ slices: slices(), respond: (name) => offline
@@ -511,28 +490,6 @@ describe('Settings screen', () => {
     expect(row.getByText('Connected')).toBeTruthy()
     expect(row.queryByRole('alert')).toBeNull()
     expect(container.querySelector('pre')).toBeNull()
-  })
-
-  it('lanClientIsReadOnly', async () => {
-    const appinfo = fx('appinfo')
-    ;(appinfo.data as { client: unknown }).client = { kind: 'lan', scope: 'control' }
-    const { actCalls } = mount({ slices: slices({ appinfo }), respond: responder() })
-    await flush()
-    expect(screen.getByText('Change settings on the Mac')).toBeTruthy()
-    openCategory('Countdown')
-    expect(screen.getByLabelText('Countdown date').matches(':disabled')).toBe(true)
-    expect(screen.getByLabelText('Countdown label').matches(':disabled')).toBe(true)
-    expect(names(actCalls)).not.toContain('claude.install.preview')
-    openCategory('Approval')
-    expect((screen.getByLabelText('Approval timeout (seconds)') as HTMLInputElement).disabled).toBe(true)
-    expect((screen.getByLabelText('When the timeout passes') as HTMLSelectElement).disabled).toBe(true)
-    expect((screen.getByRole('button', { name: 'Save' }) as HTMLButtonElement).disabled).toBe(true)
-    openCategory('AI tools')
-    expect((screen.getByRole('button', { name: 'Connect to Claude Code' }) as HTMLButtonElement).disabled).toBe(true)
-    openCategory('City')
-    expect((screen.getByLabelText('Weather city') as HTMLSelectElement).disabled).toBe(true)
-    openCategory('Permissions')
-    expect((within(screen.getByTestId('perm-accessibility')).getByRole('button', { name: 'Open Settings' }) as HTMLButtonElement).disabled).toBe(true)
   })
 
   const picker = () => screen.getByLabelText('Weather city') as HTMLSelectElement

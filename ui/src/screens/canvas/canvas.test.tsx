@@ -2,6 +2,7 @@ import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import type { Session } from '../../contract'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
+import { fmtDuration } from '../../lib/format'
 import { fx, renderScreen } from '../../test/harness'
 import { useToast } from '../../store/store'
 import type { RawEnvelope } from '../../store/types'
@@ -19,8 +20,8 @@ let ctx: Record<string, any>
 let out: Record<string, any>
 
 function makeCtx() {
-  let n = 0
   return {
+    imageSmoothingQuality: '',
     lineWidth: 1,
     strokeStyle: '',
     fillStyle: '',
@@ -33,8 +34,6 @@ function makeCtx() {
     stroke: vi.fn(),
     clearRect: vi.fn(),
     drawImage: vi.fn(),
-    putImageData: vi.fn(),
-    getImageData: vi.fn(() => ({ id: ++n, width: W, height: H, data: new Uint8ClampedArray(4) })),
   }
 }
 
@@ -75,23 +74,34 @@ test('pointerDragStrokesAndUsesPenPressure', () => {
   expect(ctx.stroke).toHaveBeenCalled()
 })
 
+const drag = (from: number, to: number) => {
+  const cv = canvasEl()
+  fireEvent.pointerDown(cv, { pointerType: 'mouse', clientX: from, clientY: from })
+  fireEvent.pointerMove(cv, { pointerType: 'mouse', clientX: to, clientY: to })
+  fireEvent.pointerUp(cv, { pointerType: 'mouse', clientX: to, clientY: to })
+}
+
+// Where the lines painted by the next repaint end.
+function repaintedBy(button: string) {
+  ctx.lineTo.mockClear()
+  fireEvent.click(screen.getByRole('button', { name: button }))
+  return ctx.lineTo.mock.calls
+}
+
 test('clearEmptiesCanvasAndIsUndoable', () => {
   renderScreen(<Canvas />, { slices: { claude: fx('claude') }, now: NOW })
-  fireEvent.click(screen.getByRole('button', { name: 'Clear' }))
+  drag(1, 5)
+  expect(repaintedBy('Clear')).toEqual([])
   expect(ctx.clearRect).toHaveBeenCalledWith(0, 0, W, H)
-  fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
-  expect(ctx.putImageData).toHaveBeenCalledTimes(1)
+  expect(repaintedBy('Undo')).toEqual([[5, 5]])
 })
 
-test('undoRestoresPreviousImageData', () => {
+test('undo takes away the last stroke and keeps the ones before it', () => {
   renderScreen(<Canvas />, { slices: { claude: fx('claude') }, now: NOW })
-  const cv = canvasEl()
-  // The snapshot taken before the stroke is the first getImageData call.
-  fireEvent.pointerDown(cv, { pointerType: 'mouse', clientX: 1, clientY: 1 })
-  fireEvent.pointerMove(cv, { pointerType: 'mouse', clientX: 5, clientY: 5 })
-  fireEvent.pointerUp(cv, { pointerType: 'mouse', clientX: 5, clientY: 5 })
-  fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
-  expect(ctx.putImageData).toHaveBeenCalledWith(expect.objectContaining({ id: 1 }), 0, 0)
+  drag(1, 5)
+  drag(10, 20)
+  expect(repaintedBy('Undo')).toEqual([[5, 5]])
+  expect(repaintedBy('Undo')).toEqual([])
 })
 
 test('a grab whose picture cannot be loaded says so', async () => {
@@ -112,17 +122,23 @@ test('a grab whose picture cannot be loaded says so', async () => {
   expect(ctx.drawImage).not.toHaveBeenCalled()
 })
 
-test('grabCallsCaptureThenDrawsImage', async () => {
+async function grabPicture(naturalWidth: number, naturalHeight: number) {
   class FakeImage {
     onload: (() => void) | null = null
-    naturalWidth = 2000
-    naturalHeight = 1000
+    naturalWidth = naturalWidth
+    naturalHeight = naturalHeight
     set src(_v: string) {
       queueMicrotask(() => this.onload?.())
     }
   }
   vi.stubGlobal('Image', FakeImage)
-  const { actCalls } = renderScreen(<Canvas />, {
+  ctx.drawImage.mockClear()
+  fireEvent.click(screen.getByRole('button', { name: 'Grab Mac screen' }))
+  await waitFor(() => expect(ctx.drawImage).toHaveBeenCalled())
+}
+
+const renderWithGrab = () =>
+  renderScreen(<Canvas />, {
     slices: { claude: fx('claude') },
     now: NOW,
     respond: (name) =>
@@ -130,16 +146,105 @@ test('grabCallsCaptureThenDrawsImage', async () => {
         ? { ok: true, data: { path: '/c/x.png', url: '/api/assets/capture/x.png' } }
         : { ok: true },
   })
-  fireEvent.click(screen.getByRole('button', { name: 'Grab Mac screen' }))
-  await waitFor(() => expect(ctx.drawImage).toHaveBeenCalledWith(expect.anything(), 0, 34, 1004, 502))
+
+const size = () => [canvasEl().width, canvasEl().height]
+
+test('a grab keeps the screen at its own size', async () => {
+  const { actCalls } = renderWithGrab()
+  await grabPicture(2560, 1440)
   expect(actCalls.map((a) => a.name)).toContain('capture.screen')
-  expect(ctx.clearRect).toHaveBeenCalledWith(0, 0, W, H)
-  expect(ctx.getImageData).toHaveBeenCalled()
+  expect(size()).toEqual([2560, 1440])
+  expect(ctx.drawImage).toHaveBeenCalledWith(expect.anything(), 0, 0, 2560, 1440)
+})
+
+test('a screen larger than Claude keeps is shrunk in proportion', async () => {
+  renderWithGrab()
+  await grabPicture(3024, 1964)
+  const [w, h] = size()
+  expect(w).toBeGreaterThan(2300)
+  expect(w).toBeLessThanOrEqual(2576)
+  // Claude counts 28px squares and keeps at most 4784 of them.
+  expect(Math.ceil(w! / 28) * Math.ceil(h! / 28)).toBeLessThanOrEqual(4784)
+  expect(w! / h!).toBeCloseTo(3024 / 1964, 2)
+})
+
+test('a tall screen is not squeezed into the wide sheet', async () => {
+  renderWithGrab()
+  await grabPicture(1080, 1920)
+  expect(size()).toEqual([1080, 1920])
+  // The stylesheet fits the sheet to the card from these.
+  expect(canvasEl().style.getPropertyValue('--w')).toBe('1080')
+  expect(canvasEl().style.getPropertyValue('--h')).toBe('1920')
+})
+
+test('Clear gives back the blank sheet, and Undo brings the grab back', async () => {
+  renderWithGrab()
+  await grabPicture(2560, 1440)
+  fireEvent.click(screen.getByRole('button', { name: 'Clear' }))
+  expect(size()).toEqual([W, H])
+  ctx.drawImage.mockClear()
+  fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+  expect(size()).toEqual([2560, 1440])
+  expect(ctx.drawImage).toHaveBeenCalledWith(expect.anything(), 0, 0, 2560, 1440)
+})
+
+test('undoing a grab restores the blank sheet and what was drawn on it', async () => {
+  renderWithGrab()
+  drag(1, 5)
+  await grabPicture(2560, 1440)
+  ctx.drawImage.mockClear()
+  expect(repaintedBy('Undo')).toEqual([[5, 5]])
+  expect(size()).toEqual([W, H])
+  expect(ctx.drawImage).not.toHaveBeenCalled()
+})
+
+test('a grab ends the stroke in progress, so no line carries onto the new picture', async () => {
+  renderWithGrab()
+  fireEvent.pointerDown(canvasEl(), { pointerType: 'mouse', clientX: 1, clientY: 1 })
+  await grabPicture(2560, 1440)
+  ctx.stroke.mockClear()
+  fireEvent.pointerMove(canvasEl(), { pointerType: 'mouse', clientX: 9, clientY: 9 })
+  expect(ctx.stroke).not.toHaveBeenCalled()
+})
+
+test('pen width is a size on screen, however many pixels the picture has', () => {
+  renderScreen(<Canvas />, { slices: { claude: fx('claude') }, now: NOW })
+  // Shown at half its own size, so each screen pixel is two of the picture's.
+  vi.spyOn(canvasEl(), 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, W / 2, H / 2))
+  drag(1, 5)
+  expect(ctx.lineWidth).toBe(5)
+  expect(ctx.lineTo).toHaveBeenCalledWith(10, 10)
+})
+
+test('a picture too large for the Mac is sent smaller instead of being refused', async () => {
+  const widths: number[] = []
+  vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockImplementation(function (this: HTMLCanvasElement) {
+    widths.push(this.width)
+    return `data:image/png;base64,${this.width >= W ? 'A'.repeat(14_000_000) : 'AAAA'}`
+  })
+  const { actCalls } = renderScreen(<Canvas />, { slices: { claude: fx('claude') }, now: NOW })
+  fireEvent.click(screen.getByRole('button', { name: 'Copy to Mac' }))
+  await waitFor(() => expect(actCalls).toHaveLength(1))
+  expect(actCalls[0]!.params).toEqual({ pngBase64: 'AAAA' })
+  expect(widths).toEqual([W, 753])
 })
 
 test('canvas only offers Claude sessions as image destinations', () => {
   renderScreen(<Canvas />, { slices: { claude: fx('claude', 'codex') }, now: NOW })
   expect(sendButtons().map((b) => b.textContent)).toEqual(['Send to docs'])
+})
+
+test('sessions that share a name say what each last did, and the others stay as they are', () => {
+  const env = fx('claude')
+  const sessions = (env.data as { sessions: Session[] }).sessions
+  renderScreen(<Canvas />, { slices: { claude: env }, now: NOW })
+  const quiet = sessions.find((s) => s.project === 'ledge' && !s.activity)!
+  expect(sendButtons().map((b) => [...b.childNodes].map((n) => n.textContent).join('').trim())).toContain('Send to dotfiles')
+  expect(sendButtons().map((b) => b.querySelector('.send-what')?.textContent ?? null)).toEqual(
+    sessions.map((s) =>
+      s.project !== 'ledge' ? null : s === quiet ? `started ${fmtDuration(NOW - s.startedAt)} ago` : s.activity,
+    ),
+  )
 })
 
 test('sendDisabledWithReasonWhenNoCanInject', () => {
@@ -230,7 +335,6 @@ test('navigating away and back preserves the drawn canvas and its undo history',
   fireEvent.pointerDown(drawing, { clientX: 5, clientY: 5 })
   fireEvent.pointerMove(drawing, { clientX: 10, clientY: 10 })
   fireEvent.pointerUp(drawing)
-  const beforeStroke = ctx.getImageData.mock.results[0]!.value
 
   fireEvent.click(screen.getByRole('button', { name: 'AI' }))
   await waitFor(() => expect(screen.queryByRole('button', { name: 'Grab Mac screen' })).toBeNull())
@@ -238,8 +342,81 @@ test('navigating away and back preserves the drawn canvas and its undo history',
   await screen.findByRole('button', { name: 'Grab Mac screen' })
   expect(canvasEl()).toBe(drawing)
   expect(ctx.clearRect).not.toHaveBeenCalled()
-  fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
-  expect(ctx.putImageData).toHaveBeenCalledWith(beforeStroke, 0, 0)
+  expect(repaintedBy('Undo')).toEqual([])
+  expect(ctx.clearRect).toHaveBeenCalledWith(0, 0, W, H)
+})
+
+const touch = (type: 'Down' | 'Move' | 'Up' | 'Cancel', pointerId: number, pointerType: string, at: number) =>
+  fireEvent[`pointer${type}`](canvasEl(), { pointerId, pointerType, clientX: at, clientY: at })
+
+test('a tap leaves a dot, and Undo takes it away', () => {
+  renderScreen(<Canvas />, { slices: { claude: fx('claude') }, now: NOW })
+  touch('Down', 1, 'touch', 7)
+  expect(ctx.stroke).not.toHaveBeenCalled()
+  touch('Up', 1, 'touch', 7)
+  expect(ctx.stroke).toHaveBeenCalledTimes(1)
+  expect(ctx.moveTo).toHaveBeenCalledWith(7, 7)
+  // A line of no length paints nothing.
+  expect(ctx.lineTo.mock.calls[0]![0]).toBeGreaterThan(7)
+  expect(ctx.lineTo.mock.calls[0]![0]).toBeLessThan(7.1)
+  expect(repaintedBy('Undo')).toEqual([])
+})
+
+test('a Pencil tap that only changes pressure still leaves its dot', () => {
+  renderScreen(<Canvas />, { slices: { claude: fx('claude') }, now: NOW })
+  const at = { pointerId: 1, pointerType: 'pen', clientX: 7, clientY: 7 }
+  fireEvent.pointerDown(canvasEl(), { ...at, pressure: 0.2 })
+  fireEvent.pointerMove(canvasEl(), { ...at, pressure: 0.6 })
+  fireEvent.pointerUp(canvasEl(), { ...at, pressure: 0 })
+  // Every stretch painted has some length, or nothing would show.
+  for (const [x] of ctx.lineTo.mock.calls) expect(x).toBeGreaterThan(7)
+  expect(ctx.stroke).toHaveBeenCalled()
+  expect(repaintedBy('Undo')).toEqual([])
+})
+
+test('a pen lift that never arrives does not stop the next stroke', () => {
+  renderScreen(<Canvas />, { slices: { claude: fx('claude') }, now: NOW })
+  touch('Down', 1, 'touch', 1)
+  fireEvent.lostPointerCapture(canvasEl(), { pointerId: 1 })
+  touch('Down', 2, 'touch', 20)
+  touch('Move', 2, 'touch', 30)
+  expect(ctx.lineTo.mock.calls).toEqual([[30, 30]])
+})
+
+test('a second contact draws nothing while one is drawing', () => {
+  renderScreen(<Canvas />, { slices: { claude: fx('claude') }, now: NOW })
+  touch('Down', 1, 'touch', 1)
+  touch('Down', 2, 'touch', 50)
+  touch('Move', 2, 'touch', 60)
+  touch('Up', 2, 'touch', 60)
+  expect(ctx.stroke).not.toHaveBeenCalled()
+  touch('Move', 1, 'touch', 5)
+  expect(ctx.moveTo.mock.calls).toEqual([[1, 1]])
+  expect(ctx.lineTo.mock.calls).toEqual([[5, 5]])
+})
+
+test('the Pencil takes over from a palm, and what the palm drew is taken back', () => {
+  renderScreen(<Canvas />, { slices: { claude: fx('claude') }, now: NOW })
+  drag(100, 110)
+  touch('Down', 1, 'touch', 1)
+  touch('Move', 1, 'touch', 5)
+  ctx.lineTo.mockClear()
+  touch('Down', 2, 'pen', 30)
+  // The sheet is repainted without the palm's mark.
+  expect(ctx.lineTo.mock.calls).toEqual([[110, 110]])
+  touch('Move', 1, 'touch', 9)
+  touch('Move', 2, 'pen', 40)
+  touch('Up', 2, 'pen', 40)
+  expect(repaintedBy('Undo')).toEqual([[110, 110]])
+})
+
+test('a contact the iPad cancels leaves no dot and no extra Undo step', () => {
+  renderScreen(<Canvas />, { slices: { claude: fx('claude') }, now: NOW })
+  drag(100, 110)
+  touch('Down', 1, 'touch', 7)
+  touch('Cancel', 1, 'touch', 7)
+  expect(ctx.stroke).toHaveBeenCalledTimes(1)
+  expect(repaintedBy('Undo')).toEqual([])
 })
 
 const ink = (name: string) => screen.getByRole('button', { name: `${name} ink` })
@@ -307,7 +484,7 @@ test('copy puts a picture with a solid background on the Mac clipboard and says 
   expect(actCalls.map((a) => [a.name, a.params])).toEqual([['clipboard.copyImage', { pngBase64: 'AAAA' }]])
   expect(out.fillStyle).toBe('#f2f2f7')
   expect(out.fillRect).toHaveBeenCalledWith(0, 0, W, H)
-  expect(out.drawImage).toHaveBeenCalledWith(canvasEl(), 0, 0)
+  expect(out.drawImage).toHaveBeenCalledWith(canvasEl(), 0, 0, W, H)
   // Background first, or it would paint over the drawing.
   expect(out.fillRect.mock.invocationCallOrder[0]).toBeLessThan(out.drawImage.mock.invocationCallOrder[0])
 })

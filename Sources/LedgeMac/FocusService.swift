@@ -83,7 +83,7 @@ private actor FocusEngine {
     private static let shortcutsExe = "/usr/bin/shortcuts"
     private static let commandTimeout: TimeInterval = 10
     private static let refreshInterval: Duration = .seconds(60)
-    private static let unconfiguredMessage = "Set Focus shortcut names in Settings"
+    private static let unconfiguredMessage = "Set Focus shortcut names in Settings on the Mac"
 
     private let runner: CommandRunning
     private let settings: FocusSettingsReading
