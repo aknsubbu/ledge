@@ -39,6 +39,10 @@ enum ShimBinary {
     }
 }
 
+/// A shim that has not waited for anything is done well within this, even on a busy machine, where starting the
+/// program alone can take a quarter of a second. The real latency budgets are measured by `scripts/perf.sh`.
+let promptExit: TimeInterval = 1.5
+
 struct ShimResult {
     var status: Int32
     var stdout: Data

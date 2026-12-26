@@ -41,7 +41,7 @@ import Testing
         try HookBinaryTests().withServer(.silent) { server, dir in
             let result = try ShimProcess.run("ledge-hook", args: ["Stop", "--agent", "codex", "--wait", "2"],
                                              env: ShimProcess.env(home: dir), stdin: HookBinaryTests.stopPayload)
-            #expect(result.elapsed < 0.5)
+            #expect(result.elapsed < promptExit)   // well short of the 2 s it was told it may wait
             #expect(result.stdout.isEmpty && result.stderr.isEmpty)
             #expect(server.waitForRequests(1))
         }
@@ -117,6 +117,7 @@ import Testing
         try HookBinaryTests().withServer(.closeAfterRequest) { server, dir in
             let output = try run("grok", dir, stdin: Self.grok())
             #expect(output == Self.grokNone)
+            #expect(server.waitForRequests(1))
             #expect(server.requests.count == 1)
         }
     }
@@ -136,6 +137,7 @@ import Testing
         try HookBinaryTests().withServer(.reply(status: 200, body: Self.allow, delay: 0.5)) { server, dir in
             let output = try run("grok", dir, stdin: Self.grok(), wait: "0.1")
             #expect(output == Self.grokNone)
+            #expect(server.waitForRequests(1))
             #expect(server.requests.count == 1)
         }
     }
@@ -206,6 +208,7 @@ import Testing
         try HookBinaryTests().withServer(.reply(status: 200, body: #"{"decision":"allow"}"#, delay: 0)) { server, dir in
             let output = try run("codex", dir, stdin: Data(payload.utf8))
             #expect(output == HookBinaryTests.allowJSON)
+            #expect(server.waitForRequests(1))
             #expect(server.requests.count == 1)
         }
     }
@@ -251,6 +254,7 @@ import Testing
             let outModeNull = try run("grok", dir, stdin: Data(modeAndNullDisagree.utf8))
             #expect(outModeNull == denied)
 
+            #expect(server.waitForRequests(5))
             #expect(server.requests.count == 5)
         }
     }

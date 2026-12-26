@@ -46,9 +46,16 @@ struct ClaudeIngestTests {
             process.waitUntilExit()
             #expect(process.terminationStatus == 0)
             #expect(output.fileHandleForReading.readDataToEndOfFile().isEmpty)
-            await ingest.shared.registry.flush()
-            let data = try #require(await hub.snapshot()["claude"]?.data)
-            let slice = try JSONDecoder().decode(ClaudeSlice.self, from: JSONEncoder().encode(data))
+            // The hook waits only 20 ms for a reply to these events, so it can exit before the app has taken one in.
+            let deadline = ContinuousClock.now + .seconds(3)
+            var slice: ClaudeSlice
+            repeat {
+                await ingest.shared.registry.flush()
+                let data = try #require(await hub.snapshot()["claude"]?.data)
+                slice = try JSONDecoder().decode(ClaudeSlice.self, from: JSONEncoder().encode(data))
+                if slice.sessions.first?.status == expected { break }
+                try await Task.sleep(for: .milliseconds(5))
+            } while ContinuousClock.now < deadline
             #expect(slice.approvals.isEmpty)
             if let expected {
                 let card = try #require(slice.sessions.first)

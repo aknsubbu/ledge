@@ -26,29 +26,29 @@ import LedgeProto
 
     // MARK: bounds
 
-    @Test func testNoSocketExitsZeroEmptyUnder250ms() throws {
+    @Test func testNoSocketExitsZeroEmptyPromptly() throws {
         try withServer(.missing) { _, dir in
             let r = try hook(dir, "PermissionRequest", stdin: Self.permPayload)
             #expect(r.stdout.isEmpty)
-            #expect(r.elapsed < 0.250, "elapsed \(r.elapsed)")
+            #expect(r.elapsed < promptExit, "elapsed \(r.elapsed)")
         }
     }
 
-    @Test func testStaleSocketFileExitsZeroEmptyUnder250ms() throws {
+    @Test func testStaleSocketFileExitsZeroEmptyPromptly() throws {
         try withServer(.stale) { s, dir in
             #expect(FileManager.default.fileExists(atPath: s.socketPath))
             let r = try hook(dir, "PermissionRequest", stdin: Self.permPayload)
             #expect(r.stdout.isEmpty)
-            #expect(r.elapsed < 0.250, "elapsed \(r.elapsed)")
+            #expect(r.elapsed < promptExit, "elapsed \(r.elapsed)")
         }
     }
 
-    @Test func testAcceptingButSilentNonDecisionEventReturnsUnder250ms() throws {
+    @Test func testAcceptingButSilentNonDecisionEventReturnsPromptly() throws {
         // AMENDED (S5): waits at most 20 ms for the reply (exact timing is ShimIOTests.testNonDecisionEventTimesOutAt20ms)
         try withServer(.silent) { s, dir in
             let r = try hook(dir, "Stop", stdin: Self.stopPayload)
             #expect(r.stdout.isEmpty)
-            #expect(r.elapsed < 0.250, "elapsed \(r.elapsed)")
+            #expect(r.elapsed < promptExit, "elapsed \(r.elapsed)")
             #expect(s.waitForRequests(1))
         }
     }
@@ -58,6 +58,7 @@ import LedgeProto
             let r = try hook(dir, "PermissionRequest", stdin: Self.permPayload, extra: ["LEDGE_HOOK_MAX_WAIT": "0.3"])
             #expect(r.stdout.isEmpty)
             #expect(r.elapsed >= 0.3 && r.elapsed < 1.0, "elapsed \(r.elapsed)")
+            #expect(s.waitForRequests(1))
             #expect(s.requests.count == 1)
         }
     }
@@ -67,6 +68,7 @@ import LedgeProto
             let r = try hook(dir, "PermissionRequest", stdin: Self.permPayload, extra: ["LEDGE_HOOK_MAX_WAIT": "5"])
             #expect(r.stdout.isEmpty)
             #expect(r.elapsed < 1.0, "elapsed \(r.elapsed)")
+            #expect(s.waitForRequests(1))
             #expect(s.requests.count == 1)
         }
     }
