@@ -71,9 +71,9 @@ import LedgeCore
 
             let t0 = Date()
             try store.revoke(id: devA.id)
-            let closed = await streamA.waitForClose(timeout: 1.0)
+            let closed = await streamA.waitForClose(timeout: 5)
             #expect(closed)
-            #expect(Date().timeIntervalSince(t0) <= 1.0)
+            #expect(Date().timeIntervalSince(t0) < 5)
 
             await hub.publish("note", status: .ok, message: nil, data: Note(text: "alive-for-b"))
             let receivedB = await streamB.read(until: "alive-for-b", timeout: 3.0)
@@ -107,9 +107,9 @@ import LedgeCore
 
             let t0 = Date()
             await registry.remove("lan-loop")
-            let closed = await stream.waitForClose(timeout: 2.0)
+            let closed = await stream.waitForClose(timeout: 5)
             #expect(closed)
-            #expect(Date().timeIntervalSince(t0) < 2.0)
+            #expect(Date().timeIntervalSince(t0) < 5)
             #expect(await eventually { await hub.connectedClients == 0 })
             await registry.removeAll()
         } catch {

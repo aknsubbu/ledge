@@ -44,29 +44,29 @@ import Foundation
         let r = UDSClient.post(socketPath: s.socketPath, urlPath: "/ingest/hook", body: body, overall: .after(3), replyWait: 0.020)
         let elapsed = Double(Deadline.monotonicNow() - t0) / 1e9
         #expect(r == nil)
-        #expect(elapsed >= 0.018 && elapsed < 1, "elapsed \(elapsed)")
+        #expect(elapsed >= 0.018 && elapsed < promptExit, "elapsed \(elapsed)")
         #expect(s.waitForRequests(1))
         #expect(s.waitForClose())
         let gap = Double(s.closedAt[0] - s.requests[0].receivedAt) / 1e9
         // No lower limit: the server stamps both times, so a late server thread shortens the gap.
-        #expect(gap < 1, "server saw the close \(gap) s after the request")
+        #expect(gap < promptExit, "server saw the close \(gap) s after the request")
     }
 
     @Test func testSingleDeadlineAcrossPhases() throws {
-        // A reply dripping one byte every 10 ms: a per-read timeout would re-arm forever (~600 ms).
+        // A reply dripping one byte every 10 ms: a per-read timeout would re-arm until it all arrived (over 2 s).
         let (s, dir) = try server(.drip(interval: 0.010))
         defer { s.stop(); dir.cleanup() }
         var t0 = Deadline.monotonicNow()
         let r1 = UDSClient.post(socketPath: s.socketPath, urlPath: "/ingest/hook", body: body, overall: .after(0.150), replyWait: 0.020)
         var elapsed = Double(Deadline.monotonicNow() - t0) / 1e9
         #expect(r1 == nil)
-        #expect(elapsed < 0.4, "non-decision elapsed \(elapsed)")
+        #expect(elapsed < promptExit, "non-decision elapsed \(elapsed)")
         // decision wait: one deadline for the whole exchange
         t0 = Deadline.monotonicNow()
         let r2 = UDSClient.post(socketPath: s.socketPath, urlPath: "/ingest/hook", body: body, overall: .after(0.25), replyWait: nil)
         elapsed = Double(Deadline.monotonicNow() - t0) / 1e9
         #expect(r2 == nil)
-        #expect(elapsed >= 0.24 && elapsed < 0.55, "decision elapsed \(elapsed)")
+        #expect(elapsed >= 0.24 && elapsed < promptExit, "decision elapsed \(elapsed)")
     }
 
     @Test func testMissingAndStaleSocketFailFast() throws {
@@ -77,7 +77,7 @@ import Foundation
             let r = UDSClient.post(socketPath: s.socketPath, urlPath: "/ingest/hook", body: body, overall: .after(3), replyWait: nil)
             let elapsed = Double(Deadline.monotonicNow() - t0) / 1e9
             #expect(r == nil)
-            #expect(elapsed < 1, "elapsed \(elapsed)")
+            #expect(elapsed < promptExit, "elapsed \(elapsed)")
         }
     }
 

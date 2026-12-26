@@ -1,9 +1,9 @@
-// Night mode: the screen turns dim red while the sun is down in the weather's city.
+// Night mode: if switched on, the screen turns dim red while the sun is down in the weather's city.
 
 const preferenceKey = 'ledge.night'
 const DAY = 86_400
 
-let memoryPreference = true
+let memoryPreference = false
 const listeners = new Set<() => void>()
 
 /** Counted around the clock, so sun times from an earlier day still give the right answer. */
@@ -14,7 +14,7 @@ export function sunIsDown(now: number, sunrise: number, sunset: number): boolean
 
 export function nightOn(): boolean {
   try {
-    return localStorage.getItem(preferenceKey) !== 'off'
+    return localStorage.getItem(preferenceKey) === 'on'
   } catch {
     return memoryPreference
   }

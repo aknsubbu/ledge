@@ -274,7 +274,8 @@ final class FakeIngestServer: @unchecked Sendable {
         case .silent:
             awaitPeerClose(c, maxSeconds: 3)
         case let .drip(interval):
-            let reply = Array("HTTP/1.1 204 No Content\r\nConnection: close\r\n\r\n".utf8)
+            // Padded so the whole reply takes seconds to arrive, far longer than any limit a test allows.
+            let reply = Array("HTTP/1.1 204 No Content\r\nX-Pad: \(String(repeating: "a", count: 200))\r\nConnection: close\r\n\r\n".utf8)
             for b in reply {
                 var byte = b
                 if Darwin.send(c, &byte, 1, 0) <= 0 { lock.withLock { _closedAt.append(Self.now()) }; return }

@@ -112,11 +112,12 @@ last event today has ended, or on a day with none.
 
 - [ ] Tomorrow's events are listed under **Tomorrow**.
 
-**C2. Night mode.** After sunset in your weather city:
+**C2. Red tint at night.** It is off until you switch it on in **Settings**. After
+sunset in your weather city, switch it on:
 
 - [ ] The screen is dim red, including the request pop-up and the banner.
 - [ ] Scrolling and drawing stay smooth.
-- [ ] **Settings → Night mode** turns it off and on at once.
+- [ ] **Settings → Red tint at night** turns it off and on at once.
 - [ ] You can live with the drawing colours and the red and green of file edits
       looking alike. Say if not.
 
@@ -127,7 +128,7 @@ again while the iPad stays on.
 
 **C4. Settings.**
 
-- [ ] Only **Keep screen on**, **Chime** and **Night mode** are offered.
+- [ ] Only **Keep screen on**, **Chime** and **Red tint at night** are offered.
 
 **C5. Chime.** With music playing on headphones, raise a request. Then try with
 the iPad silenced, after a reload and one tap, and after a minute untouched.
