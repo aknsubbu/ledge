@@ -140,7 +140,8 @@ import LedgeProto
 
         #expect(getpgid(childPid) != getpgrp())
         #expect(kill(parentPid, 0) != 0)
-        #expect(kill(childPid, 0) != 0)
+        // The grandchild is not ours to collect, so its id answers until the system does.
+        #expect(await waitUntil { kill(childPid, 0) != 0 })
     }
 
     @Test(.timeLimit(.minutes(1))) func cancellationKillsChildProcessInGroup() async throws {
@@ -182,6 +183,7 @@ import LedgeProto
         _ = await task.result
 
         #expect(kill(parentPid, 0) != 0)
-        #expect(kill(childPid, 0) != 0)
+        // The grandchild is not ours to collect, so its id answers until the system does.
+        #expect(await waitUntil { kill(childPid, 0) != 0 })
     }
 }
