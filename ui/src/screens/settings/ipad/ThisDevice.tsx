@@ -41,7 +41,7 @@ function NightSwitch() {
     <>
       <label className="ipad-switch">
         <input type="checkbox" role="switch" checked={on} onChange={(e) => setNightOn(e.target.checked)} />
-        Night mode
+        Red tint at night
       </label>
       <p className="m">Dim red from sunset to sunrise in the weather city.</p>
     </>

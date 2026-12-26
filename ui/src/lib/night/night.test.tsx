@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { act as rtlAct, fireEvent, screen } from '@testing-library/react'
-import { afterEach, expect, test, vi } from 'vitest'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { ThisDevice } from '../../screens/settings/ipad/ThisDevice'
 import { useStore } from '../../store/store'
 import { fx, renderScreen } from '../../test/harness'
@@ -26,10 +26,8 @@ const onTheIPad = () => ({
   data: { ...(fx('appinfo').data as object), client: { kind: 'lan', scope: 'control' } },
 })
 
-afterEach(() => {
-  setNightOn(true)
-  vi.useRealTimers()
-})
+beforeEach(() => setNightOn(true))
+afterEach(() => vi.useRealTimers())
 
 test.each([
   [6, true],
@@ -69,11 +67,27 @@ test('the switch turns it off at once and is remembered', async () => {
     { slices: { appinfo: onTheIPad(), weather: weather() } as never, now: at(23) },
   )
   expect(lit()).toBe(false)
-  const toggle = screen.getByRole('switch', { name: 'Night mode' }) as HTMLInputElement
+  const toggle = screen.getByRole('switch', { name: 'Red tint at night' }) as HTMLInputElement
   expect(toggle.checked).toBe(true)
   await rtlAct(() => fireEvent.click(toggle))
   expect(lit()).toBe(true)
   expect(nightOn()).toBe(false)
+})
+
+test('nothing is tinted until the switch is turned on', async () => {
+  localStorage.clear()
+  renderScreen(
+    <>
+      <NightRuntime />
+      <ThisDevice />
+    </>,
+    { slices: { appinfo: onTheIPad(), weather: weather() } as never, now: at(23) },
+  )
+  expect(lit()).toBe(true)
+  const toggle = screen.getByRole('switch', { name: 'Red tint at night' }) as HTMLInputElement
+  expect(toggle.checked).toBe(false)
+  await rtlAct(() => fireEvent.click(toggle))
+  expect(lit()).toBe(false)
 })
 
 test.each([{ sunrise: undefined }, { sunset: undefined }])('without both sun times nothing is tinted', (missing) => {
