@@ -363,6 +363,24 @@ import LedgeCore
         }
     }
 
+    /// The grab and QR rules match the path as written. This holds while the router does not decode escapes either.
+    @Test func testEscapedPathsDoNotReachGrabsOrPairingQR() async throws {
+        try await Harness.with { h in
+            for (path, token) in [
+                ("/%61pi/assets/capture/20261226-120000.png", h.viewToken),
+                ("/api/%61ssets/capture/20261226-120000.png", h.viewToken),
+                ("//api/assets/capture/20261226-120000.png", h.viewToken),
+                ("/%61pi/assets/qr/qr1", h.controlToken),
+                ("/api/%61ssets/qr/qr1", h.viewToken),
+            ] {
+                let r = try await httpRequest(
+                    port: h.port, path: path, host: h.hostHeader, headers: ["Cookie": "ledge_device=\(token)"]
+                )
+                #expect(r.status != 200, "\(path) returned \(r.status)")
+            }
+        }
+    }
+
     @Test func testQRAssetDenied403() async throws {
         try await Harness.with { h in
             let r = try await httpRequest(
