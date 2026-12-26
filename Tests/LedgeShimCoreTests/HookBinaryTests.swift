@@ -57,7 +57,7 @@ import LedgeProto
         try withServer(.silent) { s, dir in
             let r = try hook(dir, "PermissionRequest", stdin: Self.permPayload, extra: ["LEDGE_HOOK_MAX_WAIT": "0.3"])
             #expect(r.stdout.isEmpty)
-            #expect(r.elapsed >= 0.3 && r.elapsed < 1.0, "elapsed \(r.elapsed)")
+            #expect(r.elapsed >= 0.3 && r.elapsed < 0.3 + promptExit, "elapsed \(r.elapsed)")
             #expect(s.waitForRequests(1))
             #expect(s.requests.count == 1)
         }
@@ -67,7 +67,7 @@ import LedgeProto
         try withServer(.closeAfterRequest) { s, dir in
             let r = try hook(dir, "PermissionRequest", stdin: Self.permPayload, extra: ["LEDGE_HOOK_MAX_WAIT": "5"])
             #expect(r.stdout.isEmpty)
-            #expect(r.elapsed < 1.0, "elapsed \(r.elapsed)")
+            #expect(r.elapsed < promptExit, "elapsed \(r.elapsed)")
             #expect(s.waitForRequests(1))
             #expect(s.requests.count == 1)
         }
@@ -111,7 +111,7 @@ import LedgeProto
             #expect(r2.status == 0)
             #expect(r2.stdout.isEmpty)
             #expect(r2.stderr.isEmpty)
-            #expect(r2.elapsed < 1.0, "elapsed \(r2.elapsed)")
+            #expect(r2.elapsed < promptExit, "elapsed \(r2.elapsed)")
         }
     }
 

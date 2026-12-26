@@ -123,7 +123,7 @@ import LedgeProto
         let (expected, _, base) = try direct(command, env: ShimProcess.env(home: dir))
         let r = try shim(dir, original: command)
         #expect(r.stdout == expected, "got \(Array(r.stdout)) expected \(Array(expected))")
-        #expect(r.elapsed <= base + 0.250, "shim \(r.elapsed) vs original \(base)")
+        #expect(r.elapsed < base + promptExit, "shim \(r.elapsed) vs original \(base)")
         #expect(s.waitForRequests(1))
         #expect(s.requests.count == 1)
         #expect(s.requests.first?.path == "/ingest/statusline")
@@ -154,8 +154,10 @@ import LedgeProto
         let t0 = Date()
         kill(p.processIdentifier, SIGTERM)
         p.waitUntilExit()
-        #expect(Date().timeIntervalSince(t0) <= 1.0)
-        usleep(50_000)
+        #expect(Date().timeIntervalSince(t0) < promptExit)
+        // A killed process stays visible until it is collected.
+        var tries = 0
+        while kill(childPid, 0) == 0, tries < 300 { usleep(10_000); tries += 1 }
         #expect(kill(childPid, 0) != 0)   // original is gone
         if childPid > 0 { kill(childPid, SIGKILL) }
     }
