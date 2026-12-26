@@ -164,6 +164,9 @@ raise a request.
 
 **D5. Updating (optional: this puts Ledge in `/Applications`).**
 
+Quit Ledge from its menu bar icon first: building replaces the copy you are
+running.
+
 ```sh
 ./scripts/build-app.sh && ./scripts/install.sh
 ```
