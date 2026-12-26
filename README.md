@@ -109,7 +109,7 @@ Open **Settings → Permissions** in Ledge and grant access for the features you
 3. For Codex, open `/hooks` in Codex and review and trust the Ledge hooks.
 4. With Ledge running, start a new Claude Code or Codex session and submit a prompt. Look for the project under **AI → Live sessions**.
 
-When a request appears on the iPad, choose **Review** and check the command, working directory and file targets before deciding. If a warning says some detail is hidden, check the terminal. Under **Settings → Approval**, the default Claude timeout returns the decision to the terminal after 50 seconds.
+When a request appears on the iPad, choose **Review** and check the command, working directory and file targets before deciding. If a warning says some detail is hidden, check the terminal. Under **Settings → Approval** on the Mac, the default Claude timeout returns the decision to the terminal after 50 seconds.
 
 While a request waits, the **AI** button carries a count and the other screens show a banner that opens the review. File edits are shown side by side. For Claude Code, **Allow … for this session** appears when Claude Code itself suggests a rule. The button names that rule, which lasts until the session ends and is never written to a settings file.
 

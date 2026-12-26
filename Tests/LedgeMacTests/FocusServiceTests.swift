@@ -56,7 +56,7 @@ import LedgeProto
         await h.service.stop()
 
         #expect(env?.status == .unavailable)
-        #expect(env?.message == "Set Focus shortcut names in Settings")
+        #expect(env?.message == "Set Focus shortcut names in Settings on the Mac")
         #expect(env?.decoded(FocusSlice.self) == FocusSlice(supported: false, on: nil))
     }
 
@@ -66,7 +66,7 @@ import LedgeProto
         let env = await h.slice()
 
         #expect(env?.status == .unavailable)
-        #expect(env?.message == "Set Focus shortcut names in Settings")
+        #expect(env?.message == "Set Focus shortcut names in Settings on the Mac")
         #expect(env?.decoded(FocusSlice.self) == FocusSlice(supported: false, on: nil))
 
         let err = await macThrownError { try await h.call("focus.set", #"{"on":true}"#) }
