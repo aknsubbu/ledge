@@ -12,7 +12,7 @@ import LedgeProto
     @Test func testTodayRangeSpansDSTDays() async throws {
         let cal = calendarTestCalendar()
         for (day, hours) in [((2026, 3, 8), 23.0), ((2026, 11, 1), 25.0)] {
-            // 00:30 local keeps now + 12 h before the end of the day, so the fetch end is the local midnight.
+            // The fetch runs to the end of tomorrow; today itself is the odd-length day.
             let now = calendarTestDate(day.0, day.1, day.2, 0, 30, calendar: cal)
             let h = try CalendarHarness(now: now, calendar: cal)
             await h.start()
@@ -22,24 +22,44 @@ import LedgeProto
             let startOfDay = cal.startOfDay(for: now)
             let nextMidnight = cal.date(byAdding: .day, value: 1, to: startOfDay)!
             #expect(range.from == startOfDay)
-            #expect(range.to == nextMidnight)
-            #expect(range.to.timeIntervalSince(range.from) == hours * hour)
+            #expect(range.to == cal.date(byAdding: .day, value: 2, to: startOfDay)!)
+            #expect(range.to.timeIntervalSince(range.from) == (hours + 24) * hour)
             #expect(h.store.reminderCutoffs.first == nextMidnight)
             await h.service.stop()
         }
     }
 
-    @Test func testEventFetchWindowExtends12hPastNowWhenLaterThanMidnight() async throws {
+    @Test func testEventFetchWindowRunsToTheEndOfTomorrow() async throws {
         let now = calendarTestDate(2026, 11, 26, 20, 0)
         let h = try CalendarHarness(now: now)
         await h.start()
         _ = await h.calendarSlice()
         let range = try #require(h.store.eventRanges.first)
-        #expect(range.to == now.addingTimeInterval(12 * hour))
+        #expect(range.to == calendarTestDate(2026, 11, 28))
         await h.service.stop()
     }
 
     // MARK: today / next
+
+    @Test func testTomorrowHoldsOnlyTomorrowsEventsAllDayFirst() async throws {
+        let now = calendarTestDate(2026, 11, 26, 20, 0)
+        let h = try CalendarHarness(now: now)
+        var declined = calendarTestEvent("d", "Declined", start: calendarTestDate(2026, 11, 27, 8, 0))
+        declined.declined = true
+        h.store.events = [
+            calendarTestEvent("n", "Tonight", start: now.addingTimeInterval(hour)),
+            calendarTestEvent("l", "Late", start: calendarTestDate(2026, 11, 27, 15, 0)),
+            calendarTestEvent("e", "Early", start: calendarTestDate(2026, 11, 27, 9, 0)),
+            calendarTestEvent("a", "Holiday", start: calendarTestDate(2026, 11, 27), minutes: 24 * 60, allDay: true),
+            calendarTestEvent("o", "Day after", start: calendarTestDate(2026, 11, 28, 9, 0)),
+            declined,
+        ]
+        await h.start()
+        let cal = try #require(await h.calendarSlice()).decoded(CalendarSlice.self)
+        #expect(cal?.today.map(\.title) == ["Tonight"])
+        #expect(cal?.tomorrow?.map(\.title) == ["Holiday", "Early", "Late"])
+        await h.service.stop()
+    }
 
     @Test func testAllDayEventNeverBecomesNext() async throws {
         let now = calendarTestDate(2026, 11, 26, 9, 0)

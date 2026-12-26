@@ -46,6 +46,12 @@
           "items": {
             "$ref": "#/$defs/CalendarEvent"
           }
+        },
+        "tomorrow": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CalendarEvent"
+          }
         }
       }
     },

@@ -61,6 +61,39 @@ describe('Day screen', () => {
     expect(rowOf('Design review').style.opacity).not.toBe('0.5')
   })
 
+  const tomorrow = [
+    { id: 'EK:h', title: 'Holiday', start: NOW + 43_200, end: NOW + 129_599, allDay: true },
+    { id: 'EK:r', title: 'Retro', start: NOW + 86_400, end: NOW + 88_200, allDay: false },
+  ]
+  const day = (today: unknown[], next?: unknown[]) => ({ ...fx('calendar'), data: { today, tomorrow: next } })
+  const standup = () => (fx('calendar').data as { today: unknown[] }).today[0]
+
+  it('shows tomorrow once nothing is left today', () => {
+    renderDay({ slices: { calendar: day([standup()], tomorrow), timer: fx('timer', 'idle') }, now: NOW })
+    expect(screen.getByText('No more events today')).toBeTruthy()
+    expect(screen.getByText('Tomorrow')).toBeTruthy()
+    expect(rowOf('Retro').textContent).toBe('12:00Retro')
+    expect(rowOf('Holiday').textContent).toBe('All dayHoliday')
+  })
+
+  it('keeps tomorrow out of the way while something is still to come', () => {
+    renderDay({ slices: { calendar: day((fx('calendar').data as { today: unknown[] }).today, tomorrow), timer: fx('timer', 'idle') }, now: NOW })
+    expect(screen.queryByText('Tomorrow')).toBeNull()
+  })
+
+  // An all-day event, such as a public holiday, lasts until midnight and must not hide tomorrow all day.
+  it('shows tomorrow when only all-day events are left', () => {
+    const allDay = { id: 'EK:a', title: 'Christmas Day', start: NOW - 36_000, end: NOW + 50_399, allDay: true }
+    renderDay({ slices: { calendar: day([allDay], tomorrow), timer: fx('timer', 'idle') }, now: NOW })
+    expect(screen.getByText('Christmas Day')).toBeTruthy()
+    expect(screen.getByText('Retro')).toBeTruthy()
+  })
+
+  it('says when tomorrow is empty too', () => {
+    renderDay({ slices: { calendar: day([], []), timer: fx('timer', 'idle') }, now: NOW })
+    expect(screen.getByText('Nothing tomorrow')).toBeTruthy()
+  })
+
   it('deniedCalendarRendersGrantAccess', () => {
     renderDay({
       slices: {

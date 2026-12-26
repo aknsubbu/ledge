@@ -412,9 +412,11 @@ public struct CalendarEvent: Codable, Sendable, Equatable {
 public struct CalendarSlice: Codable, Sendable, Equatable {
     public var next: CalendarEvent?
     public var today: [CalendarEvent]
-    public init(next: CalendarEvent? = nil, today: [CalendarEvent]) {
+    public var tomorrow: [CalendarEvent]?
+    public init(next: CalendarEvent? = nil, today: [CalendarEvent], tomorrow: [CalendarEvent]? = nil) {
         self.next = next
         self.today = today
+        self.tomorrow = tomorrow
     }
 }
 

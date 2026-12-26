@@ -629,6 +629,7 @@ export interface CalendarSliceEnvelope {
 export interface CalendarSlice {
   next?: CalendarEvent;
   today: CalendarEvent[];
+  tomorrow?: CalendarEvent[];
 }
 /**
  * This interface was referenced by `CalendarSliceEnvelope`'s JSON-Schema
