@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useConfirm } from '../components/ConfirmDialog'
 import { StatusGate } from '../components/StatusGate'
 import { DevicesList } from '../screens/settings/ipad/DevicesList'
+import { HttpsPanel } from '../screens/settings/ipad/HttpsPanel'
 import { Addresses } from '../screens/settings/ipad/IPadAccess'
 import { PairingPanel } from '../screens/settings/ipad/PairingPanel'
 import { TlsPanel } from '../screens/settings/ipad/TlsPanel'
@@ -55,11 +56,12 @@ export function HostIPad({ d }: SectionProps) {
                 Traffic on this network is not encrypted — use a trusted network or enable HTTPS
               </p>
             )}
+            <HttpsPanel lan={data} ownPaths={!!d.draft.lan?.tls} />
           </>
         )}
       </StatusGate>
       {/* Outside the gate: when the listener fails, these are what fixes it. */}
-      <FoldRow title="HTTPS" isNew={broken} wrong={broken}>
+      <FoldRow title="Your own certificate" isNew={broken} wrong={broken}>
         <TlsPanel d={d} warn={false} />
       </FoldRow>
     </div>

@@ -56,6 +56,26 @@
         "tls": {
           "type": "boolean"
         },
+        "certificate": {
+          "title": "LanCertificate",
+          "description": "Present only while HTTPS uses the certificate Ledge made.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "name",
+            "expiresAt"
+          ],
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "expiresAt": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "unix seconds"
+            }
+          }
+        },
         "pairing": {
           "title": "LanPairing",
           "type": "object",

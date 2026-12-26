@@ -11,6 +11,7 @@ enum SettingsValidation {
         "claude.install.uninstall", "claude.interrupt", "claude.newSession", "clipboard.copy", "clipboard.copyImage",
         "dictate.start",
         "dictate.stop", "display.setBrightness", "display.sleep", "focus.set", "lan.device.rename",
+        "lan.https.disable", "lan.https.enable", "lan.https.share",
         "lan.device.revoke", "lan.pairing.cancel", "lan.pairing.start", "layout.set", "media.command", "mode.apply",
         "modes.setActive", "note.set", "permissions.openSettings", "permissions.request", "power.keepAwake",
         "power.lock", "power.sleep", "proc.terminate", "reminders.toggle", "repo.open", "repo.push", "server.logs",

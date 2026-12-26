@@ -785,13 +785,26 @@ public struct LanSlice: Codable, Sendable, Equatable {
     public var tls: Bool?
     public var pairing: LanPairing?
     public var devices: [LanDevice]?
-    public init(enabled: Bool, port: Int? = nil, urls: [String]? = nil, tls: Bool? = nil, pairing: LanPairing? = nil, devices: [LanDevice]? = nil) {
+    /// Present only while HTTPS uses the certificate Ledge made.
+    public var certificate: LanCertificate?
+    public init(enabled: Bool, port: Int? = nil, urls: [String]? = nil, tls: Bool? = nil, pairing: LanPairing? = nil, devices: [LanDevice]? = nil, certificate: LanCertificate? = nil) {
         self.enabled = enabled
         self.port = port
         self.urls = urls
         self.tls = tls
         self.pairing = pairing
         self.devices = devices
+        self.certificate = certificate
+    }
+}
+
+public struct LanCertificate: Codable, Sendable, Equatable {
+    /// The name the certificate was made for, such as `my-mac.local`.
+    public var name: String
+    public var expiresAt: Int   // unix seconds
+    public init(name: String, expiresAt: Int) {
+        self.name = name
+        self.expiresAt = expiresAt
     }
 }
 
